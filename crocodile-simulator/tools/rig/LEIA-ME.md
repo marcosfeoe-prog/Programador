@@ -7,8 +7,11 @@ Os GLB originais chegaram sem animação gravada (dois deles, com um esqueleto a
 ```bash
 tools/rig/gera.sh Marshside_Sentinel.glb Armored_Alligator.glb Armored_Prehistoric_Creature.glb \
   Lakeside_Lizard_Rest.glb Eighteen_Meter_Crocodile.glb Ancient_Coelacanth.glb \
-  Ancient_Armored_Crocodile.glb Ancient_River_Titans.glb
+  Ancient_Armored_Crocodile.glb Ancient_River_Titans.glb \
+  Ancient_Crocodile_of_the_Marsh.glb Armored_Alligator_2.glb
 ```
+
+Os dois últimos são o Crocodilo-da-caravela-do-sul e o Mortheiro (o segundo arquivo chegou com o mesmo nome do Couraçado). O resultado fica na pasta `out` do diretório de trabalho que o script informa no fim.
 
 | Etapa | Arquivo | O que faz |
 |---|---|---|

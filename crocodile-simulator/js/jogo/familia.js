@@ -19,7 +19,7 @@ export class Familia {
   /** começo de partida: o par e os filhotes esperam perto da margem */
   reune() {
     const v = this.jog.v, e = this.jog.e, esp = this.jog.especie, em = (k) => { const a = e.rumo + 1.9 + k * 0.9, d = 3.2 + this.jog.corpo * 1.6 + k * 0.5; return { x: e.x + Math.sin(a) * d, z: e.z + Math.cos(a) * d }; }; this.desfaz(); this.ativa = true; let k = 0;
-    if (v.par != null) this.f.familiar({ esp, pts: Math.max(420, Math.min(799, v.par)), parceiro: true, ...em(k++) }); for (const p of v.filhotes ?? []) this.f.familiar({ esp, pts: p, filho: true, ...em(k++) });
+    if (v.par != null) this.f.familiar({ esp, pts: Math.max(420, Math.min(799, v.par)), parceiro: true, sexo: 'F', ...em(k++) }); for (const p of v.filhotes ?? []) this.f.familiar({ esp, pts: p, filho: true, ...em(k++) });
     if (v.ninho && !this.f.ninhos.L.some((n) => n.meu)) this.f.ninhos.cria({ x: v.ninho.x, z: v.ninho.z, p: Math.min(v.ninho.p, 0.99), especie: esp, cfg: this.jog.m.cfg, meu: true }); if (this.jog.grupo) this.jog.grupo.ninho = this.ninho;
   }
   desfaz() { this.ativa = false; this.corte = null; this.obra = null; const f = this.f; for (const c of f.npcs.filter((c) => c.def.familia)) f.tira(c); for (const n of f.ninhos.L.filter((n) => n.meu)) f.ninhos.tira(n); }

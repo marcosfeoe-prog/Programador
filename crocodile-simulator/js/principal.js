@@ -153,7 +153,7 @@ function ligaJogo() { // vida, missões e notícias da fauna
   }; ui.moedas(est.moedas);
   fam.eventos = {
     pegou: (b) => { audio.pega(1); vibra(25); const m = fam.rumo(); ui.aviso(m ? `${b.nome} na boca · ${m.nome} a ${Math.round(m.d)} m` : `${b.nome} na boca`, 2.6); }, largou: () => {},
-    corte: (c) => { ui.premio('Corte', `Fique perto do ${c.nome} e responda aos rugidos`, 0, 4); },
+    corte: (c) => { ui.premio('Corte', 'Fique perto dela e responda aos rugidos', 0, 4); },
     corteFim: (ok, c) => { if (!ok) return ui.aviso(`${c.nome} se afastou. Tente de novo com calma.`, 3.4); audio.cresceu(); vibra([30, 40, 30, 40, 90]); ui.premio('Vocês formaram um par', 'Saia da água, ache um lugar seco e plano e faça o ninho', 0, 6.5); },
     obra: (escava) => ui.aviso(escava ? 'Escavando a toca com as patas…' : 'Juntando folhas e lama para o ninho…', 4),
     foraDeEpoca: () => ui.aviso('As fêmeas só respondem em dia de acasalamento: amanhã', 3.6),

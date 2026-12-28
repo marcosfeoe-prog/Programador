@@ -84,7 +84,7 @@ export class Controlador {
   rugir() { if (!this.a.rugir()) return false; this.a.ocioso = Math.min(this.a.ocioso, 1.5); return true; }
   morder(presa = null) { if (this.prato) return false; if (this.a.morder()) { this.presa = presa; this.impulso = 0.55; this.a.ocioso = Math.min(this.a.ocioso, 1.5); return true; } return false; }
   /** golpe de garra na direção do alvo (ou com a pata oposta à última) */
-  garra(alvo = null) { if (this.prato) return false; const e = this.e, lado = alvo ? (anguloCurto(Math.atan2(alvo.x - e.x, alvo.z - e.z) - e.rumo) >= 0 ? 1 : -1) : 0; if (!this.a.garra(lado)) return false; this.presa = alvo; this.impulso = 0.45; this.a.ocioso = Math.min(this.a.ocioso, 1.5); return true; }
+  garra(alvo = null) { if (this.prato) return false; const e = this.e, lado = alvo ? (anguloCurto(Math.atan2(alvo.x - e.x, alvo.z - e.z) - e.rumo) >= 0 ? 1 : -1) : 0; if (!this.a.garra(lado)) return false; this.presa = alvo; this.impulso = 0.62; this.a.ocioso = Math.min(this.a.ocioso, 1.5); return true; }
   #colisoes(dt) {
     const e = this.e; this.bateu = Math.max(0, this.bateu - dt);
     for (let it = 0; it < 2; it++) {

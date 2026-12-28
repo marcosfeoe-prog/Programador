@@ -1,19 +1,21 @@
-# Crocodile Simulator · ALPHA 0.5
+# Crocodile Simulator · ALPHA 0.6
 
 Simulação experimental de crocodilo em terceira pessoa, no navegador (HTML, CSS, JavaScript, Three.js, WebGL 2).
-Os oito modelos GLB fornecidos foram mantidos na aparência original e receberam esqueletos próprios.
+Os dez modelos GLB fornecidos foram mantidos na aparência original e receberam esqueletos próprios.
 O peixe Kalawi foi modelado por código, porque nenhum GLB dele foi fornecido.
 
-## Novidades da 0.5
+## Novidades da 0.6
 
-- **Rhinosaurus** (7,5 m; alfa 7,6 m; dominante 7,8 m): pesado e ágil demais para o seu peso, predador de topo.
-- **Haurosaurus** (9,7 m; alfa 9,8 m; dominante 10 m): o maior de todos, muito forte e lento, em águas isoladas.
-- **Alimentação animada**: prende a carne, sacode, arranca um pedaço, ergue a cabeça e engole. Na água, pode girar o corpo (giro da morte).
-- **Presa na boca**: qualquer presa que caiba pode ser carregada e largada no chão como corpo mole. Os peixes também viraram corpo mole.
-- **Filhotes**: sub-adultos, adultos e alfas caçam e levam comida aos filhotes, tanto você quanto a fauna.
-- **Reprodução**: corte, par, ninho alimentado até 100% e filhote no grupo.
-- **56 a 74 crocodilos** no mapa inteiro, conforme a qualidade: grupos grandes, alianças, territorialistas e solitários tranquilos.
-- **Corrigido**: o Mawsonia era desenhado 60 cm acima do ponto em que a mordida o acertava; Kalawis podiam reaparecer em terra.
+- **Crocodilo-da-caravela-do-sul** (6,5 m; alfa 6,6 m; dominante 6,8 m): gigante moderno, veloz na água, vive na Boca do Estuário.
+- **Mortheiro** (11 m; alfa 11,5 m; dominante 12,5 m): mais de 10 toneladas, lento e devastador. Nenhum grupo o enfrenta.
+- **15 skins novas**, quatro delas especiais (350 moedas): Ossos, Shadow, Magma e Fantasma.
+- **Golpe de garras** para Austríaco, Couraçado e Asiático: atinge até dois rivais e deixa sangrando.
+- **IA sem atraso**: donos de território vigiam cinco vezes por segundo, enxergam até 48 m e avançam sobre o invasor, mesmo quando estavam ao sol, caçando ou comendo.
+- **Força em grupo**: bandos se juntam para expulsar gigantes, e os outros cercam enquanto dois ou três atacam. Vale também para o seu grupo.
+- **Fêmeas**: o rugido do adulto, em dia de acasalamento, chama uma fêmea. Sem fêmea não há ninho.
+- **Ladrões de ovos**: bichos menores, famintos, entram no ninho quando não há ninguém grande por perto. Você também pode roubar.
+- **Toca subterrânea**: Asiático e Pampa escavam o ninho; os ladrões raramente o acham e demoram para chegar aos ovos.
+- **Vida espalhada**: 60 a 80 crocodilos, cada um com seu canto, em rios, lagoas, veredas e mangue. Solitários se mudam de tempos em tempos.
 
 ## Jogar no Android
 
@@ -45,7 +47,8 @@ O `index.html` não abre com dois cliques, porque o navegador bloqueia módulos 
 | Zoom | pinça com dois dedos | roda do mouse |
 | Morder | Morder | clique esquerdo ou `F` |
 | Comer | o botão Morder vira **Comer** perto de comida | clique esquerdo ou `F` |
-| Pegar, largar, cortejar, fazer ninho | botão do momento, no centro | `G` |
+| Pegar, largar, fazer ninho, roubar ovo | botão do momento, no centro | `G` |
+| Golpe de garras | Garras (só Austríaco, Couraçado e Asiático) | `V` |
 | Mergulhar | Mergulhar | `Ctrl` ou `Q` |
 | Subir | Superfície | `Espaço` ou `E` |
 | Rugir | Rugir | `R` |
@@ -75,17 +78,19 @@ No computador, prefira `Q` a `Ctrl`: `Ctrl+W` pode fechar a aba; o jogo pede con
 - **Calor**: o sol em terra aquece; água e noite esfriam. Com frio, você fica lento e quase não se recupera.
 - **Derrota**: você volta à margem na mesma fase, sem o que tinha juntado nela. Moedas, skins e missões continuam.
 - **Carregar**: presas de até 62% do seu tamanho cabem na boca; quanto maior, mais lento você anda. Os alfas são 10 cm maiores que os adultos.
-- **Rugido**: afasta os mais fracos, provoca os mais fortes e chama o grupo. Adulto, perto de solitários da sua espécie, forma o seu grupo. Perto de outro alfa calmo, forma uma aliança entre os grupos. Filhote pia: um adulto da espécie o adota, traz comida e o defende.
+- **Garras**: golpe largo, de lado ou de frente. Tira menos vida que a mordida, mas acerta dois rivais e causa sangramento.
+- **Rugido**: afasta os mais fracos, provoca os mais fortes e chama o grupo. Adulto, perto de solitários da sua espécie, forma o seu grupo. Perto de outro alfa calmo, forma uma aliança entre os grupos. Como alfa, o rugido lança o grupo sobre o rival mais próximo. Filhote pia: um adulto da espécie o adota, traz comida e o defende.
 - **Território**: vencer um dominante a partir da fase sub-adulto dá a água dele a você e 10 moedas por dia.
 - **Esconder-se**: parado, submerso ou no escuro, você é visto de mais perto.
 - **Caça**: peixes, sapos e garças percebem quem chega depressa. Aproxime-se devagar.
 
 ### Família
 
-1. Os dias pares são de **acasalamento** (aparece ao lado do relógio). Já adulto, chegue perto de um adulto da sua espécie e use **Cortejar**; fique por perto até formar o par.
-2. Em terra seca e plana, perto da água, use **Fazer ninho**.
+1. Os dias pares são de **acasalamento** (aparece ao lado do relógio). Já adulto, **ruja**: uma fêmea da sua espécie que ouvir (até 230 m) responde e vem até você; a seta mostra onde ela está. Você também pode ir atrás de uma e usar **Cortejar**. Fique por perto até formar o par.
+2. Em terra seca e plana, perto da água, use **Fazer ninho** (Asiático e Pampa: **Escavar ninho**).
 3. Cace, use **Pegar** e depois **Pôr no ninho**. Espécies maiores precisam de presas maiores; nenhuma presa vale mais de 40%. O par também ajuda.
 4. Em 100% nasce um filhote, que entra no grupo, segue você, cresce e fica salvo. Leve comida para ele com **Dar ao filhote**.
+5. **Vigie os ovos.** São seis. Um ladrão leva até dois por visita e foge se você, seu par ou outro animal grande chegar. Sem ovos, o ninho se perde e é preciso começar outro.
 
 | Missão | Moedas |
 |---|---|
@@ -97,6 +102,8 @@ No computador, prefira `Q` a `Ctrl`: `Ctrl+W` pode fechar a aba; o jogo pede con
 | Caçador do rio: abater um Mawsonia e comer 3 pedaços | 150 |
 | Alfa: liderar 2 crocodilos | 150 |
 | Boca cheia, coração também: dar comida a um filhote | 120 |
+| Chamado da natureza: atrair uma fêmea e formar um par | 120 |
+| Ladrão de ovos: pegar um ovo do ninho de outra espécie | 90 |
 | Nova geração: alimentar o seu ninho até 100% | 250 |
 | Rei do pedaço: derrotar um crocodilo dominante | 300 |
 
@@ -106,13 +113,16 @@ Cada fase nova também rende de 30 a 70 moedas, e cada filhote nascido, 40.
 
 No menu inicial ou na pausa. Tocar em uma cor mostra o resultado no animal; comprar já coloca a cor em uso.
 
-| Crocodilo | Cores (50 moedas cada) |
-|---|---|
-| Do-sul | Melânico, Malhado |
-| Couraçado | Albino, Tigrado |
-| Asiático | Verde musgo, Acinzentado |
-| Pampa | Amarelo-dourado, Marrom escuro |
-| Austríaco | Verde claro |
+| Crocodilo | Cores (50 moedas) | Especiais (350 moedas) |
+|---|---|---|
+| Do-sul | Melânico, Malhado, Esmeralda | |
+| Couraçado | Albino, Tigrado, Cobre | |
+| Asiático | Verde musgo, Acinzentado, Pérola | |
+| Pampa | Amarelo-dourado, Marrom escuro, Onça | |
+| Austríaco | Verde claro, Alpino | Magma |
+| Rhinosaurus | Listrado, Amarelo imponente | Ossos |
+| Haurosaurus | Cinza, Negro, Azul marinho | Shadow |
+| Caravela-do-sul | Mar profundo | Fantasma |
 
 ## Qualidade gráfica
 
@@ -122,7 +132,7 @@ resolução e depois o preset quando o FPS cai. Se o celular esquentar ou engasg
 ## Modo diagnóstico
 
 No menu inicial ou na pausa. Mostra o esqueleto, os nomes das articulações, a malha aramada e o mapa de pesos de cada osso,
-permite ver cada fase da vida, girar qualquer articulação e testar cada animação isolada: 20 dos crocodilos (inclui comer, giro da morte e presa na boca) e 9 dos peixes.
+permite ver cada fase da vida, girar qualquer articulação e testar cada animação isolada: 20 dos crocodilos (inclui comer, giro da morte e presa na boca), mais o golpe de garras e a escavação nas espécies que os têm, e 9 dos peixes.
 
 ## Estrutura
 
@@ -150,8 +160,10 @@ tools/arquivo-unico.mjs  gera dist/crocodile-simulator-offline.html
 
 - O relógio recomeça às 6:00 a cada partida; a fase, a comida e os dias vividos ficam salvos.
 - As missões não se repetem. Depois delas, as moedas vêm dos territórios conquistados.
-- Quem está longe de você é simulado de forma simplificada: caça, briga e cuida dos filhotes sem animação.
-- Rhinosaurus e Haurosaurus ainda não têm skins na loja.
+- Quem está longe de você é simulado de forma simplificada: caça, briga e cuida dos filhotes sem animação, e parte da pesca é resumida em números.
+- O Mortheiro ainda não tem skins na loja.
+- O jogador é sempre macho; as fêmeas têm o mesmo corpo dos machos e aparecem identificadas na placa.
+- A toca é uma escavação na superfície: ninguém entra nela.
 - Mawsonia, Kalawi e os bichos pequenos não são jogáveis.
 - Os olhos fazem parte da textura do modelo, por isso os animais não piscam.
 - Correndo em terreno muito inclinado, a pata apoiada ainda pode ceder um pouco.
