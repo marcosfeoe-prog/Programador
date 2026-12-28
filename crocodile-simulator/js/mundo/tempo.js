@@ -25,13 +25,13 @@ const P = [
 const mix3 = (a, b, t, o) => { for (let i = 0; i < 3; i++) o[i] = a[i] + (b[i] - a[i]) * t; return o; };
 
 export class Tempo {
-  constructor(ceu) { this.ceu = ceu; this.h = 6; this.dia = 1; this.sol = new THREE.Vector3(1, 0, 0); this.lua = new THREE.Vector3(); this.luz = new THREE.Vector3(1, .12, 0).normalize(); this.cor = [0, 0, 0]; this.c = [[], [], [], [], []]; this.pal = { zen: [], hor: [], clarao: [], direta: [], amb: [], nevoa: .003 }; this.eventos = {}; this.aplica(true); }
+  constructor(ceu) { this.ceu = ceu; this.h = 6; this.dia = 1; this.sol = new THREE.Vector3(1, 0, 0); this.lua = new THREE.Vector3(); this.luz = new THREE.Vector3(1, .12, 0).normalize(); this.cor = [0, 0, 0]; this.c = [[], [], [], [], []]; this.k = { sol: 1, amb: [1, 1, 1], nevoa: 1, cob: 0, escuro: 0, calor: 1, clarao: 0 }; /* o clima do dia mexe aqui */ this.pal = { zen: [], hor: [], clarao: [], direta: [], amb: [], nevoa: .003 }; this.eventos = {}; this.aplica(true); }
   get texto() { const m = Math.floor(this.h * 60 + 1e-6) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; }
   get deDia() { return this.h >= 6 && this.h < 18; }
   /** 0 = dia claro … 1 = noite fechada */
   get escuro() { return 1 - suave(-9, 3, this.el); }
   /** calor do sol 0…1 (pico no começo da tarde) */
-  get calor() { return clamp(Math.sin((this.h - 6) / 12 * Math.PI), 0, 1) ** 0.6 * (this.deDia ? 1 : 0); }
+  get calor() { return clamp(Math.sin((this.h - 6) / 12 * Math.PI), 0, 1) ** 0.6 * (this.deDia ? 1 : 0) * this.k.calor; }
   define(h, dia) { this.h = ((h % 24) + 24) % 24; if (dia) this.dia = dia; this.aplica(true); }
   atualiza(dt) {
     const a = this.h; this.h += dt * 12 / (this.deDia ? DIA_S : NOITE_S); if (this.h >= 24) { this.h -= 24; } const c = (x) => (a < x && this.h >= x) || (a > this.h && (a < x || this.h >= x));
@@ -45,7 +45,7 @@ export class Tempo {
     const fl = suave(-1, 22, elL) * (1 - suave(-6, -1, el)), lua = [0.105 * fl, 0.140 * fl, 0.205 * fl]; q.lua = fl; const deLua = lua[1] > q.direta[1]; const D = deLua ? L : S, cor = deLua ? lua : q.direta;
     // a direção muda em passos pequenos para a sombra não tremer a cada quadro
     const min = Math.sin((deLua ? 14 : 6) * G); _v.copy(D); if (_v.y < min) { const h = Math.hypot(_v.x, _v.z) || 1, k = Math.sqrt(1 - min * min) / h; _v.set(_v.x * k, min, _v.z * k); } _v.normalize(); const mudou = ja || _v.dot(this.luz) < Math.cos(0.20 * G); if (mudou) this.luz.copy(_v);
-    U.uSol.value.copy(this.luz); U.uCorSol.value.setRGB(...cor); U.uDia.value.setRGB(...q.amb); if (deLua) U.uDia.value.setRGB(q.amb[0] + lua[0] * .10, q.amb[1] + lua[1] * .10, q.amb[2] + lua[2] * .10); U.uNevoa.value = q.nevoa * U.kNevoa.value; U.uSolCeu.value.copy(S); U.uLuaCeu.value.copy(L); U.uNoite.value = 1 - suave(-10, -3, el); this.ceu.aplica(this, mudou, ja, o);
+    const K = this.k; U.uSol.value.copy(this.luz); U.uCorSol.value.setRGB(cor[0] * K.sol, cor[1] * K.sol, cor[2] * K.sol); U.uDia.value.setRGB(...q.amb); if (deLua) U.uDia.value.setRGB(q.amb[0] + lua[0] * .10, q.amb[1] + lua[1] * .10, q.amb[2] + lua[2] * .10); { const d = U.uDia.value, f = K.clarao; d.r = d.r * K.amb[0] + f * 0.85; d.g = d.g * K.amb[1] + f * 0.92; d.b = d.b * K.amb[2] + f * 1.10; } U.uNevoa.value = q.nevoa * U.kNevoa.value * K.nevoa; U.uSolCeu.value.copy(S); U.uLuaCeu.value.copy(L); U.uNoite.value = 1 - suave(-10, -3, el); this.ceu.aplica(this, mudou, ja, o);
   }
 }
 const _v = new THREE.Vector3();

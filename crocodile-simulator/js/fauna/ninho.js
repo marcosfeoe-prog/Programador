@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { clamp, sorteador, PI2 } from '../nucleo/util.js';
 import { atmosfera } from '../graficos/atmosfera.js';
-import { alturaEm, margemEm } from '../mundo/relevo.js';
+import { alturaEm, margemEm, TERRA } from '../mundo/relevo.js';
 import { colide } from '../mundo/colisao.js';
 import { Forma, lin } from './miudos.js';
 import { massaDe } from './boca.js';
@@ -53,6 +53,7 @@ export class Ninhos {
   /** ninho em que a boca do animal já alcança */
   perto(x, z, folga = 0) { let m = null; for (const n of this.L) { const d = Math.hypot(n.e.x - x, n.e.z - z); if (d < 1.2 * n.k + folga && (!m || d < m.d)) m = { n, d }; } return m?.n ?? null; }
   atualiza(dt) {
+    if (TERRA.dy !== this.dyA) { this.dyA = TERRA.dy; for (const n of this.L) n.e.y = alturaEm(n.e.x, n.e.z); this.sujo = true; } /* a terra subiu ou desceu em relação à água */
     const f = this.f, P = f.j.cam.pos; for (const n of this.L) {
       n.t += dt; n.dCam = Math.hypot(n.e.x - P.x, n.e.z - P.z); for (const c of n.comida) { c.t += dt; if (c.t > 2.2 && !c.ok) { c.ok = true; if (!c.b.fora) { if (c.b.miudo) c.b.some(); else { c.b.carne = 0; c.b.fora = true; } } c.b.reservado = false; this.soma(n, c.v); } } n.comida = n.comida.filter((c) => !c.ok);
       if (n.est === 'chocando') { if (n.dCam < 40 && (n._o = (n._o ?? 0) - dt) < 0) { n._o = 0.7; f.j.audio.ovo?.(clamp(1 - n.dCam / 40, 0, 1)); } this.sujo = true; if (n.t > 5) { n.est = 'nasceu'; n.t = 0; f.nasceFilhote(n); if (n.grupo?.ninho === n) n.grupo.ninho = null; } } else if (n.est === 'nasceu' && n.t > 60) this.tira(n);

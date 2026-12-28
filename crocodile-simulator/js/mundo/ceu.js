@@ -7,10 +7,10 @@ export const GLSL_CEU = /* glsl */`
 uniform sampler2D tCeu;
 vec3 corCeu(vec3 d){ float el = asin(clamp(d.y, 0.0, 1.0)) / 1.5707963; vec2 uv = vec2(atan(d.x, d.z) * 0.15915494, sqrt(el)); uv.y = clamp(uv.y, 0.004, 0.996); return textureLod(tCeu, uv, 0.0).rgb; }`;
 export const uCeuTex = { value: null };
-const _m4 = new THREE.Matrix4(), _ax = new THREE.Vector3(0, 0.31, 0.95).normalize();
+const _dk = new THREE.Vector3(), _m4 = new THREE.Matrix4(), _ax = new THREE.Vector3(0, 0.31, 0.95).normalize();
 
 const FATIAS = 12, PINTA = /* glsl */`
-varying vec2 vUv; uniform sampler2D tNuv; uniform vec3 uS, uZen, uHor, uClar, uLuzN, uAmbN; uniform float uDeriva, uCrep;
+varying vec2 vUv; uniform sampler2D tNuv; uniform vec3 uS, uZen, uHor, uClar, uLuzN, uAmbN, uDeck; uniform float uDeriva, uCrep, uCob;
 float op(vec2 u){ return texture2D(tNuv, vec2(u.x, (clamp(u.y, 0.004, 0.996) + 2.0) / 3.0)).r; }
 void main(){
   #ifdef HORIZONTE
@@ -27,13 +27,16 @@ void main(){
   float borda = clamp((a - op(u + ds)) * 1.5 + 0.42, 0.0, 1.0), fase = 0.44 + 0.80 * pow(cs, 3.0);
   vec3 ln = uLuzN * fase * (0.10 + 0.50 * luzT + 0.62 * borda) + uLuzN * pow(cs, 10.0) * a * (1.0 - a) * 2.6 + uAmbN * (0.45 + 0.75 * luzT);
   float fc = ci * 0.46 * smoothstep(0.02, 0.22, y); c = mix(c, uLuzN * (0.34 + 0.8 * pow(cs, 6.0)) + uAmbN * 0.9, fc); c = mix(c, ln, a);
+  if (uCob > 0.01) { // teto de nuvens: fecha aos poucos, com barrigas escuras e claridade onde o sol está
+    float n1 = op(vec2(u.x * 2.0 + uDeriva * 2.0, q.y * 0.75 + 0.12)), n2 = texture2D(tNuv, vec2(u.x * 3.0 - uDeriva * 3.0, (clamp(q.y * 0.9 + 0.05, 0.004, 0.996) + 1.0) / 3.0)).r, n3 = op(vec2(u.x * 5.0 + 0.3, q.y * 1.7)); float t = n1 * 0.55 + n2 * 0.30 + n3 * 0.25;
+    vec3 dk = uDeck * (0.62 + 0.62 * t) * mix(1.12, 0.86, smoothstep(0.0, 0.7, y)) + uLuzN * (pow(cs, 5.0) * 0.30 + pow(cs, 30.0) * 0.45) * (1.15 - uCob); float fe = smoothstep(0.05, 0.75, uCob * 1.7 - 0.62 + (t - 0.45) * 1.2 * (1.0 - uCob) + 0.25 * uCob); c = mix(c, dk, fe); a = max(a, fe); }
   gl_FragColor = vec4(c, max(a, fc));
 }`;
 
 export class Ceu {
   constructor(renderer, tex) {
     this.r = renderer; tex.colorSpace = THREE.NoColorSpace; tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.ClampToEdgeWrapping; tex.generateMipmaps = false; tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true;
-    const V3 = () => ({ value: new THREE.Vector3() }); this.u = { tNuv: { value: tex }, uS: V3(), uZen: V3(), uHor: V3(), uClar: V3(), uLuzN: V3(), uAmbN: V3(), uDeriva: { value: 0 }, uCrep: { value: 0 } };
+    const V3 = () => ({ value: new THREE.Vector3() }); this.u = { tNuv: { value: tex }, uS: V3(), uZen: V3(), uHor: V3(), uClar: V3(), uLuzN: V3(), uAmbN: V3(), uDeriva: { value: 0 }, uCrep: { value: 0 }, uDeck: V3(), uCob: { value: 0 } }; this.der = 0;
     const quad = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', op = { uniforms: this.u, vertexShader: quad, fragmentShader: PINTA, depthTest: false, depthWrite: false, toneMapped: false };
     this.mP = new THREE.ShaderMaterial(op); this.mH = new THREE.ShaderMaterial({ ...op, defines: { HORIZONTE: 1 } }); this.qd = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mP); this.qd.frustumCulled = false; this.cq = new THREE.Scene(); this.cq.add(this.qd); this.camQ = new THREE.Camera();
     const flut = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float'), alvo = (w, h) => new THREE.WebGLRenderTarget(w, h, { type: flut ? THREE.HalfFloatType : THREE.UnsignedByteType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, stencilBuffer: false, generateMipmaps: false, wrapS: THREE.RepeatWrapping }); this.alvo2 = alvo; this.A = alvo(1024, 352); this.B = alvo(1024, 352); this.hz = alvo(128, 1); this.fatia = -1; U.uHorizonte.value = this.hz.texture; uCeuTex.value = this.A.texture;
@@ -73,11 +76,11 @@ export class Ceu {
     this.uniforms.uDisco.value = 0; const pm = new THREE.PMREMGenerator(r), tm = r.toneMapping; r.toneMapping = THREE.NoToneMapping; this.ambiente = pm.fromScene(cena, 0.02, 0.1, 50).texture; r.toneMapping = tm; pm.dispose(); this.uniforms.uDisco.value = 1; return this.ambiente;
   }
   aplica(T, mudou, ja, ang) {
-    const p = T.pal, u = this.uniforms; if (mudou) { const d = T.luz; this._r.crossVectors(this._r.set(0, 1, 0), d).normalize(); this._u.crossVectors(d, this._r); } this.luz.color.copy(U.uCorSol.value); u.uCorDisco.value.set(...p.direta).multiplyScalar(1.1); u.uLuaF.value = Math.min(1, Math.max(0.12, U.uNoite.value)) * (T.lua.y > -0.03 ? 1 : 0);
+    const p = T.pal, u = this.uniforms; if (mudou) { const d = T.luz; this._r.crossVectors(this._r.set(0, 1, 0), d).normalize(); this._u.crossVectors(d, this._r); } this.luz.color.copy(U.uCorSol.value); u.uCorDisco.value.set(...p.direta).multiplyScalar(1.1 * T.k.sol); u.uLuaF.value = Math.min(1, Math.max(0.12, U.uNoite.value)) * (T.lua.y > -0.03 ? 1 : 0);
 this.uG.value.setFromMatrix4(_m4.makeRotationAxis(_ax, ang)); // o céu gira em torno do polo
     this.T = T; if (ja) this.pintaJa();
   }
-  #foto() { const p = this.T.pal, u = this.u, a = p.amb, d = p.direta, l = p.lua * 0.050; u.uS.value.copy(this.T.sol); u.uZen.value.set(...p.zen); u.uHor.value.set(...p.hor); u.uClar.value.set(...p.clarao); u.uLuzN.value.set(d[0] * .40 + p.clarao[0] * .16 + l * .7, d[1] * .40 + p.clarao[1] * .13 + l * .85, d[2] * .40 + p.clarao[2] * .13 + l); u.uAmbN.value.set(a[0] * .30, a[1] * .335, a[2] * .40); u.uDeriva.value = U.uTempo.value * 0.00006; u.uCrep.value = Math.exp(-(((this.T.el + 0.5) / 4.5) ** 2)); }
+  #foto() { const p = this.T.pal, u = this.u, a = p.amb, d = p.direta, l = p.lua * 0.050; u.uS.value.copy(this.T.sol); u.uZen.value.set(...p.zen); u.uHor.value.set(...p.hor); u.uClar.value.set(...p.clarao); u.uLuzN.value.set(d[0] * .40 + p.clarao[0] * .16 + l * .7, d[1] * .40 + p.clarao[1] * .13 + l * .85, d[2] * .40 + p.clarao[2] * .13 + l); u.uAmbN.value.set(a[0] * .30, a[1] * .335, a[2] * .40); { const K = this.T.k, s = K.sol, e = 1 - 0.80 * K.escuro, gr = (a[0] * .30 + a[1] * .59 + a[2] * .11) * 0.62 * e, cz = K.cob * 0.85; u.uCob.value = K.cob; u.uDeck.value.set(gr * 0.93, gr * 0.99, gr * 1.08); if (K.cinza) u.uDeck.value.lerp(_dk.set(gr * 0.62, gr * 0.50, gr * 0.44), K.cinza); for (const v of [u.uZen.value, u.uHor.value]) { const l = (v.x * .3 + v.y * .59 + v.z * .11) * (v === u.uHor.value ? 0.92 : 1.6) * e; v.set(v.x + (l * 0.95 - v.x) * cz, v.y + (l - v.y) * cz, v.z + (l * 1.06 - v.z) * cz); if (K.cinza) v.lerp(_dk, K.cinza * 0.6); } u.uClar.value.multiplyScalar(1 - 0.92 * K.cob); u.uLuzN.value.multiplyScalar(0.25 + 0.75 * s); if (K.clarao > 0) { u.uDeck.value.addScalar(K.clarao * 0.9); } } this.der += (this.T.k.vento ?? 1) * 0.0010; u.uDeriva.value = this.der * 0.06; u.uCrep.value = Math.exp(-(((this.T.el + 0.5) / 4.5) ** 2)); }
   #passe(mat, rt, y0 = 0, y1 = rt.height) { const r = this.r, ant = r.getRenderTarget(), ac = r.autoClear, info = r.info.autoReset; this.qd.material = mat; r.autoClear = false; rt.scissorTest = y0 > 0 || y1 < rt.height; rt.scissor.set(0, y0, rt.width, y1 - y0); r.setRenderTarget(rt); r.render(this.cq, this.camQ); rt.scissorTest = false; r.setRenderTarget(ant); r.autoClear = ac; }
   pintaJa() { this.#foto(); this.#passe(this.mP, this.A); this.#passe(this.mH, this.hz); uCeuTex.value = this.A.texture; this.fatia = -1; }
   /** uma fatia por quadro; ao terminar, a textura nova entra no lugar da antiga */

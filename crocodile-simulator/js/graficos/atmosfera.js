@@ -28,8 +28,10 @@ export const U = {
   uTerra: { value: 0 },                    // o quanto a terra subiu em relação à água (seca) ou desceu (cheia)
   uClima: { value: new THREE.Vector4(0, 0, 0, 0) }, // molhado, neve, seca, cinza vulcânica
   uLava: { value: new THREE.Vector4(0, 0, 0, 1) },  // frente da corrente, brilho, tempo próprio, crosta
+  uChuva: { value: 0 },                    // força da chuva 0…1
+  uMarE: { value: new THREE.Vector4(0.16, 0.010, 0, 1) }, // estado da água: ondas do mar, agitação da água doce, chuva, vento
   uVento: { value: 1 }, uTempoV: { value: 0 },      // força do vento e relógio do vento (corre mais na ventania)
-  tOnda: { value: null }, uOnda: { value: new THREE.Vector4(0, 0, 22, 0) }, // simulação de ondas em volta do animal: textura, centro, área, ligada
+  tFluxo: { value: null }, tOnda: { value: null }, uOnda: { value: new THREE.Vector4(0, 0, 22, 0) }, // simulação de ondas em volta do animal: textura, centro, área, ligada
   uCroc: { value: Array.from({ length: 7 }, () => new THREE.Vector4(0, -99, 0, 0)) },
 };
 
@@ -46,7 +48,10 @@ vec4 nevoaAr(vec3 wp){
   float d = max(L - 14.0, 0.0);
   float f = 1.0 - exp(-uNevoa * d * mix(0.55, 1.0, alt) * (1.0 + 0.6 * s * s));
   return vec4(c, clamp(f, 0.0, 0.97));
-}`;
+}
+uniform float uSubmerso, uEspelho;
+/** posição aparente: a luz dobra ao sair da água e o fundo parece mais raso (n = 1,333; no olhar rasante, mais ainda) */
+vec3 aparente(vec3 w){ if (w.y >= 0.0 || uSubmerso > 0.5 || uEspelho > 0.5 || cameraPosition.y <= 0.0) return w; vec3 v = cameraPosition - w; float c = clamp(cameraPosition.y / max(length(v.xz) * 0.8 + cameraPosition.y, 0.01), 0.0, 1.0); w.y *= mix(0.60, 0.752, c); return w; }`;
 
 export const GLSL_FRAG = GLSL_UV + /* glsl */`
 varying vec3 vMundo; varying vec4 vNevoa;
@@ -89,7 +94,7 @@ export function atmosfera(mat, extra, chave = '') {
       #ifdef USE_INSTANCING
         w4 = instanceMatrix * w4;
       #endif
-      vMundo = (modelMatrix * w4).xyz; vNevoa = nevoaAr(vMundo); }`);
+      vMundo = (modelMatrix * w4).xyz; vNevoa = nevoaAr(vMundo); if (vMundo.y < 0.0) { vec3 ap = aparente(vMundo); if (ap.y != vMundo.y) { mvPosition = viewMatrix * vec4(ap, 1.0); gl_Position = projectionMatrix * mvPosition; } } /*@fim*/ }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_FRAG + (ambiente ? '\nuniform vec3 uAmbCeu, uAmbChao;' : ''))
       .replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = aplicaAr(gl_FragColor.rgb, vMundo);\n#include <tonemapping_fragment>');
     if (ambiente) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', /* glsl */`

@@ -1,11 +1,13 @@
 // Corpo sem tônus: quando o crocodilo é abatido, o esqueleto deixa de ser animado e passa a seguir 20 pontos com massa
 // (Verlet) ligados por distâncias fixas. O corpo cai, rola na rampa, boia, afunda e reage a puxões de quem o come.
+import { TERRA } from '../mundo/relevo.js';
+import { ondaEm, correnteEm } from '../mundo/ondas.js';
 import * as THREE from 'three';
 import { clamp, lerp, suave } from '../nucleo/util.js';
 import { colide } from '../mundo/colisao.js';
 
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), _a = V(), _b = V(), _c = V(), _x = V(), _y = V(), _z = V(), _m = new THREE.Matrix4(), _q = Q(), _q1 = Q(), _q2 = Q(), _q3 = Q(), emp = { x: 0, z: 0 };
-const F = 0, C = 1, P = 2, OE = 3, OD = 4, QE = 5, QD = 6, R0 = 7, N = 20;           // focinho, cabeça, pescoço, ombros, quadris, 5 pontos da cauda, 4 × (joelho, tornozelo)
+const _w = { x: 0, z: 0 }, F = 0, C = 1, P = 2, OE = 3, OD = 4, QE = 5, QD = 6, R0 = 7, N = 20;           // focinho, cabeça, pescoço, ombros, quadris, 5 pontos da cauda, 4 × (joelho, tornozelo)
 const TRONCO = ['lombar', 'torax_1', 'torax_2', 'peito'], NOS = [3, 7, 11, 15];
 
 export class Ragdoll {
@@ -40,8 +42,8 @@ export class Ragdoll {
   #fisica(h, chao) {
     const p = this.p, ant = this.ant, S = this.S, w = this.w; let mv = 0;
     for (let i = 0; i < N; i++) {
-      const q = p[i], a = ant[i]; let vx = q.x - a.x, vy = q.y - a.y, vz = q.z - a.z; const m = Math.abs(vx) + Math.abs(vy) + Math.abs(vz); if (m > mv) mv = m; const fundo = this.sol[i] < 0 ? suave(0.09 * S, -0.16 * S, q.y) : 0, k = Math.exp(-lerp(0.25, 2.6, fundo) * h); vx *= k; vy *= k; vz *= k; vy -= 9.8 * (1 - fundo * (this.b[i] - this.murcha)) * h * h;
-      a.copy(q); const lim = 0.25; q.x += clamp(vx, -lim, lim); q.y += clamp(vy, -lim, lim); q.z += clamp(vz, -lim, lim); this.toca[i] = 0;
+      const q = p[i], a = ant[i]; let vx = q.x - a.x, vy = q.y - a.y, vz = q.z - a.z; const m = Math.abs(vx) + Math.abs(vy) + Math.abs(vz); if (m > mv) mv = m; const fundo = this.sol[i] < 0 ? suave(0.09 * S, -0.16 * S, q.y - this.nv) : 0, k = Math.exp(-lerp(0.25, 2.6, fundo) * h); vx *= k; vy *= k; vz *= k; vy -= 9.8 * (1 - fundo * (this.b[i] - this.murcha)) * h * h;
+      a.copy(q); if (fundo > 0) { vx += this.cx * 2.6 * fundo; vz += this.cz * 2.6 * fundo; } const lim = 0.25; q.x += clamp(vx, -lim, lim); q.y += clamp(vy, -lim, lim); q.z += clamp(vz, -lim, lim); this.toca[i] = 0;
     }
     for (let it = 0; it < 5; it++) {
       for (const [i, j, d0, k, min] of this.liga) { const d = d0 * this.enc, a = p[i], b = p[j], dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-5; if (min && l >= d) continue; const f = (l - d) / l * k / (w[i] + w[j]), fa = f * w[i], fb = f * w[j]; a.x += dx * fa; a.y += dy * fa; a.z += dz * fa; b.x -= dx * fb; b.y -= dy * fb; b.z -= dz * fb; }
@@ -56,8 +58,9 @@ export class Ragdoll {
     return mv;
   }
   passo(dt, e, chao) {
-    this.t += dt; if (this.pino) this.quieto = 0; if (this.quieto > 1.2) { this.dorme = true; return; } this.dorme = false; const p = this.p; this.sol ??= new Float32Array(N); this.gx ??= new Float32Array(N); this.gz ??= new Float32Array(N); this.sx ??= new Float32Array(N); this.sz ??= new Float32Array(N); this.murcha = this.a.m.murcha ?? 0;
+    this.t += dt; if (this.pino) this.quieto = 0; if (Math.abs(TERRA.dy - (this.dyA ?? TERRA.dy)) > 0.02) this.quieto = 0; this.dyA = TERRA.dy; if (this.quieto > 1.2) { this.dorme = true; return; } this.dorme = false; const p = this.p; this.sol ??= new Float32Array(N); this.gx ??= new Float32Array(N); this.gz ??= new Float32Array(N); this.sx ??= new Float32Array(N); this.sz ??= new Float32Array(N); this.murcha = this.a.m.murcha ?? 0;
     for (let i = 0; i < N; i++) { const x = p[i].x, z = p[i].z, d = 0.12, g = chao(x, z); this.sol[i] = g; this.sx[i] = x; this.sz[i] = z; this.gx[i] = (chao(x + d, z) - g) / d; this.gz[i] = (chao(x, z + d) - g) / d; }
+    if (this.sol[P] < -0.2 && !this.pino) { this.nv = ondaEm(p[P].x, p[P].z); correnteEm(p[P].x, p[P].z, _w); this.cx = _w.x / 3600; this.cz = _w.z / 3600; } else this.nv = this.cx = this.cz = 0;
     for (const i of [F, C, OE, OD, QE, QD, R0 + 1, R0 + 3]) { const q = p[i]; if (colide(q.x, q.z, 0.16 * this.S, q.y - 0.1, q.y + 0.1, emp)) { q.x += emp.x; q.z += emp.z; } }
     this.acum = Math.min(this.acum + dt, 0.1); let mv = 0; while (this.acum >= 1 / 60) { this.acum -= 1 / 60; mv = this.#fisica(1 / 60, chao); } if (mv) { let seco = 0; for (let i = 0; i < N; i++) seco += this.toca[i]; if (mv < 0.0016 * Math.max(0.4, this.S) && seco > 6) this.quieto += dt; else this.quieto = 0; }
     this.vMand += (0.16 - this.mand) * 40 * dt; this.vMand *= Math.exp(-5 * dt); this.mand = clamp(this.mand + this.vMand * dt, 0, 0.5); this.escreve(e, chao);

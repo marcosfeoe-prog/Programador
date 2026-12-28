@@ -4,7 +4,7 @@ import { U, GLSL_VERT, GLSL_FRAG } from '../graficos/atmosfera.js';
 import { alturaEm } from './relevo.js';
 import { sorteador, clamp } from '../nucleo/util.js';
 
-const TIPO = { gota: 0, bolha: 1, lama: 2, nevoa: 3, sangue: 4 };
+const TIPO = { gota: 0, bolha: 1, lama: 2, nevoa: 3, sangue: 4, fumo: 5, brasa: 6 };
 
 export class Particulas {
   constructor(q) {
@@ -12,12 +12,14 @@ export class Particulas {
     const g = new THREE.BufferGeometry(); this.ap = new THREE.BufferAttribute(this.p, 3).setUsage(THREE.DynamicDrawUsage); this.ad = new THREE.BufferAttribute(this.d, 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', this.ap); g.setAttribute('aD', this.ad); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); this.p.fill(-99);
     this.uAlt = { value: 500 };
     const m = new THREE.ShaderMaterial({ uniforms: { ...U, uAlt: this.uAlt }, transparent: true, depthWrite: false,
-      vertexShader: `${GLSL_VERT} attribute vec4 aD; uniform float uAlt; varying vec4 vD; void main(){ vD = aD; vMundo = position; vNevoa = nevoaAr(position); vec4 mv = viewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = aD.w <= 0.0 ? 0.0 : clamp(aD.x * uAlt * projectionMatrix[1][1] / max(0.2, -mv.z), 1.0, 180.0); if (aD.w <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
+      vertexShader: `${GLSL_VERT} attribute vec4 aD; uniform float uAlt; varying vec4 vD; void main(){ vD = aD; vMundo = position; vNevoa = nevoaAr(position); vec4 mv = viewMatrix * vec4(aparente(position), 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = aD.w <= 0.0 ? 0.0 : clamp(aD.x * uAlt * projectionMatrix[1][1] / max(0.2, -mv.z), 1.0, 180.0); if (aD.w <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
       fragmentShader: `${GLSL_FRAG} varying vec4 vD; uniform vec3 uCorSol, uSol; void main(){ vec2 q = gl_PointCoord * 2.0 - 1.0; float r = dot(q, q); if (r > 1.0) discard; vec3 c; float a; vec3 lz = uDia + uIV * 0.5;
         vec3 V = normalize(vMundo - cameraPosition); float co = pow(max(dot(V, uSol), 0.0), 4.0);
         if (vD.y < 0.5) { a = (1.0 - r) * 0.75; c = vec3(0.34, 0.37, 0.36) * lz + uCorSol * (0.045 + 0.20 * co); }
         else if (vD.y < 1.5) { float b = smoothstep(0.45, 0.95, r) * (1.0 - smoothstep(0.92, 1.0, r)); float br = smoothstep(0.22, 0.0, length(q - vec2(-0.35, -0.4))); a = b * 0.55 + br * 0.85 + 0.05; c = (vec3(0.42, 0.50, 0.40) + br * 0.8) * lz; }
         else if (vD.y < 2.5) { a = exp(-r * 3.0) * 0.45; c = vec3(0.12, 0.092, 0.050) * lz; }
+        else if (vD.y > 5.5) { a = 1.0 - r; c = vec3(4.2, 1.1, 0.14) * vD.z; }
+        else if (vD.y > 4.5) { a = exp(-r * 2.4) * 0.40; c = mix(vec3(0.075, 0.068, 0.066) * (lz + uCorSol * 0.06), vec3(1.8, 0.45, 0.07), smoothstep(0.80, 1.0, vD.z)); }
         else if (vD.y > 3.5) { a = exp(-r * 2.6) * 0.42; c = vec3(0.13, 0.020, 0.013) * lz; }
         else { a = exp(-r * 3.2) * 0.20; c = vec3(0.40, 0.42, 0.40) * lz + uCorSol * (0.05 + 0.12 * co); }
         gl_FragColor = vec4(aplicaAr(c, vMundo), a * vD.w * clamp(vD.z, 0.0, 1.0));
@@ -52,13 +54,16 @@ export class Particulas {
   sangue(x, y, z, n) { const R = Math.random, ag = alturaEm(x, z) < -0.05; for (let i = 0; i < n * this.fator; i++) this.emite('sangue', x + (R() - 0.5) * 0.25, y + (R() - 0.5) * 0.15, z + (R() - 0.5) * 0.25, (R() - 0.5) * 0.7, (R() - 0.3) * 0.4, (R() - 0.5) * 0.7, ag ? 0.16 + R() * 0.26 : 0.07 + R() * 0.08, ag ? 1.8 + R() * 1.8 : 0.5); }
   /** "dança da água": o rugido faz as gotas saltarem sobre o dorso */
   danca(T, S) { const R = Math.random; for (let i = 0; i < 90 * this.fator; i++) { const u = R(), a = u < 0.5 ? T.peito : T.meio, b = u < 0.5 ? T.meio : T.quadril, k = R(), x = a.x + (b.x - a.x) * k + (R() - 0.5) * 0.7 * S, z = a.z + (b.z - a.z) * k + (R() - 0.5) * 0.7 * S; this.emite('gota', x, 0.03, z, (R() - 0.5) * 0.4, (0.9 + R() * 1.5) * Math.sqrt(S), (R() - 0.5) * 0.4, 0.012 + R() * 0.016, 0.9); } }
+  /** rastro de fumaça e brasas das bombas do vulcão, e o estouro delas no chão ou na água */
+  fumo(x, y, z, k) { const R = Math.random; this.emite('fumo', x, y, z, (R() - 0.5) * 1.2, 0.4 + R(), (R() - 0.5) * 1.2, (0.55 + R() * 0.5) * k * 1.7, 1.6 + R() * 1.3); }
+  explode(x, y, z, k, agua) { const R = Math.random, n = Math.round((34 + 40 * k) * this.fator); for (let i = 0; i < n; i++) { const a = R() * 6.283, s = 2 + R() * 7 * k; this.emite(agua ? 'gota' : 'brasa', x, y + 0.15, z, Math.cos(a) * s, 2.5 + R() * 7.5 * k, Math.sin(a) * s, agua ? 0.03 + R() * 0.06 : 0.035 + R() * 0.07, 1.3 + R()); } for (let i = 0; i < 16 * this.fator; i++) { const a = R() * 6.283, s = 1 + R() * 3; this.emite(agua ? 'nevoa' : 'fumo', x + Math.cos(a) * 0.5, y + 0.3, z + Math.sin(a) * 0.5, Math.cos(a) * s, 1 + R() * 3, Math.sin(a) * s, (0.9 + R() * 1.1) * (0.6 + k), 1.4 + R() * 1.5); } }
   lodo(x, y, z, n) { const R = Math.random; for (let i = 0; i < n * this.fator; i++) this.emite('lama', x + (R() - 0.5) * 0.3, y + 0.04, z + (R() - 0.5) * 0.3, (R() - 0.5) * 0.35, 0.05 + R() * 0.16, (R() - 0.5) * 0.35, 0.22 + R() * 0.35, 1.5 + R() * 1.6); }
   atualiza(dt, submersa, prof, alt) {
     this.uAlt.value = alt * 0.5; const { p, v, d, vida, max, tipo, tam } = this; let n = 0;
     for (let i = 0; i < this.M; i++) {
       if (vida[i] <= 0) { d[4 * i + 3] = 0; continue; } n++; const k = 3 * i, t = tipo[i]; vida[i] -= dt; let y = p[k + 1];
-      if (t === 0) { v[k + 1] -= 9.2 * dt; if (y < 0 && v[k + 1] < 0) { if (alturaEm(p[k], p[k + 2]) < 0 && this.aoCair && Math.random() < 0.12) this.aoCair(p[k], p[k + 2]); vida[i] = 0; } } else if (t === 1) { const w = Math.sin(vida[i] * 9 + i) * 0.35 * dt; p[k] += w; p[k + 2] += w * 0.7; v[k + 1] += (0.55 + tam[i] * 9 - v[k + 1]) * dt * 2; if (y > -0.015) { vida[i] = 0; if (this.aoCair && Math.random() < 0.3) this.aoCair(p[k], p[k + 2]); } } else { const f = Math.exp(-dt * 2.2); v[k] *= f; v[k + 1] *= f; v[k + 2] *= f; if (t === 2 && y > -0.03) p[k + 1] = -0.03; if (t === 4 && alturaEm(p[k], p[k + 2]) < 0 && y > -0.02) p[k + 1] = -0.02; }
-      p[k] += v[k] * dt; p[k + 1] += v[k + 1] * dt; p[k + 2] += v[k + 2] * dt; const f = vida[i] / max[i]; d[4 * i] = tam[i] * (t >= 2 ? 1 + (1 - f) * 1.8 : 1); d[4 * i + 1] = t; d[4 * i + 2] = t >= 2 ? Math.min(1, f * 1.6) : Math.min(1, f * 5); d[4 * i + 3] = vida[i] > 0 ? 1 : 0;
+      if (t === 0 || t === 6) { v[k + 1] -= 9.2 * dt; if (y < 0 && v[k + 1] < 0) { if (alturaEm(p[k], p[k + 2]) < 0 && this.aoCair && Math.random() < 0.12) this.aoCair(p[k], p[k + 2]); vida[i] = 0; } else if (t === 6 && y < alturaEm(p[k], p[k + 2]) + 0.03) { v[k] = v[k + 1] = v[k + 2] = 0; p[k + 1] = alturaEm(p[k], p[k + 2]) + 0.03; } } else if (t === 1) { const w = Math.sin(vida[i] * 9 + i) * 0.35 * dt; p[k] += w; p[k + 2] += w * 0.7; v[k + 1] += (0.55 + tam[i] * 9 - v[k + 1]) * dt * 2; if (y > -0.015) { vida[i] = 0; if (this.aoCair && Math.random() < 0.3) this.aoCair(p[k], p[k + 2]); } } else { const f = Math.exp(-dt * 2.2); v[k] *= f; v[k + 1] *= f; v[k + 2] *= f; if (t === 2 && y > -0.03) p[k + 1] = -0.03; if (t === 4 && alturaEm(p[k], p[k + 2]) < 0 && y > -0.02) p[k + 1] = -0.02; }
+      p[k] += v[k] * dt; p[k + 1] += v[k + 1] * dt; p[k + 2] += v[k + 2] * dt; const f = vida[i] / max[i]; d[4 * i] = tam[i] * (t === 6 ? 1 : t >= 2 ? 1 + (1 - f) * 1.8 : 1); d[4 * i + 1] = t; d[4 * i + 2] = t >= 2 ? Math.min(1, f * 1.6) : Math.min(1, f * 5); d[4 * i + 3] = vida[i] > 0 ? 1 : 0;
     }
     if (n || this.vivos) { this.ap.needsUpdate = this.ad.needsUpdate = true; } this.vivos = n; this.malha.visible = n > 0; this.susp.visible = submersa; this.ar.visible = !submersa; this.raios.visible = submersa && this.temRaios; this.raios.material.uniforms.uForca.value = 0.045 * Math.min(4.6, U.uCorSol.value.g) * Math.exp(-Math.max(0, prof) * 0.20);
   }

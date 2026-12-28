@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { clamp, lerp, suave, amortece, anguloCurto, Mola, ruido } from './util.js';
 import { alturaEm } from '../mundo/relevo.js';
+import { ondaEm } from '../mundo/ondas.js';
 import { colide } from '../mundo/colisao.js';
 
 export const MODOS = [
@@ -44,8 +45,8 @@ export class CameraJogo {
     this.dReal = dl < this.dReal ? amortece(this.dReal, dl, 14, dt) : amortece(this.dReal, dl, 2.6, dt); this.sobe.passo(Math.min(erg, 3.5), dt, 10);
     const s = Math.max(1.3 * lerp(0.45, 1, pq), this.dReal); let x = A.x + dx * s, z = A.z + dz * s, y = A.y + dy * s + this.sobe.v; y = Math.max(y, alturaEm(x, z) + lerp(0.15, 0.24, pq));
     // evita ficar exatamente na lâmina d'água
-    const agua = alturaEm(x, z) < 0.05, quer = e.submerso > 0.55 ? y < 0.10 : false; const m = 0.17; if (agua && y < m && y > -m * 1.6) { const sub = quer && alturaEm(x, z) < -0.7; this.lamina = amortece(this.lamina ?? y, sub ? -m * 1.6 : m, 12, dt); if (Math.abs(this.lamina) < 0.10) this.lamina = sub ? -0.10 : 0.10; y = this.lamina; } else { if (agua && y <= -m && !quer) y = m; this.lamina = y; }
-    if (quer && y < 0 && alturaEm(x, z) > -0.5) y = Math.max(y, m);
+    const agua = alturaEm(x, z) < 0.05, on = agua ? ondaEm(x, z) : 0; y -= on; const quer = e.submerso > 0.55 ? y < 0.10 : false; const m = 0.17; if (agua && y < m && y > -m * 1.6) { const sub = quer && alturaEm(x, z) < -0.7; this.lamina = amortece(this.lamina ?? y, sub ? -m * 1.6 : m, 12, dt); if (Math.abs(this.lamina) < 0.10) this.lamina = sub ? -0.10 : 0.10; y = this.lamina; } else { if (agua && y <= -m && !quer) y = m; this.lamina = y; }
+    if (quer && y < 0 && alturaEm(x, z) > -0.5) y = Math.max(y, m); if (agua) y = y >= 0 ? Math.max(y + on, 0.07) : Math.min(y + on, -0.07);
     this.trem = Math.max(0, this.trem - dt * 1.8); const tr = this.trem * this.trem * 0.05, vt = this.tempo * 34;
     this.pos.set(x + ruido(vt, 1) * tr, y + ruido(vt, 5) * tr, z + ruido(vt, 9) * tr); const C = this.cam; if (this.lateral) { const rx = Math.cos(this.yawS) * this.lateral, rz = -Math.sin(this.yawS) * this.lateral; this.pos.x += rx; this.pos.z += rz; C.position.copy(this.pos); C.lookAt(A.x + rx, A.y + this.sobe.v * 0.25, A.z + rz); } else { C.position.copy(this.pos); C.lookAt(A.x, A.y + this.sobe.v * 0.25, A.z); }
     this.fov = amortece(this.fov, fovA + (d.cinema ? 0 : 8 * suave(1.6, 5, e.vel)), 3, dt); if (Math.abs(C.fov - this.fov) > 0.02) { C.fov = this.fov; C.updateProjectionMatrix(); } C.updateMatrixWorld();

@@ -1,4 +1,6 @@
 // Corpo mole da onça: doze pontos com massa (cabeça, ombros, quadris, patas e cauda) ligados por distâncias. Ela tomba de lado e serve de alimento.
+import { TERRA } from '../mundo/relevo.js';
+import { ondaEm } from '../mundo/ondas.js';
 import * as THREE from 'three';
 import { clamp, suave } from '../nucleo/util.js';
 
@@ -22,14 +24,14 @@ export class RagdollOnca {
   puxa(x, y, z, dx, dy, dz, f) { const m = this.p[this.perto(x, y, z)]; for (let i = 0; i < N; i++) { const k = Math.exp(-this.p[i].distanceToSquared(m) / (0.18 * this.S * this.S)) * f / 60; this.ant[i].x -= dx * k; this.ant[i].y -= dy * k; this.ant[i].z -= dz * k; } this.quieto = 0; }
   #fisica(h) {
     const p = this.p, ant = this.ant; let mv = 0, nt = 0; const S = this.S;
-    for (let i = 0; i < N; i++) { const q = p[i], a = ant[i]; let vx = q.x - a.x, vy = q.y - a.y, vz = q.z - a.z; mv = Math.max(mv, Math.abs(vx) + Math.abs(vy) + Math.abs(vz)); const ag = this.sol[i] < 0 ? suave(0.02, -0.14, q.y + RAIO[i] * S * 0.4) : 0, k = Math.exp(-(0.4 + 3 * ag) * h); a.copy(q); q.x += clamp(vx * k, -0.25, 0.25); q.y += clamp(vy * k - 9.8 * (1 - ag * 1.02) * h * h, -0.25, 0.25); q.z += clamp(vz * k, -0.25, 0.25); }
+    for (let i = 0; i < N; i++) { const q = p[i], a = ant[i]; let vx = q.x - a.x, vy = q.y - a.y, vz = q.z - a.z; mv = Math.max(mv, Math.abs(vx) + Math.abs(vy) + Math.abs(vz)); const ag = this.sol[i] < 0 ? suave(0.02, -0.14, q.y - (this.nv ?? 0) + RAIO[i] * S * 0.4) : 0, k = Math.exp(-(0.4 + 3 * ag) * h); a.copy(q); q.x += clamp(vx * k, -0.25, 0.25); q.y += clamp(vy * k - 9.8 * (1 - ag * 1.02) * h * h, -0.25, 0.25); q.z += clamp(vz * k, -0.25, 0.25); }
     for (let it = 0; it < 8; it++) {
       for (const [i, j, d, k, tp] of this.lig) { const a = p[i], b = p[j], dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-5; if ((tp === 'min' && l >= d) || (tp === 'max' && l <= d)) continue; const f = (l - d) / l * k / (PESO[i] + PESO[j]), fa = f * PESO[i], fb = f * PESO[j]; a.x += dx * fa; a.y += dy * fa; a.z += dz * fa; b.x -= dx * fb; b.y -= dy * fb; b.z -= dz * fb; }
       for (let i = 0; i < N; i++) { const g = this.sol[i] + RAIO[i] * S * (i > 0 && i < 5 ? 0.62 : 1); if (p[i].y < g) { p[i].y = g; if (!it) nt++; } }
     }
     for (let i = 0; i < N; i++) if (p[i].y <= this.sol[i] + RAIO[i] * S + 1e-4) { const f = this.sol[i] < -0.2 ? 0.12 : 0.42; ant[i].x += (p[i].x - ant[i].x) * f; ant[i].z += (p[i].z - ant[i].z) * f; if (p[i].y > ant[i].y) ant[i].y = p[i].y; } this.toca = nt; return mv;
   }
-  passo(dt, e, chao) { this.t += dt; if (this.quieto > 1.5) { this.dorme = true; return; } this.dorme = false; for (let i = 0; i < N; i++) this.sol[i] = chao(this.p[i].x, this.p[i].z); this.acum = Math.min(this.acum + dt, 0.1); let mv = 0, n = 0; while (this.acum >= 1 / 60) { this.acum -= 1 / 60; mv = this.#fisica(1 / 60); n++; } if (n) this.quieto = mv < 0.0018 && this.toca > 3 ? this.quieto + dt : 0; this.escreve(e); }
+  passo(dt, e, chao) { this.t += dt; if (Math.abs(TERRA.dy - (this.dyA ?? TERRA.dy)) > 0.02) this.quieto = 0; this.dyA = TERRA.dy; if (this.quieto > 1.5) { this.dorme = true; return; } this.dorme = false; this.nv = ondaEm(this.p[1].x, this.p[1].z); for (let i = 0; i < N; i++) this.sol[i] = chao(this.p[i].x, this.p[i].z); this.acum = Math.min(this.acum + dt, 0.1); let mv = 0, n = 0; while (this.acum >= 1 / 60) { this.acum -= 1 / 60; mv = this.#fisica(1 / 60); n++; } if (n) this.quieto = mv < 0.0018 && this.toca > 3 ? this.quieto + dt : 0; this.escreve(e); }
   escreve(e) {
     const p = this.p, o = this.o, A = this.a, S = this.S * (A.m.kCarne ?? 1), R = A.m.raiz, pe = _a.addVectors(p[1], p[2]).multiplyScalar(0.5).clone(), qd = _b.addVectors(p[3], p[4]).multiplyScalar(0.5).clone(); _z.subVectors(pe, qd).normalize(); _x.subVectors(p[3], p[4]).add(_c.subVectors(p[1], p[2])); _x.addScaledVector(_z, -_x.dot(_z)).normalize(); _y.crossVectors(_z, _x);
     const Qc = _q.setFromRotationMatrix(_m.makeBasis(_x, _y, _z)).clone(), cima = _y.clone(), inv = Qc.clone().invert(); R.rotation.set(0, 0, 0); R.scale.setScalar(S); R.position.set(0, 0, 0); const jT = _c.copy(A.patas[0].junta).add(A.patas[2].junta).multiplyScalar(0.5).sub(A.q0).multiplyScalar(S).applyQuaternion(Qc); R.position.copy(qd).sub(jT); o.quadril.position.set(0, 0, 0); o.quadril.quaternion.copy(Qc); for (const n of ['lombar', 'torax', 'peito']) o[n].quaternion.identity();

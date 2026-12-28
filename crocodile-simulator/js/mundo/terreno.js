@@ -117,7 +117,7 @@ export class Terreno {
     atmosfera(m, (s) => {
       Object.assign(s.uniforms, u);
       s.vertexShader = 'uniform float uTerra; varying vec3 vNM;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.y += uTerra; vNM = normal;')
-        .replace('vNevoa = nevoaAr(vMundo); }', `vNevoa = nevoaAr(vMundo); { float gv = smoothstep(${VULCAO.r + 30}.0, ${VULCAO.r - 40}.0, distance(vMundo.xz, vec2(${VULCAO.x}.0, ${VULCAO.z}.0))) * smoothstep(120.0, 420.0, distance(vMundo, cameraPosition)); vNevoa.a = mix(vNevoa.a, 1.0 - pow(1.0 - vNevoa.a, mix(0.40, 0.16, smoothstep(6.0, 90.0, vMundo.y))), gv); } }`);
+        .replace('/*@fim*/', `{ float gv = smoothstep(${VULCAO.r + 30}.0, ${VULCAO.r - 40}.0, distance(vMundo.xz, vec2(${VULCAO.x}.0, ${VULCAO.z}.0))) * smoothstep(120.0, 420.0, distance(vMundo, cameraPosition)); vNevoa.a = mix(vNevoa.a, 1.0 - pow(1.0 - vNevoa.a, mix(0.40, 0.16, smoothstep(6.0, 90.0, vMundo.y))), gv); }`);
       s.fragmentShader = s.fragmentShader.replace('void main() {', /* glsl */`
         uniform sampler2D tCtl, tG, tF, tA, tL, tP, tGn, tFn, tLn, uSombraTex, uBio, uBio2; uniform vec4 uFoco; uniform float uTerra; varying vec3 vNM;
         vec4 gPeso; float gUmido, gNeve, gPoca, gRocha; vec2 gLuz; vec3 gEmite;

@@ -23,13 +23,13 @@ function materialPlanta(tex, faixa, op = {}) {
   const uF = { value: faixa }; m.userData.faixa = uF;
   atmosfera(m, (s) => {
     Object.assign(s.uniforms, { uVento, uTempoV: U.uTempoV, uTerra: U.uTerra, uClima: U.uClima, uAlturaTex: U.uAlturaTex, tOnda: U.tOnda, uOnda: U.uOnda, uFaixa: uF, uSombraTex: U.uSombraTex, uFoco: U.uFoco, uCroc: U.uCroc, uCorSol: U.uCorSol, uSolMundo: U.uSol });
-    s.vertexShader = 'attribute float aOcl; attribute vec2 aVento; uniform float uTerra; uniform sampler2D uAlturaTex, tOnda; uniform vec4 uOnda; varying float vNy; varying float vOcl; varying float vLuz; varying vec2 vDit; varying float vTinta; uniform vec4 uFaixa; uniform sampler2D uSombraTex; uniform vec4 uCroc[7]; uniform vec4 uFoco;\n' + s.vertexShader.replace('void main() {', GLSL_VENTO + '\nvoid main() {').replace(/#include <project_vertex>[\s\S]*?vNevoa = nevoaAr\(vMundo\); }/, /* glsl */`
+    s.vertexShader = 'attribute float aOcl; attribute vec2 aVento; uniform float uTerra; uniform sampler2D uAlturaTex, tOnda; uniform vec4 uOnda; varying float vNy; varying float vOcl; varying float vLuz; varying vec2 vDit; varying float vTinta; uniform vec4 uFaixa; uniform sampler2D uSombraTex; uniform vec4 uCroc[7]; uniform vec4 uFoco;\n' + s.vertexShader.replace('void main() {', GLSL_VENTO + '\nvoid main() {').replace(/#include <project_vertex>[\s\S]*?\/\*@fim\*\/ }/, /* glsl */`
       //@mundo
       mat4 mInst = instanceMatrix; vec3 raiz = mInst[3].xyz; float fase = fract(raiz.x * 0.137 + raiz.z * 0.311) * 6.2831; vTinta = fract(sin(dot(raiz.xz, vec2(12.9898, 78.233))) * 43758.5453);
       vec3 wP = (mInst * vec4(transformed, 1.0)).xyz; wP += vento(wP, aVento, fase) * ${op.baixa ? '1.0' : 'min(1.6, 0.6 + 0.05 * wP.y)'}; vNy = normalize(mat3(mInst) * normal).y;
       ${op.boia ? `{ float hh = texture2D(uAlturaTex, UV_ALT(raiz.xz)).r + uTerra; vec2 uo = (wP.xz - uOnda.xy) / uOnda.z + 0.5; float on = 0.0; if (uOnda.w > 0.5 && all(greaterThan(uo, vec2(0.01))) && all(lessThan(uo, vec2(0.99)))) { float q = texture2D(tOnda, uo).r * 0.45; on = q / (1.0 + abs(q) * 16.0); } wP.y += max(on + 0.006 * sin(uTempoV * 0.9 + raiz.x + raiz.z * 1.7), hh + 0.04); }` : 'wP.y += uTerra;'}
       ${op.baixa ? `for (int i = 0; i < 7; i++) { vec3 dv = wP - uCroc[i].xyz; float dl = length(dv.xz); float k = smoothstep(uCroc[i].w * 1.9, uCroc[i].w * 0.4, dl) * smoothstep(1.4, 0.2, abs(uCroc[i].y - raiz.y)) * aVento.x; wP.xz += normalize(dv.xz + 1e-4) * k * 0.45; wP.y -= k * 0.35 * max(wP.y - raiz.y, 0.0); }` : ''}
-      vec4 mvPosition = viewMatrix * vec4(wP, 1.0); gl_Position = projectionMatrix * mvPosition; vMundo = wP; vNevoa = nevoaAr(vMundo);
+      vec4 mvPosition = viewMatrix * vec4(aparente(wP), 1.0); gl_Position = projectionMatrix * mvPosition; vMundo = wP; vNevoa = nevoaAr(vMundo);
       vOcl = aOcl; vec4 smb = texture2D(uSombraTex, UV_SOM(raiz.xz)); float dr = distance(raiz.xz, cameraPosition.xz);
       ${op.baixa ? 'vLuz = mix(0.25, 1.0, smb.r); vOcl *= mix(0.55, 1.0, smb.g);' : 'vLuz = mix(0.45, 1.0, smoothstep(0.15, 0.75, aOcl)) * mix(0.55, 1.0, max(0.25 + 0.75 * smb.r, smoothstep(5.0, 9.0, wP.y - raiz.y)));'}
       vDit = vec2(smoothstep(uFaixa.x, uFaixa.y, dr), 1.0 - smoothstep(uFaixa.z, uFaixa.w, dr)); vDit.y *= mix(0.12, 1.0, smoothstep(0.9, 2.6, length(vMundo - cameraPosition)));   // abre a folhagem colada na lente`);
@@ -161,11 +161,11 @@ export class Vegetacao {
     const mi = new THREE.MeshLambertMaterial({ map: this.impTex }); const uF = { value: new THREE.Vector2(d1, d1 + b1) }, uC = { value: new THREE.Vector2(this.impCol, this.impLin) };
     atmosfera(mi, (s) => {
       Object.assign(s.uniforms, { uTerra: U.uTerra, uClima: U.uClima, uFx: uF, uCel: uC, uCorSol: U.uCorSol, uSolMundo: U.uSol });
-      s.vertexShader = 'attribute vec4 iA, iB; uniform float uTerra; varying vec2 vC; varying float vDit; varying float vTi; varying vec3 vDirB; uniform vec2 uFx, uCel;\n' + s.vertexShader.replace(/#include <project_vertex>[\s\S]*?vNevoa = nevoaAr\(vMundo\); }/, /* glsl */`
+      s.vertexShader = 'attribute vec4 iA, iB; uniform float uTerra; varying vec2 vC; varying float vDit; varying float vTi; varying vec3 vDirB; uniform vec2 uFx, uCel;\n' + s.vertexShader.replace(/#include <project_vertex>[\s\S]*?\/\*@fim\*\/ }/, /* glsl */`
         //@mundo
         vec2 dc = cameraPosition.xz - iA.xz; float dd = length(dc); dc /= max(dd, 1e-3); vec3 lado = vec3(dc.y, 0.0, -dc.x);
         vec3 wP = iA.xyz + lado * position.x * iB.y + vec3(0.0, position.y * iB.z, 0.0); wP.y += uTerra - 0.5 * iA.w;
-        vec4 mvPosition = viewMatrix * vec4(wP, 1.0); gl_Position = projectionMatrix * mvPosition; vMundo = wP; vNevoa = nevoaAr(vMundo);
+        vec4 mvPosition = viewMatrix * vec4(aparente(wP), 1.0); gl_Position = projectionMatrix * mvPosition; vMundo = wP; vNevoa = nevoaAr(vMundo);
         float fl = iB.w > 0.0 ? uv.x : 1.0 - uv.x; vC = vec2(fl, uv.y); vMapUv = (vec2(mod(iB.x, uCel.x), floor(iB.x / uCel.x)) + vec2(mix(0.01, 0.99, fl), mix(0.004, 0.99, uv.y))) / uCel; vC.x = uv.x;
         vDit = smoothstep(uFx.x, uFx.y, dd); vTi = fract(iA.x * 0.71 + iA.z * 0.37); vDirB = vec3(dc.x, 0.0, dc.y);`);
       s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec2 vC; varying float vDit, vTi; varying vec3 vDirB; uniform vec3 uCorSol, uSolMundo; uniform vec2 uCel; uniform vec4 uClima;\nfloat ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }\nvoid main() { if (vDit < 0.995 && 1.0 - ign(gl_FragCoord.xy) > vDit) discard;')
@@ -186,8 +186,10 @@ export class Vegetacao {
         if (b2.b > 0.1) { vec3 k2 = texture2D(uRuido, vMundo.xz * 0.05 + 0.4).rgb; cp = mix(cp, mix(mix(vec3(0.42, 0.14, 0.20), vec3(0.55, 0.33, 0.08), smoothstep(0.35, 0.65, k2.g)), vec3(0.20, 0.34, 0.16), smoothstep(0.45, 0.7, k2.b)) * (0.5 + nr), b2.b * 0.8); }
         if (vMundo.y > 0.0) { cp *= 1.0 - 0.38 * uClima.x; gU = max(gU, uClima.x * 0.7); cp = mix(cp, vec3(0.74, 0.80, 0.90), smoothstep(0.25, 0.6, uClima.y * 1.2 - 0.3 * nr + 0.25 * b2.g * step(0.01, uClima.y)) * smoothstep(0.25, 0.75, nw.y)); cp = mix(cp, vec3(0.11), uClima.w * 0.6 * max(nw.y, 0.0)); } diffuseColor.rgb = cp * 0.92;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.94, 0.35, gU * step(0.0, vMundo.y));').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n { vec4 sb = texture2D(uSombraTex, UV_SOM(vMundo.xz)); float lg = smoothstep(uFoco.w * 0.72, uFoco.w * 0.98, distance(vMundo.xz, uFoco.xz)); reflectedLight.directDiffuse *= mix(1.0, sb.r, lg); reflectedLight.indirectDiffuse *= sb.g; }'); }, 'pedra' + (q.padrao ? 1 : 0));
     this.mats.push(mr); for (const k of ['pedra0', 'pedra1', 'pedra2', 'cupim', 'seixos']) this.mP[k] = this.#malha(this.geoP[k], mr, Math.min(700, this.plantas[k].length), { recebe: true, lanca: k !== 'seixos', reflete: k !== 'seixos' });
-    this.#capim(q); this.ultima.x = 1e9; this.#cache();
+    this.#capim(q); this.ultima.x = 1e9; this.#cache(); this.nivel(TERRA.dy);
   }
+  /** a terra subiu ou desceu em relação à água: as pedras (que usam a matriz do objeto) acompanham */
+  nivel(dy) { for (const k of ['pedra0', 'pedra1', 'pedra2', 'cupim', 'seixos']) { const m = this.mP?.[k]; if (!m) continue; m.position.y = dy; m.updateMatrix(); m.matrixWorldNeedsUpdate = true; } }
   #cache() { // matrizes prontas e grade de células para a busca por distância
     if (this.gA) return; const C = this.CEL = 30, NC = this.NC = Math.ceil((NX - 1 + 2 * C) / C), NL = this.NL = Math.ceil((NZ - 1 + 2 * C) / C), cel = (x) => clamp(Math.floor((x - X0 + C) / C), 0, NC - 1), celz = (z) => clamp(Math.floor((z - Z0 + C) / C), 0, NL - 1), grade = (L) => { const g = new Map(); for (const p of L) { const k = celz(p.z) * NC + cel(p.x); (g.get(k) ?? g.set(k, []).get(k)).push(p); } return g; }; this.cel = cel; this.celz = celz;
     for (const a of this.arv) if (!a.m) a.m = new Float32Array(_m.compose(_p.set(a.x, a.y, a.z), _q.setFromAxisAngle(Y, a.g), _s.set(a.s, a.e, a.s)).elements);
@@ -202,7 +204,7 @@ export class Vegetacao {
     const m = new THREE.MeshLambertMaterial({ map: this.tex.vegetacao, alphaTest: 0.36, side: THREE.DoubleSide });
     atmosfera(m, (s) => {
       Object.assign(s.uniforms, { uVento, uTempoV: U.uTempoV, uTerra: U.uTerra, uClima: U.uClima, uBio2: U.uBio2, uAlturaTex: U.uAlturaTex, tCtl: { value: this.controle }, uSombraTex: U.uSombraTex, uBio: U.uBio, uArea: { value: q.areaGrama }, uCroc: U.uCroc });
-      s.vertexShader = 'attribute vec4 iG; varying float vNv; varying float vA; varying float vL; varying vec3 vT; uniform sampler2D uAlturaTex, tCtl, uSombraTex, uBio, uBio2; uniform vec4 uClima; uniform float uArea, uTerra; uniform vec4 uCroc[7];\n' + s.vertexShader.replace('void main() {', GLSL_VENTO + '\nvoid main() {').replace(/#include <project_vertex>[\s\S]*?vNevoa = nevoaAr\(vMundo\); }/, /* glsl */`
+      s.vertexShader = 'attribute vec4 iG; varying float vNv; varying float vA; varying float vL; varying vec3 vT; uniform sampler2D uAlturaTex, tCtl, uSombraTex, uBio, uBio2; uniform vec4 uClima; uniform float uArea, uTerra; uniform vec4 uCroc[7];\n' + s.vertexShader.replace('void main() {', GLSL_VENTO + '\nvoid main() {').replace(/#include <project_vertex>[\s\S]*?\/\*@fim\*\/ }/, /* glsl */`
         //@mundo
         vec2 c0 = cameraPosition.xz - uArea * 0.5; vec2 P = c0 + mod(iG.xy - c0, uArea); vec2 uvA = UV_ALT(P); float hh = texture2D(uAlturaTex, uvA).r + uTerra; vec4 ct = texture2D(tCtl, uvA); float cer = clamp(ct.a * 2.0 - 1.0, 0.0, 1.0); ct.a = 1.0 - ct.r - ct.g - ct.b;
         vec2 id2 = floor((iG.xy - c0) / uArea); float rr = fract(iG.z + dot(id2, vec2(0.37, 0.71)));

@@ -124,9 +124,9 @@ export class Animador {
     const cb = H + this.compPescoco + 0.35 * this.S, gT = chao(e.x - sx * H, e.z - cz * H), gF = chao(e.x + sx * H, e.z + cz * H), gM = chao(e.x, e.z), gC = chao(e.x + sx * cb, e.z + cz * cb);
     const lar = this.largura, gE = chao(e.x + cz * lar, e.z - sx * lar), gD = chao(e.x - cz * lar, e.z + sx * lar);
     const pSolo = Math.atan2(gF - gT, 2 * H) - this.baixaFrente * (1 - this.deitar) / this.tronco + kr * 0.03 * Math.sin(this.fase * PI2 * 2 + 1.2);
-    const pAgua = clamp(Math.atan2(e.vy, Math.max(av, 0.9)), -0.95, 0.85) + (1 - e.submerso) * 0.045 + 0.012 * Math.sin(t * 0.9);
+    const pAgua = clamp(Math.atan2(e.vy, Math.max(av, 0.9)), -0.95, 0.85) + (1 - e.submerso) * (0.045 + (e.ondaP ?? 0)) + 0.012 * Math.sin(t * 0.9);
     const pitch = this.pit.passo(lerp(pSolo, pAgua, nadar), dt, lerp(8, 4.2, nadar));
-    const rSolo = Math.atan2(gE - gD, 2 * lar) * 0.75 + Math.sin(this.fase * PI2 + 0.9) * lerp(2.2, 3.6, kr) * G * this.andar, rAgua = clamp(-e.giro * av * 0.10, -0.32, 0.32) + 0.02 * Math.sin(t * 0.77);
+    const rSolo = Math.atan2(gE - gD, 2 * lar) * 0.75 + Math.sin(this.fase * PI2 + 0.9) * lerp(2.2, 3.6, kr) * G * this.andar, rAgua = clamp(-e.giro * av * 0.10, -0.32, 0.32) + 0.02 * Math.sin(t * 0.77) + (1 - e.submerso) * (e.ondaR ?? 0) * 0.8;
     const rolar = this.rol.passo(lerp(rSolo, rAgua, nadar), dt);
     const raiz = this.m.raiz; raiz.scale.setScalar(this.S); raiz.position.set(e.x, e.y + gGar * 0.07 * this.S, e.z); raiz.rotation.set(-pitch * (1 - mo) - gGar * 0.17 + this.kCava * 0.07 + mo * 0.06 * Math.sin(t * 0.6), Rumo, rolar + gq * 0.5 + gL * 0.17 * gGar * (1 - 1.5 * this.gS) + this.#mesa(dt, e, nadar) + mo * lerp(0.42, 2.7 + 0.10 * Math.sin(t * 0.5), nadar));
 
