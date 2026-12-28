@@ -15,7 +15,7 @@ export class Jogador {
   get estado() { return this.combate > 0 && this.ultimo?.vivo ? 'luta' : ''; } get alvo() { return this.ultimo; }
   /** porte na tela (loja e diagnóstico mostram o adulto) */
   mostra(p) { this.vitrine = p; this.#porte(true); }
-  trocou() { this.boca?.para(); if (this.boca) { this.boca.carga = null; this.boca.liga(); } this.j.ctl.carrega = 1; this.j.ctl.prato = null; this.#porte(true); this.hp = Math.min(this.hpMax, Math.max(1, Math.round(this.hpMax * (this.fracao ?? 1)))); this.m.uFerida.value = 0; if (this.grupo) this.j.fauna?.dissolve(this.grupo); this.j.fauna?.vizinhos(this.especie); }
+  trocou() { if (this.boca) { this.boca.larga(); this.boca.prato = null; this.boca.pedaco = 0; this.boca.liga(); } this.j.ctl.carrega = 1; this.j.ctl.prato = null; this.#porte(true); this.hp = Math.min(this.hpMax, Math.max(1, Math.round(this.hpMax * (this.fracao ?? 1)))); this.m.uFerida.value = 0; if (this.grupo) this.j.fauna?.dissolve(this.grupo); this.j.fauna?.vizinhos(this.especie); }
   #porte(ja) {
     const a = this.vitrine ?? porteDe(this.m.cfg, this.v.pts, this.alfa), m = this.m; this.alvo_ = { fase: 4, ...a }; const S = ja ? a.S : m.escala + clamp(a.S - m.escala, -0.12 * this._dt, 0.12 * this._dt); if (!ja && Math.abs(S - m.escala) < 1e-5) return;
     const f = ja ? 1 : 1 - Math.exp(-3 * this._dt), rob = (m.robusto - 1) + (a.robusto - (m.robusto - 1)) * f, inf = (m.infantil ?? 0) + (a.infantil - (m.infantil ?? 0)) * f; m.porte(S, rob, inf); this.anim.medidas(S); this.j.ctl.troca(m, this.anim); const h = this.hpMax; this.hpMax = vidaDe(m.cfg, S, this.dominante); if (h && this.hp !== undefined) this.hp = Math.min(this.hpMax, this.hp * this.hpMax / h);

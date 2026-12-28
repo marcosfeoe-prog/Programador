@@ -1,12 +1,13 @@
 # Esqueleto personalizado dos animais
 
-Os GLB originais chegaram sem animação gravada. Estes scripts analisam cada malha e criam o esqueleto usado no jogo:
+Os GLB originais chegaram sem animação gravada (dois deles, com um esqueleto automático sem mandíbula, que não foi usado). Estes scripts analisam cada malha e criam o esqueleto usado no jogo:
 57 ossos nos crocodilos e 18 nos peixes. Precisa de Python 3 (`numpy`, `scipy`, `pillow`) e Node.js com
 `@gltf-transform/core`, `@gltf-transform/extensions`, `meshoptimizer` e `sharp` (instale-os em `tools/rig` com `npm install`).
 
 ```bash
 tools/rig/gera.sh Marshside_Sentinel.glb Armored_Alligator.glb Armored_Prehistoric_Creature.glb \
-  Lakeside_Lizard_Rest.glb Eighteen_Meter_Crocodile.glb Ancient_Coelacanth.glb
+  Lakeside_Lizard_Rest.glb Eighteen_Meter_Crocodile.glb Ancient_Coelacanth.glb \
+  Ancient_Armored_Crocodile.glb Ancient_River_Titans.glb
 ```
 
 | Etapa | Arquivo | O que faz |
@@ -23,3 +24,5 @@ tools/rig/gera.sh Marshside_Sentinel.glb Armored_Alligator.glb Armored_Prehistor
 Convenções: +Z é a frente, +Y é para cima, +X é a esquerda do animal; rotações de repouso são a identidade e
 `mandibula.rotation.x` positivo abre a boca (nos modelos esculpidos de boca aberta, `boca_repouso` guarda a abertura original).
 Os ossos `meia_*` ficam na junta e recebem metade da rotação dela: a pele dobra em duas etapas e não torce.
+
+O osso `boca` (encaixe da presa) não vem no arquivo: `js/crocodilo/modelo.js` o cria entre os dentes, a partir da mandíbula e do focinho.

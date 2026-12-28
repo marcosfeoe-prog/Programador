@@ -1,21 +1,19 @@
-# Crocodile Simulator · ALPHA 0.4
+# Crocodile Simulator · ALPHA 0.5
 
 Simulação experimental de crocodilo em terceira pessoa, no navegador (HTML, CSS, JavaScript, Three.js, WebGL 2).
-Os seis modelos GLB fornecidos foram mantidos na aparência original e receberam esqueletos próprios.
+Os oito modelos GLB fornecidos foram mantidos na aparência original e receberam esqueletos próprios.
 O peixe Kalawi foi modelado por código, porque nenhum GLB dele foi fornecido.
 
-## Novidades da 0.4
+## Novidades da 0.5
 
-- **Crescimento em 6 fases**: filhote, juvenil, jovem, sub-adulto, adulto e dominante. Vale para você e para a fauna.
-- **Sobrevivência**: comida, calor do corpo e fôlego. Sapos, caranguejos e lambaris alimentam os filhotes; garças podem ser emboscadas.
-- **Dia e noite**: 12 minutos de dia e 8 de noite. Cada partida começa às 6:00, com o sol nascendo. A noite é muito escura.
-- **Visão noturna** com ganho automático, granulação e brilho nos olhos dos crocodilos.
-- **Dois biomas**: Cerrado a oeste e Manguezal a leste. O mundo passou de 300 × 300 m para 480 × 480 m.
-- **Alfa e dominante**: o alfa lidera um grupo; o dominante vive só, controla um grande trecho de água e intimida os outros.
-- **Rugido**, mapa com áreas exploradas e marcador, quatro skins novas e mais sons.
-- **Corpo mole**: quem é abatido cai como um boneco sem ossos e vira alimento.
-- **Corrigido**: a emenda na pele das coxas, as patas que deslizavam e o tremor da tela ao acertar uma mordida, que não acontecia na 0.3.
-- O Sentinela do Pântano agora se chama **Crocodilo-do-sul**.
+- **Rhinosaurus** (7,5 m; alfa 7,6 m; dominante 7,8 m): pesado e ágil demais para o seu peso, predador de topo.
+- **Haurosaurus** (9,7 m; alfa 9,8 m; dominante 10 m): o maior de todos, muito forte e lento, em águas isoladas.
+- **Alimentação animada**: prende a carne, sacode, arranca um pedaço, ergue a cabeça e engole. Na água, pode girar o corpo (giro da morte).
+- **Presa na boca**: qualquer presa que caiba pode ser carregada e largada no chão como corpo mole. Os peixes também viraram corpo mole.
+- **Filhotes**: sub-adultos, adultos e alfas caçam e levam comida aos filhotes, tanto você quanto a fauna.
+- **Reprodução**: corte, par, ninho alimentado até 100% e filhote no grupo.
+- **56 a 74 crocodilos** no mapa inteiro, conforme a qualidade: grupos grandes, alianças, territorialistas e solitários tranquilos.
+- **Corrigido**: o Mawsonia era desenhado 60 cm acima do ponto em que a mordida o acertava; Kalawis podiam reaparecer em terra.
 
 ## Jogar no Android
 
@@ -45,7 +43,9 @@ O `index.html` não abre com dois cliques, porque o navegador bloqueia módulos 
 | Correr / acelerar | Correr | `Shift` |
 | Olhar | arrastar à direita | mouse |
 | Zoom | pinça com dois dedos | roda do mouse |
-| Morder e comer | Morder | clique esquerdo ou `F` |
+| Morder | Morder | clique esquerdo ou `F` |
+| Comer | o botão Morder vira **Comer** perto de comida | clique esquerdo ou `F` |
+| Pegar, largar, cortejar, fazer ninho | botão do momento, no centro | `G` |
 | Mergulhar | Mergulhar | `Ctrl` ou `Q` |
 | Subir | Superfície | `Espaço` ou `E` |
 | Rugir | Rugir | `R` |
@@ -70,13 +70,22 @@ No computador, prefira `Q` a `Ctrl`: `Ctrl+W` pode fechar a aba; o jogo pede con
 | Adulto | 420 | 100% | pode liderar um grupo |
 | Dominante | 800 | +30 cm e mais robusto | mais vida e dano, e o rugido intimida |
 
+- **Comer**: chegue perto da carcaça e use Comer. O animal repete sozinho até encher a barriga; andar interrompe.
 - **Comida**: comer enche a barra, cura e dá pontos de crescimento. Vazia, o HP começa a cair.
 - **Calor**: o sol em terra aquece; água e noite esfriam. Com frio, você fica lento e quase não se recupera.
 - **Derrota**: você volta à margem na mesma fase, sem o que tinha juntado nela. Moedas, skins e missões continuam.
-- **Rugido**: afasta os mais fracos, provoca os mais fortes e chama o grupo. Adulto, perto de solitários da sua espécie, forma o seu grupo. Filhote pia: adultos da espécie por perto o defendem de quem o ataca.
+- **Carregar**: presas de até 62% do seu tamanho cabem na boca; quanto maior, mais lento você anda. Os alfas são 10 cm maiores que os adultos.
+- **Rugido**: afasta os mais fracos, provoca os mais fortes e chama o grupo. Adulto, perto de solitários da sua espécie, forma o seu grupo. Perto de outro alfa calmo, forma uma aliança entre os grupos. Filhote pia: um adulto da espécie o adota, traz comida e o defende.
 - **Território**: vencer um dominante a partir da fase sub-adulto dá a água dele a você e 10 moedas por dia.
 - **Esconder-se**: parado, submerso ou no escuro, você é visto de mais perto.
 - **Caça**: peixes, sapos e garças percebem quem chega depressa. Aproxime-se devagar.
+
+### Família
+
+1. Os dias pares são de **acasalamento** (aparece ao lado do relógio). Já adulto, chegue perto de um adulto da sua espécie e use **Cortejar**; fique por perto até formar o par.
+2. Em terra seca e plana, perto da água, use **Fazer ninho**.
+3. Cace, use **Pegar** e depois **Pôr no ninho**. Espécies maiores precisam de presas maiores; nenhuma presa vale mais de 40%. O par também ajuda.
+4. Em 100% nasce um filhote, que entra no grupo, segue você, cresce e fica salvo. Leve comida para ele com **Dar ao filhote**.
 
 | Missão | Moedas |
 |---|---|
@@ -87,9 +96,11 @@ No computador, prefira `Q` a `Ctrl`: `Ctrl+W` pode fechar a aba; o jogo pede con
 | Primeira noite: sobreviver das 18h às 6h | 120 |
 | Caçador do rio: abater um Mawsonia e comer 3 pedaços | 150 |
 | Alfa: liderar 2 crocodilos | 150 |
+| Boca cheia, coração também: dar comida a um filhote | 120 |
+| Nova geração: alimentar o seu ninho até 100% | 250 |
 | Rei do pedaço: derrotar um crocodilo dominante | 300 |
 
-Cada fase nova também rende de 30 a 70 moedas.
+Cada fase nova também rende de 30 a 70 moedas, e cada filhote nascido, 40.
 
 ## Loja de skins
 
@@ -111,7 +122,7 @@ resolução e depois o preset quando o FPS cai. Se o celular esquentar ou engasg
 ## Modo diagnóstico
 
 No menu inicial ou na pausa. Mostra o esqueleto, os nomes das articulações, a malha aramada e o mapa de pesos de cada osso,
-permite ver cada fase da vida, girar qualquer articulação e testar cada animação isolada: 16 dos crocodilos e 9 dos peixes.
+permite ver cada fase da vida, girar qualquer articulação e testar cada animação isolada: 20 dos crocodilos (inclui comer, giro da morte e presa na boca) e 9 dos peixes.
 
 ## Estrutura
 
@@ -119,9 +130,9 @@ permite ver cada fase da vida, girar qualquer articulação e testar cada anima�
 index.html            página do jogo
 css/  js/             código, sem compilação
   js/principal.js       carga e laço principal
-  js/crocodilo/         modelo, animação procedural, física e corpo mole
-  js/fauna/             IA dos crocodilos, peixes, bichos pequenos, navegação e territórios
-  js/jogo/              crescimento, sobrevivência e missões
+  js/crocodilo/         modelo, animação procedural, física e corpo mole (os peixes têm o seu em js/fauna)
+  js/fauna/             IA dos crocodilos, peixes, bichos pequenos, boca, ninhos, navegação e territórios
+  js/jogo/              crescimento, sobrevivência, família e missões
   js/mundo/             relevo e biomas, vegetação, água, céu, relógio, partículas, colisão
   js/graficos/          atmosfera e visão noturna
   js/interface/         telas e mapa
@@ -139,6 +150,8 @@ tools/arquivo-unico.mjs  gera dist/crocodile-simulator-offline.html
 
 - O relógio recomeça às 6:00 a cada partida; a fase, a comida e os dias vividos ficam salvos.
 - As missões não se repetem. Depois delas, as moedas vêm dos territórios conquistados.
+- Quem está longe de você é simulado de forma simplificada: caça, briga e cuida dos filhotes sem animação.
+- Rhinosaurus e Haurosaurus ainda não têm skins na loja.
 - Mawsonia, Kalawi e os bichos pequenos não são jogáveis.
 - Os olhos fazem parte da textura do modelo, por isso os animais não piscam.
 - Correndo em terreno muito inclinado, a pata apoiada ainda pode ceder um pouco.

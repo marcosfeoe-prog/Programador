@@ -28,8 +28,8 @@ export class Boca {
   }
   /** abre a boca: a presa cai solta, com a velocidade do corpo */
   larga(forca = 0) {
-    const b = this.carga, d = this.d; if (!b) return null; const e = d.e, s = Math.sin(e.rumo), c = Math.cos(e.rumo); this.carga = null; b.naBoca = null; b.tSolto = this.f.t; b.tMorto = Math.min(b.tMorto ?? 0, 20); b.largadoPor = d; d.anim.levando = 0; d.ctl.carrega = 1;
-    if (b.miudo) b.solto = { vx: e.vx + s * (0.4 + forca), vy: 0.3, vz: e.vz + c * (0.4 + forca), g: Math.random() * 4 - 2 }; else { const M = b.anim.mole; M.pino = null; M.enc = 1; M.quieto = 0; for (let i = 0; i < M.p.length; i++) { M.ant[i].x = M.p[i].x - (e.vx + s * forca) / 60; M.ant[i].z = M.p[i].z - (e.vz + c * forca) / 60; M.ant[i].y = M.p[i].y; } }
+    const b = this.carga, d = this.d; if (!b) return null; const e = d.e, s = Math.sin(e.rumo), c = Math.cos(e.rumo); this.carga = null; this.prato = null; d.anim.levando = 0; d.ctl.carrega = 1; if (b.naBoca !== d || b.fora) return null; b.naBoca = null; b.tSolto = this.f.t; b.tMorto = Math.min(b.tMorto ?? 0, 20); b.largadoPor = d;
+    if (b.miudo) b.solto = { vx: e.vx + s * (0.4 + forca), vy: 0.3, vz: e.vz + c * (0.4 + forca), g: Math.random() * 4 - 2 }; else if (b.anim.mole) { const M = b.anim.mole; M.pino = null; M.enc = 1; M.quieto = 0; for (let i = 0; i < M.p.length; i++) { M.ant[i].x = M.p[i].x - (e.vx + s * forca) / 60; M.ant[i].z = M.p[i].z - (e.vz + c * forca) / 60; M.ant[i].y = M.p[i].y; } }
     this.prato = null; return b;
   }
   /** começa a comer: a presa da boca (inteira, se couber) ou uma carcaça ao alcance */
@@ -60,12 +60,13 @@ export class Boca {
   atualiza(dt) {
     const d = this.d, A = d.anim, P = this.prato; if (!d.vivo) { if (this.carga) this.larga(); if (P) { this.prato = null; this.pedaco = 0; d.ctl.prato = null; } return; }
     if (d.ctl.semAnimacao) A.paraComer();
+    if (this.carga && (this.carga.naBoca !== d || this.carga.fora)) { this.larga(); A.paraComer(); return; } // a presa sumiu ou mudou de dono
     if (this.carga) this.#segura(dt); if (!P) return; const b = P.b; this.t += dt;
     if (d.ctl.semAnimacao) { // longe da câmera: o mesmo resultado, sem animação
-      if (this.t < (P.inteira ? 1.6 : 3.6)) return; this.t = 0; if (P.inteira) { if (!P.feito) this.#nutre(b, massaDe(b)); this.#some(b); this.prato = null; } else { const m = b.massa ?? b.m?.cfg.massa ?? 1; this.pedaco = 0; if (b.fora || !b.come()) return this.para(); this.#nutre(b, m); if (!this.segue || b.fora || d.cheio?.()) this.para(); } return;
+      if (!P.inteira && (b.naBoca || b.reservado)) return this.para(); if (this.t < (P.inteira ? 1.6 : 3.6)) return; this.t = 0; if (P.inteira) { if (!P.feito) this.#nutre(b, massaDe(b)); this.#some(b); this.prato = null; } else { const m = b.massa ?? b.m?.cfg.massa ?? 1; this.pedaco = 0; if (b.fora || !b.come()) return this.para(); this.#nutre(b, m); if (!this.segue || b.fora || d.cheio?.()) this.para(); } return;
     }
     if (P.inteira) { if (!A.comendo) { if (P.feito) { this.#some(b); this.prato = null; } else if (!A.comer('engole', { goles: 2 })) this.prato = null; } return; }
-    if (b.fora || b.naBoca || (b.vivo && !A.comendo)) { if (!this.pedaco) this.para(); return; }
+    if (b.fora || b.naBoca || b.reservado || (b.vivo && !A.comendo)) { if (!this.pedaco) this.para(); return; }
     const dist = this.#ponto(); if (!A.comendo) { A.alvoBoca = this.alvo; d.ctl.prato = this.alvo; const ok = dist < 0.20 * Math.max(0.4, d.S * d.m.tam) + 0.05; if (dist > 3.2 * Math.max(0.5, d.S * d.m.tam) || this.t > 5) return this.para(); if ((ok && this.t > 0.35) || (this.t > 1.8 && dist < 0.6 * Math.max(0.5, d.S * d.m.tam))) { const grande = b.comprimento > d.comprimento * 0.42, agua = d.e.nadar > 0.6; this.t = 0; A.comer('arranca', { giro: agua && grande && Math.random() < 0.55 ? (d.S < 0.5 ? 2 : 1) : 0, goles: d.S < 0.5 ? 2 : 3 }); } }
     else if (A.ref?.t > 0.7) d.ctl.prato = null;
   }
@@ -81,7 +82,7 @@ export class Boca {
 /** pedaços de carne entre os dentes, instanciados para todos os que estão comendo */
 export class Pedacos {
   constructor(material) {
-    const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.28 * Math.sin(x * 4.1 + z * 3.3) + 0.18 * Math.sin(y * 7.7 + x * 2.1); p.setXYZ(i, x * k * 1.25, y * k * 0.62, z * k * 0.9); const pele = y > 0.45 ? 1 : 0, v = 0.75 + 0.25 * Math.sin(x * 9 + z * 7); c.set(pele ? [0.10, 0.09, 0.07] : [0.36 * v, 0.045 * v, 0.035 * v], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeVertexNormals();
+    const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.28 * Math.sin(x * 4.1 + z * 3.3) + 0.18 * Math.sin(y * 7.7 + x * 2.1); p.setXYZ(i, x * k * 1.25, y * k * 0.62, z * k * 0.9); const pele = y > 0.45 ? 1 : 0, v = 0.75 + 0.25 * Math.sin(x * 9 + z * 7); c.set(pele ? [0.10, 0.09, 0.07] : [0.24 * v, 0.038 * v, 0.030 * v], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeVertexNormals();
     this.I = new THREE.InstancedMesh(g, material, 14); this.I.count = 0; this.I.frustumCulled = false; this.I.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.s = new THREE.Vector3();
   }
   atualiza(crocs) { let n = 0; for (const c of crocs) { const B = c.boca; if (!B?.pedaco || n >= 14 || !(c.jogador || c.m.raiz.visible)) continue; const A = c.anim, g = A.engolido; _w.lerpVectors(A.pBoca, A.tresPontos.cabeca, g * 0.8); A.m.ossos.boca.getWorldQuaternion(this.q); this.s.setScalar(0.085 * c.S * c.m.tam * (A.cfg.comprimento / 4.6) ** 0.5 * (1 - 0.7 * g)); this.m.compose(_w, this.q, this.s).toArray(this.I.instanceMatrix.array, 16 * n++); } this.I.count = n; this.I.visible = n > 0; if (n) this.I.instanceMatrix.needsUpdate = true; }

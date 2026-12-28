@@ -34,7 +34,7 @@ export class CrocIA {
   /** área que o animal considera sua: o dominante controla um trecho grande do rio */
   get raio() { return this.dominante ? 64 : (this.territorio?.r ?? 30); }
   get e() { return this.ctl.e; }
-  nasce(x, z) { this.vivo = true; this.naBoca = null; this.paraFilho = null; this.cuida = null; this.tEntrega = this.f.t + 15 + this.f.r() * 40; this.corte = null; this.medidas(true); this.ctl.poe(x, z, this.f.r() * 6.28); Object.assign(this.e, { morto: 0, ameaca: 0, abrirBoca: 0 }); this.hp = this.hpMax; this.vivo = true; this.fora = false; this.tMorto = 0; this.m.murcha = 0; this.carne = this.carneMax = Math.max(1, Math.round(this.comprimento * 1.55)); this.tRug = 20 + this.f.r() * 80; this.fome = 0.2 + this.f.r() * 0.6; this.frio = this.f.r() * 0.9; this.submisso = 0; this.tHit = 99; this.tMord = 0; this.tRec = 0; this.prep = 0; this.agressor = null; this.tregua = new Map(); this.rota = null; this.muda('boia'); this.tE = -this.f.r() * 5; this.m.uFerida.value = 0; this.rumoA = this.e.rumo; }
+  nasce(x, z) { this.vivo = true; this.naBoca = null; this.paraFilho = null; this.cuida = null; this.tEntrega = this.f.t + 15 + this.f.r() * 40; this.corte = null; this.medidas(true); this.ctl.poe(x, z, this.f.r() * 6.28); this.anim.pausado(this.e); Object.assign(this.e, { morto: 0, ameaca: 0, abrirBoca: 0 }); this.hp = this.hpMax; this.vivo = true; this.fora = false; this.tMorto = 0; this.m.murcha = 0; this.carne = this.carneMax = Math.max(1, Math.round(this.comprimento * 1.55)); this.tRug = 20 + this.f.r() * 80; this.fome = 0.2 + this.f.r() * 0.6; this.frio = this.f.r() * 0.9; this.submisso = 0; this.tHit = 99; this.tMord = 0; this.tRec = 0; this.prep = 0; this.agressor = null; this.tregua = new Map(); this.rota = null; this.muda('boia'); this.tE = -this.f.r() * 5; this.m.uFerida.value = 0; this.rumoA = this.e.rumo; }
   pontos(o) { return pontosCroc(this.anim.tresPontos, this.corpo, o); }
   /** barriga cheia: para de comer */
   cheio() { return this.fome < 0.05; }
@@ -43,7 +43,7 @@ export class CrocIA {
   rel(b) { return (this.hp * this.dano) / Math.max(1, b.hp * b.dano); }
   distancia(b) { return Math.hypot(b.e.x - this.e.x, b.e.z - this.e.z); }
   come() { if (this.vivo || this.carne <= 0) return 0; this.tMorto = Math.min(this.tMorto, 100); this.carne--; const k = 1 - this.carne / this.carneMax; this.m.murcha = 0.05 * k; this.m.porte(this.S, -0.34 * k, this.m.infantil); this.m.uFerida.value = 0.5 + 0.35 * k; if (this.carne <= 0) this.fora = true; return 1; }
-  bocaAte(b) { const T = this.anim.tresPontos; let m = 99; for (const [p, r] of b.pontos(this._pt ??= [])) for (const k of [0.55, 1]) { const x = lerp(T.cabeca.x, T.focinho.x, k), y = lerp(T.cabeca.y, T.focinho.y, k), z = lerp(T.cabeca.z, T.focinho.z, k); const q = Math.hypot(p.x - x, p.y - y, p.z - z) - r; if (q < m) { m = q; this.mira = p; } } return m; }
+  bocaAte(b) { const T = this.anim.tresPontos; let m = 99; this.mira = b.e; for (const [p, r] of b.pontos(this._pt ??= [])) for (const k of [0.55, 1]) { const x = lerp(T.cabeca.x, T.focinho.x, k), y = lerp(T.cabeca.y, T.focinho.y, k), z = lerp(T.cabeca.z, T.focinho.z, k); const q = Math.hypot(p.x - x, p.y - y, p.z - z) - r; if (q < m) { m = q; this.mira = p; } } return m; }
 
   fere(d, de, lado) {
     if (!this.vivo) return; if (this.boca.carga) this.boca.larga(); else if (this.boca.prato) this.boca.para(); this.corte = null; this.hp -= d; this.tHit = 0; this.agressor = de; this.anim.impacto(lado, clamp(d / (0.14 * this.hpMax), 0.4, 1)); this.golpe = { x: this.e.x - (de?.e.x ?? 0), z: this.e.z - (de?.e.z ?? 0), lado }; this.m.uFerida.value = clamp(1.1 * (1 - this.hp / this.hpMax), 0, 1); this.anim.ocioso = 0;
@@ -69,14 +69,15 @@ export class CrocIA {
   }
   /** sub-adultos, adultos e alfas saem para buscar comida para os filhotes e para o ninho */
   #provedor() {
-    const f = this.f, e = this.e; if (this.fase < 3 || this.tEntrega > f.t || this.boca.ocupada) return false; const d = this.#dependente(); if (!d) { this.tEntrega = f.t + 6; return false; }
-    let m = null; for (const p of f.presas) { if (p.fora || p === d || (p.vivo ? p.tipo === 'croc' || p.comprimento > this.comprimento * 0.62 || !(e.nadar > 0.5) : !this.boca.leva(p) || p.tSolto > f.t - 40)) continue; const q = this.distancia(p) * (p.vivo ? 1.4 : 1); if (q < 34 && (!m || q < m.q)) m = { p, q }; }
-    if (!m) { this.tEntrega = f.t + 5; if (e.nadar < 0.5 || f.r() < 0.4) return false; return false; } this.paraFilho = d; this.muda(m.p.vivo ? 'caca' : 'busca', m.p); return true;
+    const f = this.f; if (this.fase < 3 || this.tEntrega > f.t || this.boca.ocupada) return false; const d = this.#dependente(); if (!d) { this.tEntrega = f.t + 6; return false; }
+    let m = null; for (const p of f.presas) { if (p.fora || p === d || (p.vivo ? p.tipo === 'croc' || p.comprimento > this.comprimento * 0.62 : !this.boca.leva(p) || p.tSolto > f.t - 40)) continue; const q = this.distancia(p) * (p.vivo ? 1.3 : 1); if (q < 60 && (!m || q < m.q)) m = { p, q }; }
+    if (f.r() < 0.6 && !d.ninho && d.comprimento < 1.5) for (const p of f.miudos.bichos) { if (p.fora || !p.vivo || p.tp === 'garca') continue; const q = this.distancia(p) * 0.7; if (q < 26 && (!m || q < m.q)) m = { p, q }; } // sapos e caranguejos também servem
+    if (!m) { this.tEntrega = f.t + 5; return false; } this.paraFilho = d; this.muda(m.p.vivo && !m.p.miudo ? 'caca' : 'busca', m.p); return true;
   }
   #decide() {
     if (this.corte) return; if (this.boca.ocupada) return; const f = this.f, e = this.e, L = this.grupo?.lider, noite = f.escuro > 0.5; const inv = this.#intruso(); if (inv) return this.muda('ameaca', inv);
     if (this.fome > 0.3) { let m = null; for (const p of f.presas) { if (p.vivo || p.fora || (!(p.carne > 0) && !p.miudo) || (p.largadoPor === this && p.tSolto > f.t - 90)) continue; const d = this.distancia(p); if (d < 26 && (!m || d < m.d)) m = { p, d }; } if (m && (m.p.tipo !== 'croc' || this.fase > 0 || m.p.largadoPor)) return this.muda('comer', m.p); }
-    if (this.fome < 0.85 && this.#provedor()) return; const fl = this.#filhote(); if (fl) { fl.notado?.(this); return this.muda('caca', fl); }
+    if (this.#provedor()) return; const fl = this.#filhote(); if (fl) { fl.notado?.(this); return this.muda('caca', fl); }
     if (this.fome > (noite ? 0.42 : 0.55) && e.nadar > 0.5 && !(this.descansoCaca > f.t)) { let m = null; for (const p of f.presas) { if (!p.vivo || p.fora || p.tipo === 'croc' || p.comprimento > this.comprimento * 1.15) continue; const d = this.distancia(p) * (cabe(this, p) ? 1.3 : 1); if (d < 21 && (!m || d < m.d) && f.nav.reta(e.x, e.z, p.e.x, p.e.z, -0.8)) m = { p, d }; } if (m) return this.muda('caca', m.p); }
     if (this.estado === 'sol') return;
     if (L && L !== this && L.vivo) { if (L.estado === 'sol' && L.passoE >= 1 && this.frio > 0.15 && !noite) return this.#tomaSol(L.e.x, L.e.z, 16); if (this.estado !== 'seguir') return this.muda('seguir', L); return; }
@@ -85,7 +86,7 @@ export class CrocIA {
   }
   #tomaSol(x, z, r) { const p = this.f.nav.praia(x, z, r, this.f.r, this); if (!p) { this.frio = 0.35; return; } this.muda('sol'); this.praia = p; p.dono = this; this.tSol = 45 + this.f.r() * 60; }
   #vaiPara(x, z, v, corre = false) { // segue uma rota pela água, encurtando quando dá para ir direto
-    const e = this.e, f = this.f, d = Math.hypot(x - e.x, z - e.z); if (!this.rota || Math.hypot(this.rx - x, this.rz - z) > 6 || (this.tRota -= f.dt) < 0) { this.rx = x; this.rz = z; this.tRota = 7 + f.r() * 4; if (f.nav.reta(e.x, e.z, x, z, -0.35)) this.rota = [{ x, z }]; else if (f.podeRota()) this.rota = f.nav.rota(e.x, e.z, x, z) ?? [{ x, z }]; else this.rota ??= [{ x, z }]; }
+    const e = this.e, f = this.f, d = Math.hypot(x - e.x, z - e.z); if (!this.rota || Math.hypot(this.rx - x, this.rz - z) > 6 || (this.tRota -= f.dt) < 0) { this.rx = x; this.rz = z; this.tRota = (this.longe ? 15 : 7) + f.r() * 4; if (f.nav.reta(e.x, e.z, x, z, -0.35)) this.rota = [{ x, z }]; else if (f.podeRota()) this.rota = f.nav.rota(e.x, e.z, x, z) ?? [{ x, z }]; else this.rota ??= [{ x, z }]; }
     while (this.rota.length > 1 && Math.hypot(this.rota[0].x - e.x, this.rota[0].z - e.z) < 3.2) this.rota.shift(); const p = this.rota[0] ?? { x, z }; this.rumoA = Math.atan2(p.x - e.x, p.z - e.z); const er = Math.abs(anguloCurto(this.rumoA - e.rumo)); this.ent.my = v * (er > 1.4 ? 0.45 : 1); this.ent.correr = corre; return d;
   }
   #desvia() { if (this.longe) return; // obstáculos fixos logo à frente
@@ -121,15 +122,15 @@ export class CrocIA {
       case 'luta': am = this.prep > 0 ? 0 : 0.25; boca = this.#luta(dt, a, false); break;
       case 'caca': boca = this.#luta(dt, a, true); break;
       case 'comer': case 'busca': { // chega perto e come com calma; em 'busca', só prende na boca para levar
-        const B = this.boca; if (B.prato || B.carga) { this.muda(this.estado === 'busca' ? 'leva' : 'mesa', this.paraFilho); break; } if (!a || a.fora || a.vivo || a.naBoca) { this.muda('boia'); break; }
-        const K = Math.max(0.35, this.corpo), dB = B.ate(a), alc = 0.85 * K + 0.12; this.#vaiPara(a.e.x, a.e.z, dB < 1.6 * K ? 0.3 : 0.8, dB > 9); this.#nivel(a.e.y); if (dB < alc) { n.my = 0; if (this.estado === 'busca') { if (!B.pega(a)) this.muda('boia'); } else if (engoleInteira(this, a)) { if (!B.pega(a)) this.muda('boia'); } else if (!B.come(a) && this.tE > 20) this.muda('boia'); }
+        const B = this.boca; if (B.prato || B.carga) { this.muda(this.estado === 'busca' ? 'leva' : 'mesa', this.paraFilho); break; } if (!a || a.fora || (a.vivo && !a.miudo) || a.naBoca) { this.muda('boia'); break; }
+        const K = Math.max(0.35, this.corpo), dB = B.ate(a), alc = 0.85 * K + 0.12; this.#vaiPara(a.e.x, a.e.z, dB < 1.6 * K ? 0.3 : 0.8, dB > 9); this.#nivel(a.e.y); if (dB < alc) { n.my = 0; if (a.miudo) a.vivo = false; if (this.estado === 'busca') { if (!B.pega(a)) this.muda('boia'); } else if (engoleInteira(this, a)) { if (!B.pega(a)) this.muda('boia'); } else if (!B.come(a) && this.tE > 20) this.muda('boia'); }
         if (this.fome < 0.05 && this.estado === 'comer') this.muda('boia'); if (this.tE > 45) { this.paraFilho = null; this.muda('patrulha'); } break;
       }
       case 'mesa': { const B = this.boca; if (B.carga && !B.prato) B.come(); if (!B.ocupada || this.tE > 60) { if (B.ocupada) { B.para(); B.larga(); } this.muda('boia'); } else if (e.nadar > 0.5 && e.submerso > 0.35) n.subir = true; break; }
       case 'leva': { // leva a presa na boca até o filhote ou o ninho e larga na frente dele
         const B = this.boca, b = B.carga, d = this.paraFilho; if (!b) { this.paraFilho = null; this.muda('patrulha'); break; } if (!d || !d.vivo || this.tE > 80) { this.paraFilho = null; B.larga(); this.tEntrega = f.t + 20; this.muda('patrulha'); break; }
         const T = this.anim.pBoca, dd = Math.hypot(d.e.x - T.x, d.e.z - T.z), lim = d.ninho ? 1.5 + 0.5 * this.corpo : 0.9 + 0.8 * this.corpo + 0.5 * (d.S ?? 0); this.#vaiPara(d.e.x, d.e.z, dd < 5 ? 0.45 : 0.9, dd > 14); if (e.submerso > 0.25) n.subir = true;
-        if (dd < lim) { n.my = 0; this.tEntrega = f.t + 24 + r() * 30; this.paraFilho = null; B.larga(0.8); if (d.ninho) d.recebe(b, this); else if (d.jogador) f.entregou(d, b, this); else d.recebe(b, this); this.muda('boia'); } break;
+        if (dd < lim) { n.my = 0; this.tEntrega = f.t + 24 + r() * 30; this.paraFilho = null; if (!B.larga(0.8)) { this.muda('boia'); break; } if (d.ninho) d.recebe(b, this); else if (d.jogador) f.entregou(d, b, this); else d.recebe(b, this); this.muda('boia'); } break;
       }
       case 'corte': { // fica de frente para o par, responde aos rugidos e dança com ele
         const c = this.corte; if (!c?.par.vivo) { this.corte = null; this.muda('patrulha'); break; } const p = c.par, d = this.distancia(p), R = 1.9 * (this.corpo + (p.corpo ?? p.S)); this.rumoA = Math.atan2(p.e.x - e.x, p.e.z - e.z) + (d < R * 1.4 ? 0.55 * Math.sin(f.t * 0.5) : 0); n.my = d > R ? clamp((d - R) / 3, 0.25, 0.9) : 0; if (Math.abs(anguloCurto(this.rumoA - e.rumo)) > 0.25 && n.my < 0.1) n.my = 0.12; am = d < R * 2 ? 0.35 + 0.2 * Math.sin(f.t * 1.3) : 0; if (e.submerso > 0.2) n.subir = true; if (this.tE > c.prox) { c.prox = this.tE + 4.5 + r() * 2; this.ruge(); } break;
@@ -138,6 +139,7 @@ export class CrocIA {
       case 'fuga': { const de = a ?? this.agressor, m = this.meta; if (m) this.#vaiPara(m.x, m.z, 1, this.tE < 6.5); else { this.rumoA = Math.atan2(e.x - de.e.x, e.z - de.e.z); n.my = 1; n.correr = true; } if (e.nadar > 0.6 && this.ctl.oxigenio > 0.3) this.#nivel(-2); if (this.tE > 9 || (this.tE > 3 && this.distancia(de) > 27) || (m && Math.hypot(m.x - e.x, m.z - e.z) < 3)) this.muda('boia'); break; }
       case 'vitoria': am = 0.8; if (e.submerso > 0.2) n.subir = true; if (this.tE > 2.8) this.muda('patrulha'); break;
     }
+    if ((this._tp = (this._tp ?? 0) + dt) > 1.7) { if (n.my > 0.5 && !this.longe && this._px !== undefined && Math.hypot(e.x - this._px, e.z - this._pz) < 0.30 * Math.max(0.5, this.S) && !(this.estado === 'luta' && this.bocaAte(a) < 1)) { this.desvio = f.t + 2.4; this.ladoD = r() < 0.5 ? 1 : -1; this.rota = null; } this._tp = 0; this._px = e.x; this._pz = e.z; } if (this.desvio > f.t && n.my > 0.05) { this.rumoA += 1.7 * this.ladoD; n.my = 0.9; } // preso em um tronco: contorna
     if (n.my > 0.05 && this.estado !== 'sol') this.#desvia(); if (n.my < 0.05 && !this.boca.ocupada && ['ameaca', 'luta', 'caca', 'comer', 'busca'].includes(this.estado)) { const er = anguloCurto(this.rumoA - e.rumo); if (Math.abs(er) > 0.2) n.my = 0.14; }
     e.ameaca = am; e.abrirBoca = boca; if (this.ctl.oxigenio < 0.2) { n.mergulhar = false; n.subir = true; } if (this.longe) this.ctl.longe(dt, n, this.rumoA); else this.ctl.atualiza(dt, n, this.rumoA, 0);
   }
@@ -157,7 +159,7 @@ export class CrocIA {
   /** aproxima, morde e recua; na caça não há recuo */
   #luta(dt, a, caca) {
     const f = this.f, e = this.e, n = this.ent, r = f.r; if (!a?.vivo || a.fora) { if (caca) { const sobra = a && !a.vivo && !a.fora && !a.naBoca; if (sobra && this.paraFilho && this.boca.leva(a)) this.muda('busca', a); else { this.paraFilho = null; this.muda(sobra ? 'comer' : 'boia', a); } return 0; } this.muda('vitoria'); return 0; } const d = this.distancia(a), T = this.territorio;
-    if (caca) { if (this.tE > (a.tipo === 'croc' ? 13 : 17) || d > 27 || (a.submisso > 6 && this.mata !== a.id)) { this.descansoCaca = f.t + 25 + r() * 20; if (this.paraFilho) { this.paraFilho = null; this.tEntrega = f.t + 12; } this.muda('boia'); return 0; } }
+    if (caca) { const lev = this.paraFilho ? 2.6 : 1; if (this.tE > (a.tipo === 'croc' ? 13 : 17) * lev || d > 27 * lev || (a.submisso > 6 && this.mata !== a.id)) { this.descansoCaca = f.t + 25 + r() * 20; if (this.paraFilho) { this.paraFilho = null; this.tEntrega = f.t + 12; } this.muda('boia'); return 0; } }
     else { if (this.hp < this.hpMax * this.limiar) { f.derrota(this, a, false); this.foge(a); return 0; } const longe = T && !this.rival && Math.hypot(a.e.x - T.x, a.e.z - T.z) > this.raio + 15; if (a.submisso > 0 || a.estado === 'fuga') { if (!a.jogador && this.fome > 0.35 && this.hp > this.hpMax * 0.4 && this.rel(a) > 1.5) { this.muda('caca', a); this.mata = a.id; return 0; } /* faminto: persegue o rival ferido até o fim */ if (d > 9 || this.tE > 9) { this.tregua.set(a.id, f.t + 45); this.muda('vitoria'); return 0; } } if (d > 25 || this.tE > 60 || (longe && this.tHit > 5)) { this.tregua.set(a.id, f.t + 30); this.muda('patrulha'); return 0; } }
     const vA = Math.min(1.1, d / 6), px = a.e.x + (a.e.vx ?? 0) * vA * (caca ? 0.8 : 0.35), pz = a.e.z + (a.e.vz ?? 0) * vA * (caca ? 0.8 : 0.35), b = this.bocaAte(a), perto = d < 6.5 && !caca ? this.mira : d < 4 ? this.mira : { x: px, z: pz }; this.rumoA = Math.atan2(perto.x - e.x, perto.z - e.z); this.#nivel(a.e.y); const er = Math.abs(anguloCurto(this.rumoA - e.rumo));
     if (this.prep > 0) { this.prep -= dt; n.my = 0.7; if (this.prep <= 0) { this.#morde(); this.tMord = (caca ? 0.95 : this.dominante ? 1.35 : 1.7) + r() * 0.7; this.tRec = caca ? 0 : 0.55 + r() * (this.dominante ? 0.5 : 0.9); } return 0.42 * (1 - Math.max(0, this.prep) / 0.36); }

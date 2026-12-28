@@ -38,6 +38,7 @@ svg { width: 1.5em; height: 1.5em; fill: none; stroke: currentColor; stroke-widt
 #oxigenio.baixo em { background: var(--barro); }
 #aviso { position: absolute; left: 50%; top: calc(72px + var(--c)); transform: translateX(-50%); font-size: 15px; opacity: 0; transition: opacity .3s; white-space: nowrap; }
 #aviso.on { opacity: 1; }
+#placas { transition: opacity .3s; } #placas.fraco { opacity: .18; }
 #dica { position: absolute; left: 50%; bottom: calc(24px + var(--b)); transform: translateX(-50%); font-size: 14px; color: var(--papel); opacity: 0; transition: opacity .6s; text-align: center; max-width: 60vw; text-wrap: balance; }
 #dica.on { opacity: .92; }
 #controles { display: none; }

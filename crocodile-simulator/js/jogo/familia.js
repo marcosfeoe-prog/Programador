@@ -15,14 +15,14 @@ export class Familia {
   temQuemAlimentar() { if (this.jog.fase < 3) return false; const e = this.jog.e, n = this.ninho; return (n && n.p < 1 && Math.hypot(n.e.x - e.x, n.e.z - e.z) < 90) || this.f.npcs.some((c) => c.vivo && c.fase < 2 && c.fome > 0.3 && this.f.amigos(c, this.jog) && c.distancia(this.jog) < 70); }
 
   // ---------------------------------------------------------------- guardar e recuperar
-  guarda() { const v = this.jog.v; if (!this.jog.grupo) return; const n = this.ninho, p = this.par; v.par = p ? Math.round(p.pts) : null; v.filhotes = this.filhotes.slice(0, 8).map((c) => Math.round(c.pts)); v.ninho = n ? { x: +n.e.x.toFixed(1), z: +n.e.z.toFixed(1), p: +n.p.toFixed(3) } : null; }
+  guarda() { const v = this.jog.v; if (!this.ativa) return; const n = this.ninho, p = this.par; v.par = p ? Math.round(p.pts) : null; v.filhotes = this.filhotes.slice(0, 8).map((c) => Math.round(c.pts)); v.ninho = n ? { x: +n.e.x.toFixed(1), z: +n.e.z.toFixed(1), p: +n.p.toFixed(3) } : null; }
   /** começo de partida: o par e os filhotes esperam perto da margem */
   reune() {
-    const v = this.jog.v, e = this.jog.e, esp = this.jog.especie, em = (k) => { const a = e.rumo + 1.9 + k * 0.9, d = 3.2 + this.jog.corpo * 1.6 + k * 0.5; return { x: e.x + Math.sin(a) * d, z: e.z + Math.cos(a) * d }; }; this.desfaz(); let k = 0;
+    const v = this.jog.v, e = this.jog.e, esp = this.jog.especie, em = (k) => { const a = e.rumo + 1.9 + k * 0.9, d = 3.2 + this.jog.corpo * 1.6 + k * 0.5; return { x: e.x + Math.sin(a) * d, z: e.z + Math.cos(a) * d }; }; this.desfaz(); this.ativa = true; let k = 0;
     if (v.par != null) this.f.familiar({ esp, pts: Math.max(420, Math.min(799, v.par)), parceiro: true, ...em(k++) }); for (const p of v.filhotes ?? []) this.f.familiar({ esp, pts: p, filho: true, ...em(k++) });
     if (v.ninho && !this.f.ninhos.L.some((n) => n.meu)) this.f.ninhos.cria({ x: v.ninho.x, z: v.ninho.z, p: Math.min(v.ninho.p, 0.99), especie: esp, cfg: this.jog.m.cfg, meu: true }); if (this.jog.grupo) this.jog.grupo.ninho = this.ninho;
   }
-  desfaz() { this.corte = null; this.obra = null; const f = this.f; for (const c of f.npcs.filter((c) => c.def.familia)) f.tira(c); for (const n of f.ninhos.L.filter((n) => n.meu)) f.ninhos.tira(n); }
+  desfaz() { this.ativa = false; this.corte = null; this.obra = null; const f = this.f; for (const c of f.npcs.filter((c) => c.def.familia)) f.tira(c); for (const n of f.ninhos.L.filter((n) => n.meu)) f.ninhos.tira(n); }
 
   // ---------------------------------------------------------------- ação do momento
   /** o que o botão de contexto faz agora: { id, nome } ou null */
@@ -53,7 +53,7 @@ export class Familia {
     if (J.boca.carga && !J.boca.prato && !J.guarda) J.boca.come();
     const c = this.corte; if (c) { const d = c.c.distancia(J), R = 5 + 3.2 * J.corpo; if (!c.c.vivo || c.c.estado !== 'corte' || J.combate > 0) return this.#fimCorte(false); if (d < R * 1.7) { c.p += dt / T_CORTE; c.longe = 0; } else if ((c.longe += dt) > 8) return this.#fimCorte(false); if (c.p >= 1) this.#fimCorte(true); }
     const o = this.obra; if (o) { o.t += dt; J.anim.cava = 0.5; J.anim._dm = 0.16 * Math.sin(o.t * 5.2) * clamp(o.t, 0, 1); const T = J.anim.tresPontos; if ((o.s = (o.s ?? 0) - dt) < 0) { o.s = 0.42; this.j.audio.cava?.(0.9); for (const p of [T.quadril, T.peito]) this.j.part?.lodo(p.x, alturaEm(p.x, p.z) + 0.05, p.z, 6); this.j.part?.lodo(o.x, alturaEm(o.x, o.z) + 0.1, o.z, 9); } if (o.t > 4.2) { this.obra = null; const n = f.ninhos.cria({ x: o.x, z: o.z, especie: J.especie, cfg: J.m.cfg, meu: true }); if (J.grupo) J.grupo.ninho = n; this.guarda(); this.salva(); this.eventos.ninho?.(n); } }
-    if ((this.t -= dt) < 0) { this.t = 4; if (J.grupo) { J.grupo.ninho = this.ninho; this.guarda(); } }
+    if ((this.t -= dt) < 0) { this.t = 4; if (J.grupo) J.grupo.ninho = this.ninho; this.guarda(); }
   }
   #fimCorte(ok) {
     const c = this.corte; if (!c) return; this.corte = null; this.jog.emCorte = false; const p = c.c; p.corte = null; if (!ok) { if (p.vivo && p.estado === 'corte') p.muda('patrulha'); this.eventos.corteFim?.(false, p); return; }
