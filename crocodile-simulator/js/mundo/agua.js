@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { U, GLSL_VERT, GLSL_FRAG } from '../graficos/atmosfera.js';
 import { GLSL_CEU, uCeuTex } from './ceu.js';
-import { N, MEIO } from './relevo.js';
+import { GLSL_UV } from './relevo.js';
 import { clamp } from '../nucleo/util.js';
 
 const AREA = 22, NP = 14, CEL = 1.35; // metros cobertos, fontes por quadro, velocidade da onda (m/s)
@@ -13,7 +13,7 @@ class Ondas {
     this.a = new THREE.WebGLRenderTarget(n, n, o); this.b = this.a.clone(); this.cx = this.cz = 0; this.fila = []; this.ant = new Map(); this.acum = 0;
     const dx = AREA / n; this.u = { tP: { value: null }, uDesl: { value: new THREE.Vector2() }, uPx: { value: 1 / n }, uK: { value: Math.min(0.4, (CEL / 60 / dx) ** 2) }, uNovo: { value: Array.from({ length: NP }, () => new THREE.Vector4(9, 9, 1, 0)) }, uVelho: { value: Array.from({ length: NP }, () => new THREE.Vector4(9, 9, 1, 0)) }, uN: { value: 0 }, tAlt: U.uAlturaTex, uC: { value: new THREE.Vector2() } };
     this.mat = new THREE.ShaderMaterial({ uniforms: this.u, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-      fragmentShader: /* glsl */`varying vec2 vUv; uniform sampler2D tP, tAlt; uniform vec2 uDesl, uC; uniform float uPx, uK; uniform vec4 uNovo[${NP}], uVelho[${NP}]; uniform int uN;
+      fragmentShader: /* glsl */`${GLSL_UV} varying vec2 vUv; uniform sampler2D tP, tAlt; uniform vec2 uDesl, uC; uniform float uPx, uK; uniform vec4 uNovo[${NP}], uVelho[${NP}]; uniform int uN;
       void main(){
         vec2 u = vUv + uDesl; vec4 c = texture2D(tP, u);
         vec4 e = texture2D(tP, u + vec2(uPx, 0.0)), w = texture2D(tP, u - vec2(uPx, 0.0)), n = texture2D(tP, u + vec2(0.0, uPx)), s = texture2D(tP, u - vec2(0.0, uPx));
@@ -23,7 +23,7 @@ class Ondas {
         vec2 p = (vUv - 0.5) * ${AREA.toFixed(1)};
         for (int i = 0; i < ${NP}; i++) { if (i >= uN) break; vec4 a = uNovo[i], b = uVelho[i]; vec2 da = p - a.xy, db = p - b.xy; float g = exp(-dot(da, da) / (a.z * a.z)), q = exp(-dot(db, db) / (b.z * b.z)); h += (g - q) * a.w; f += g * b.w; }
         vec2 borda = smoothstep(vec2(0.0), vec2(0.06), vUv) * smoothstep(vec2(0.0), vec2(0.06), 1.0 - vUv); float m = borda.x * borda.y;
-        float solo = texture2D(tAlt, (p + uC + ${MEIO}.5) / ${N}.0).r; float terra = smoothstep(-0.02, 0.05, solo); h *= 1.0 - 0.35 * terra; f *= 1.0 - 0.2 * terra;
+        float solo = texture2D(tAlt, UV_ALT(p + uC)).r; float terra = smoothstep(-0.02, 0.05, solo); h *= 1.0 - 0.35 * terra; f *= 1.0 - 0.2 * terra;
         gl_FragColor = vec4(clamp(h, -0.35, 0.35) * m, c.r * m, clamp(f, 0.0, 1.0) * m, 1.0);
       }` });
     this.cena = new THREE.Scene(); this.cena.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat)); this.cam = new THREE.Camera(); this.limpa();

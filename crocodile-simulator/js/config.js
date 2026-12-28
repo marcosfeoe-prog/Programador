@@ -95,7 +95,7 @@ export const SKINS = {
 };
 
 export const TEXTURAS = {
-  nuvens: 117810, vegetacao: 1015434, grama: 111382, folhas: 82094, areia: 87748, lama: 56356, pedra: 83438,
+  nuvens: 117810, vegetacao: 1289640, grama: 111382, folhas: 82094, areia: 87748, lama: 56356, pedra: 83438,
   grama_n: 127556, folhas_n: 107760, lama_n: 140590, agua_n: 67182, ruido: 36916,
 };
 
@@ -121,7 +121,6 @@ export const QUALIDADES = {
   },
 };
 
-export const LIMITE = 375;       // metade da área jogável (m)
 export const ALFA = { extra: 0.10, robusto: 0.07 };   // líder de grupo: 10 cm maior que o adulto
 export const DOMINANTE = { extra: 0.30, robusto: 0.21, vida: 1.4, dano: 1.25 }; // 30 cm maior e visivelmente mais robusto
 export const OXIGENIO = 90;      // segundos de fôlego

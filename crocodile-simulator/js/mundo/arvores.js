@@ -1,11 +1,11 @@
 // Construção procedural de árvores, arbustos, plantas aquáticas, toras e pedras.
-// Tudo usa um único atlas (vegetacao.webp, 4×5 células) para reduzir trocas de material.
+// Tudo usa um único atlas (vegetacao.webp, 4×6 células) para reduzir trocas de material.
 import * as THREE from 'three';
 import { sorteador, ruido, lerp, clamp, suave, PI2 } from '../nucleo/util.js';
 
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z), UP = v3(0, 1, 0);
-export const CEL = { escura: 0, clara: 1, amarelo: 2, rosa: 3, caranda: 4, acuri: 5, embauba: 6, arbusto: 7, capimAlto: 8, capimSeco: 9, taboa: 10, samambaia: 11, aguape: 12, casca: 13, cascaClara: 14, regia: 15, cacto: 16, galhos: 17, salsa: 18, larga: 19 };
-export const LINHAS = 5;
+export const CEL = { escura: 0, clara: 1, amarelo: 2, rosa: 3, caranda: 4, acuri: 5, embauba: 6, arbusto: 7, capimAlto: 8, capimSeco: 9, taboa: 10, samambaia: 11, aguape: 12, casca: 13, cascaClara: 14, regia: 15, cacto: 16, galhos: 17, salsa: 18, larga: 19, araucaria: 20, leque: 21, coral: 22, carvao: 23 };
+export const LINHAS = 6;
 const C = CEL;
 function uvCel(c, u, v) { const m = 0.004; return [((c % 4) + lerp(m, 1 - m, u)) / 4, 1 - (Math.floor(c / 4) + 1 - lerp(m, 1 - m, v)) / LINHAS]; }
 
@@ -82,6 +82,21 @@ function seca(sem, det) {
   for (let k = 0; k < (det ? 5 : 8); k++) { const i = Math.floor(lerp(det ? 2 : 3, pts.length - 1.01, r())), a = k * 2.4, L = r.entre(1, 2.6), e = pts[i].clone().add(v3(Math.cos(a) * L, r.entre(0.3, 1.6), Math.sin(a) * L)), g = curva(pts[i], e, det ? 2 : 4, r, 0.4); m.tubo(g, (t) => 0.075 * (1 - 0.8 * t) + 0.008, det ? 3 : 5, CEL.cascaClara, sw, 0.5, 0.8); }
   return m.fecha();
 }
+/** araucária: fuste alto e nu, copa em candelabro com tufos nas pontas dos galhos */
+function araucaria(sem, det) {
+  const r = sorteador(sem), m = new Molde(), H = 17.5, sw = (p) => suave(3, H, p.y) * 0.45, topo = v3(r.entre(-0.3, 0.3), H, r.entre(-0.3, 0.3)), pts = curva(v3(0, -0.5, 0), topo, det ? 4 : 9, r, 0.035); m.tubo(pts, (t) => 0.42 * (1 - 0.62 * t) + 0.16 * Math.exp(-t * 16), det ? 6 : 10, C.casca, sw, 0.42);
+  const c = v3(topo.x, H * 0.93, topo.z), ocl = (p) => clamp(0.42 + 0.22 * (p.y - c.y) + 0.05 * Math.hypot(p.x - c.x, p.z - c.z), 0.3, 1), and = det ? 3 : 4;
+  for (let q = 0; q < and; q++) { const y = H * lerp(0.985, 0.73, q / (and - 1)), n = det ? 6 : 8, R = lerp(1.9, 4.5, Math.pow(q / (and - 1), 0.75)); for (let k = 0; k < n; k++) {
+    const a = k / n * PI2 + q * 0.7 + r.entre(-0.14, 0.14), L = R * r.entre(0.88, 1.10), b = v3(topo.x, y, topo.z), e = b.clone().add(v3(Math.cos(a) * L, 0.55 + 0.15 * L, Math.sin(a) * L)), md = b.clone().lerp(e, 0.55).add(v3(0, -0.36, 0)); m.tubo([b, md, e], (t) => 0.085 * (1 - 0.5 * t), det ? 3 : 5, C.casca, sw, 0.5, 0.55);
+    const nt = det ? 3 : 6, tam = lerp(1.55, 1.95, q / (and - 1)) * (det ? 1.25 : 1), up = v3(Math.cos(a) * 0.45, 1, Math.sin(a) * 0.45).normalize(); for (let j = 0; j < nt; j++) { const g = j / nt * Math.PI * (det ? 1 : 2) + r(), d = up.clone().add(v3(Math.cos(g) * 0.75, r.entre(-0.45, 0.1), Math.sin(g) * 0.75)).normalize(); m.carta(e.clone().addScaledVector(d, -tam * 0.24), d, v3(-Math.sin(g), 0.1, Math.cos(g)).normalize(), tam * 1.1, tam, C.araucaria, e.clone().add(v3(0, 0.4, 0)), ocl, sw, 0.45, 0.06, 0.35); }
+  } }
+  return m.fecha();
+}
+/** árvore morta pelo vulcão: tronco de carvão com galhos partidos */
+function queimada(sem, det) {
+  const r = sorteador(sem), m = new Molde(), H = r.entre(4.6, 6.2), topo = v3(r.entre(-0.6, 0.6), H, r.entre(-0.6, 0.6)), pts = curva(v3(0, -0.5, 0), topo, det ? 4 : 7, r, 0.26), nada = () => 0; m.tubo(pts, (t) => 0.21 * (1 - 0.72 * t) + 0.10 * Math.exp(-t * 11), det ? 5 : 8, C.carvao, nada, 0.45, 0.8);
+  for (let k = 0; k < (det ? 4 : 6); k++) { const i = Math.floor(lerp(det ? 2 : 3, pts.length - 1.01, r())), a = k * 2.4, L = r.entre(0.5, 1.7), e = pts[i].clone().add(v3(Math.cos(a) * L, r.entre(0.2, 1.1), Math.sin(a) * L)); m.tubo(curva(pts[i], e, det ? 2 : 3, r, 0.4), (t) => 0.06 * (1 - 0.6 * t) + 0.012, det ? 3 : 5, C.carvao, nada, 0.5, 0.8); } return m.fecha();
+}
 function touceira(sem, cel, n, larg, alt, abre, o = {}) { // arbustos, capins e plantas de beira
   const r = sorteador(sem), m = new Molde(), c = v3(0, -alt * 0.4, 0);
   for (let k = 0; k < n; k++) { const a = k / n * Math.PI + r.entre(-0.2, 0.2), of = o.raio ? r.entre(0.1, 1) * o.raio : 0, b = r() * PI2, inc = r.entre(-abre, abre), d = v3(-Math.sin(a) * inc, 1, Math.cos(a) * inc).normalize(), s = r.entre(0.82, 1.15); m.carta(v3(Math.cos(b) * of, -0.05 * alt, Math.sin(b) * of), d, v3(-Math.sin(a), 0, Math.cos(a)), larg * s, alt * s, cel, c, (p) => clamp(0.32 + 0.8 * p.y / alt, 0.3, 1), (p) => clamp(p.y / alt, 0, 1) * (o.vento ?? 0.5), 0.6, 0, 0.15); }
@@ -146,6 +161,11 @@ export const ESPECIES = [
   { nome: 'mandacaru', r: 0.26, gera: (d) => cacto(191, d) },
   { nome: 'juazeiro', r: 0.26, gera: (d) => frondosa(193, d, { h: 5.6, tronco: 0.34, raio: 0.24, copa: 3.3, galhos: 6, cartas0: 135, cartas1: 46, folha: 1.5, folhaCel: C.escura, casca: C.casca }) },
   { nome: 'catingueira', r: 0.15, gera: (d) => frondosa(197, d, { h: 4.3, tronco: 0.30, raio: 0.11, torto: 0.5, copa: 2.5, galhos: 8, cartas0: 38, cartas1: 17, folha: 2.0, folhaCel: C.galhos, casca: C.cascaClara }) },
+  // Serra das Araucárias e Terras de Gargântula
+  { nome: 'araucaria', r: 0.42, gera: (d) => araucaria(211, d) },
+  { nome: 'bracatinga', r: 0.18, gera: (d) => frondosa(223, d, { h: 8.2, tronco: 0.46, raio: 0.15, copa: 2.6, galhos: 7, cartas0: 110, cartas1: 38, folha: 1.7, folhaCel: C.escura, casca: C.cascaClara }) },
+  { nome: 'xaxim', r: 0.22, gera: (d) => palmeira(227, d, { h: 2.9, inclina: 0.3, raio: 0.20, casca: C.casca, comp: 2.3, larg: 0.62, f0: 18, f1: 10, folhaCel: C.samambaia }) },
+  { nome: 'queimada', r: 0.22, gera: (d) => queimada(229, d) },
 ];
 /** plantas baixas: raio máximo de visão relativo e geometria única */
 export const PLANTAS = {
@@ -170,4 +190,6 @@ export const PLANTAS = {
   xique: () => cacto(71, 1, true),
   salsa: () => flutuante(79, C.salsa, 4, 1.7, 1.0),
   alga: () => touceira(23, C.capimAlto, 4, 0.9, 1.15, 0.4, { raio: 0.25, vento: 1.6 }),
+  leque: () => touceira(83, C.leque, 2, 1.35, 1.25, 0.12, { raio: 0.05, vento: 0.55 }),
+  coral: () => touceira(89, C.coral, 4, 1.5, 0.95, 0.42, { raio: 0.22, vento: 0 }),
 };

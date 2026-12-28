@@ -56,7 +56,7 @@ async function inicia() {
   const etapa = async (f, t, fn) => { ui.progresso(f, t); await pausa(); return fn(); };
   U.uRuido.value = tex.ruido; for (const k of ['grama', 'folhas', 'areia', 'lama', 'pedra', 'grama_n', 'folhas_n', 'lama_n']) tex[k].anisotropy = QUALIDADES[est.qualidade].aniso;
   cena = jogo.cena = new THREE.Scene(); cena.matrixWorldAutoUpdate = true;
-  await etapa(0.62, 'Esculpindo o relevo…', async () => { await geraRelevo((f) => { ui.progresso(0.62 + 0.08 * f); return pausa(); }); U.uAlturaTex.value = texturaAltura(); U.uBio.value = texturaBiomas(); });
+  await etapa(0.62, 'Esculpindo o relevo…', async () => { await geraRelevo((f) => { ui.progresso(0.62 + 0.08 * f); return pausa(); }); U.uAlturaTex.value = texturaAltura(); [U.uBio.value, U.uBio2.value] = texturaBiomas(); });
   await etapa(0.70, 'Preparando o amanhecer…', () => { ceu = jogo.ceu = new Ceu(renderer, tex.nuvens); tempo = jogo.tempo = new Tempo(ceu); tempo.define(16.4); cena.environment = ceu.assaAmbiente(); cena.environmentIntensity = 1.5; tempo.define(6); cena.add(ceu.malha, ceu.luz, ceu.alvo); ceu.luz.layers.enableAll(); });
   await etapa(0.74, 'Abrindo o rio e as lagoas…', () => { terreno = jogo.terreno = new Terreno(tex, qual.q); cena.add(terreno.grupo); for (const b of [...terreno.blocos, ...terreno.grandes]) b.layers.enable(2); terreno.anel.layers.enable(2); });
   inicio = escolheInicio(); veg = jogo.veg = new Vegetacao(renderer, tex, qual.q); veg.controle = terreno.controle;
@@ -237,7 +237,7 @@ const vazio = { mx: 0, my: 0, correr: false, mergulhar: false, subir: false, dx:
 function quadro(dt) { qual.mede(dt); passo(dt); }
 function passo(dt, primeira) {
   const es = jogo.estado; if (es === 'pausado' || es === 'derrota') { renderiza(0); return; } const E = jogo.entradaTeste ? { ...vazio, ...jogo.entradaTeste } : ent?.ativo ? ent.le() : { ...vazio };
-  U.uTempo.value += dt; if (diag?.ativo) { diag.atualiza(dt, E); renderiza(dt); return; }
+  U.uTempo.value += dt; U.uTempoV.value += dt; if (diag?.ativo) { diag.atualiza(dt, E); renderiza(dt); return; }
   if (!jog.vivo) { Object.assign(E, vazio, { dx: E.dx, dy: E.dy }); ctl.e.morto = 1; if (jogo.tDerrota > 0 && (jogo.tDerrota -= dt) <= 0) { const q = jogo.algoz; jogo.estado = 'derrota'; ent.ativo = false; if (document.pointerLockElement) document.exitPointerLock(); ui.derrota(`${q ? `${comArtigo(q)} de ${metros(q.comprimento)} foi mais forte.` : 'A fome venceu.'} Você volta como ${jog.faseNome.toLowerCase()}, sem o que tinha juntado nesta fase. Moedas, skins e missões continuam.`); } }
   if (es === 'menu' || es === 'loja' || primeira) { E.mx = E.my = 0; cam.livre = 9; E.dx = -dt * (es === 'loja' ? 0.16 : 0.05); }
   if (jog.boca?.prato && Math.hypot(E.mx, E.my) > 0.35 && jog.boca.parvel) jog.boca.para(); // andar interrompe a refeição

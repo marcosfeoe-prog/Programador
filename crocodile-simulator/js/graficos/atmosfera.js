@@ -24,7 +24,12 @@ export const U = {
   uSombraTex: { value: null },             // sombra/oclusão pré-calculada das copas
   uFoco: { value: new THREE.Vector4(0, 0, 0, 25) }, // centro e alcance das sombras dinâmicas
   uAlturaTex: { value: null },
-  uBio: { value: null },                   // peso dos biomas novos: Amazônia, Caatinga, Litoral e mar aberto
+  uBio: { value: null }, uBio2: { value: null }, // pesos dos biomas: [Amazônia, Caatinga, Litoral, mar] e [vulcânico, serra, recife, —]
+  uTerra: { value: 0 },                    // o quanto a terra subiu em relação à água (seca) ou desceu (cheia)
+  uClima: { value: new THREE.Vector4(0, 0, 0, 0) }, // molhado, neve, seca, cinza vulcânica
+  uLava: { value: new THREE.Vector4(0, 0, 0, 1) },  // frente da corrente, brilho, tempo próprio, crosta
+  uVento: { value: 1 }, uTempoV: { value: 0 },      // força do vento e relógio do vento (corre mais na ventania)
+  tOnda: { value: null }, uOnda: { value: new THREE.Vector4(0, 0, 22, 0) }, // simulação de ondas em volta do animal: textura, centro, área, ligada
   uCroc: { value: Array.from({ length: 7 }, () => new THREE.Vector4(0, -99, 0, 0)) },
 };
 

@@ -221,15 +221,54 @@ def larga(seed): # helicônias e folhas largas do sub-bosque amazônico
         x=C/2+(f-1)*190+r.normal()*20; y0=C*.42; c.d.line([(C/2+(f-1)*60,C-6),(x,y0)],fill=(120,96,50,255),width=9)
         for k in range(6): sg=1 if k%2 else -1; c.leaf(x,y0+20+k*30-90,-math.pi/2+sg*.95,78,17,np.array([204,60,34])*(.8+.25*r.random()),sg*.2,False,.72); c.leaf(x+sg*30,y0+4+k*30-90,-math.pi/2+sg*1.0,34,7,np.array([232,178,48]),0,False)
     return c.im
+def araucaria(seed): # ponta de galho do pinheiro-do-paraná: ramos cobertos de acículas curtas e duras, em tufo
+    c=Cel(seed); r=c.r; B=[]
+    for i in range(17):
+        a=-math.pi/2+(i-8)*.205+r.normal()*.06; L=C*(.56+.36*r.random())*(1-.022*abs(i-8)); x,y=C/2+(i-8)*5,C-8; b=(i-8)*.05+r.normal()*.25; p=[(x,y)]
+        for k in range(22): a+=b/22; x+=math.cos(a)*L/22; y+=math.sin(a)*L/22; p.append((min(C-16,max(16,x)),max(16,y)))
+        B.append((r.random(),p))
+    for z,p in sorted(B):
+        g=.50+.62*z; c.twig(p,9,3,(74,60,40))
+        for k in range(2,22):
+            for m in range(7):
+                q=r.random(); x=p[k][0]*(1-q)+p[k+1][0]*q if k<21 else p[k][0]; y=p[k][1]*(1-q)+p[k+1][1]*q if k<21 else p[k][1]; ax=math.atan2(p[k][1]-p[k-1][1],p[k][0]-p[k-1][0]); sg=1 if m%2 else -1; c.leaf(x,y,ax+sg*(.35+.75*r.random()),30+r.random()*20,6.5,np.array([58,88,46] if r.random()<.75 else [92,112,58])*g*(1.0 if sg>0 else .78)*(.85+.3*r.random()),0,False,.62)
+    return c.im
+def leque(seed): # gorgônia: rede fina de galhos em um só plano
+    c=Cel(seed); r=c.r
+    def ramo(x,y,a,L,w,n):
+        p=[(x,y)]
+        for k in range(6): a+=r.normal()*.10-(a+math.pi/2)*.03; x+=math.cos(a)*L/6; y+=math.sin(a)*L/6; p.append((min(C-12,max(12,x)),max(12,min(C-4,y))))
+        g=.72+.4*r.random(); c.twig(p,w,max(2.5,w*.6),tuple(int(v*g) for v in (176,96,168)))
+        if n>0:
+            for k in (2,3,4,5,6): ramo(p[k][0],p[k][1],a+(1 if k%2 else -1)*(.45+.35*r.random()),L*.66,max(3,w*.62),n-1)
+    for i in range(3): ramo(C/2+(i-1)*14,C-4,-math.pi/2+(i-1)*.42,C*.40,24,3)
+    return c.im
+def coral(seed): # coral ramificado: dedos grossos de pontas claras
+    c=Cel(seed); r=c.r; it=[]
+    def ramo(x,y,a,L,w,n,z):
+        p=[(x,y)]
+        for k in range(5): a+=r.normal()*.12; x+=math.cos(a)*L/5; y+=math.sin(a)*L/5; p.append((min(C-26,max(26,x)),max(26,min(C-4,y))))
+        it.append((z,p,w)); 
+        if n>0:
+            for k in (2,3,4,5): ramo(p[k][0],p[k][1],a+(1 if k%2 else -1)*(.35+.55*r.random()),L*.62,w*.78,n-1,z+.1*r.random())
+    for i in range(6): ramo(C/2+(i-2.5)*36,C-4,-math.pi/2+(i-2.5)*.30,C*.32,46,2,r.random())
+    for z,p,w in sorted(it,key=lambda t:t[0]):
+        g=.45+.6*min(1,z)
+        for k in range(len(p)-1):
+            for q in np.linspace(0,1,9): 
+                x=p[k][0]*(1-q)+p[k+1][0]*q; y=p[k][1]*(1-q)+p[k+1][1]*q; t=(k+q)/(len(p)-1); R=w*.5*(1-.35*t); col=np.array(mix([214,120,66],[246,214,176],t**3))*g; c.d.ellipse([x-R,y-R,x+R,y+R],fill=tuple(int(v*.72) for v in col)+(255,)); c.d.ellipse([x-R*.8-2,y-R*.8,x+R*.45,y+R*.6],fill=tuple(int(min(255,v)) for v in col)+(255,))
+        for _ in range(26): k=int(r.integers(0,len(p)-1)); q=r.random(); x=p[k][0]*(1-q)+p[k+1][0]*q+r.normal()*w*.18; y=p[k][1]*(1-q)+p[k+1][1]*q+r.normal()*w*.18; c.d.ellipse([x-3,y-3,x+3,y+3],fill=tuple(int(min(255,v*g*1.1)) for v in (252,226,196))+(255,))
+    return c.im
 G1=[(70,92,38),(58,80,34),(86,104,46),(76,88,42)]; G2=[(104,122,58),(88,108,50),(120,130,66),(96,112,56)]
 CEL=[(cl_folhosa,(101,G1,7,.95,118,30,3)),(cl_folhosa,(102,G2,9,1.0,74,17,4)),(cl_folhosa,(103,G2,8,1.0,84,20,4,.4,([(222,176,40),(236,196,62),(204,152,30)],.88))),(cl_folhosa,(104,G2,8,1.0,84,20,4,.4,([(188,104,146),(206,132,168),(168,84,126)],.86))),
      (carnauba,(105,)),(pena,(106,)),(embauba,(107,)),(cl_folhosa,(108,[(74,96,42),(92,108,48),(64,82,38),(112,112,58)],12,1.15,88,23,4)),
      (capim,(109,[(104,116,56),(84,104,46),(138,130,74),(120,122,62)],120,.40,.95,9,.10,.12)),(capim,(110,[(150,136,82),(122,120,62),(98,110,52),(168,150,96)],110,.25,.70,10,.16)),(taboa,(111,)),(samambaia,(112,)),
      (aguape,(113,)),(casca,(114,(62,50,38),(134,114,90),1.0,.9)),(casca,(115,(112,102,86),(176,166,146),.55,.5)),(vitoria,(116,)),
-     (cacto,(117,)),(galhos,(118,)),(salsa,(119,)),(larga,(120,))]
+     (cacto,(117,)),(galhos,(118,)),(salsa,(119,)),(larga,(120,)),
+     (araucaria,(121,)),(leque,(122,)),(coral,(123,)),(casca,(124,(16,14,14),(62,56,54),1.1,0))]
 def cel(i): fn,a=CEL[i]; return np.asarray(fn(*a).resize((512,512),Image.LANCZOS))
 def atlas(pool):
-    cs=pool.map(cel,range(20)); A=np.zeros((2560,2048,4),np.uint8)
+    cs=pool.map(cel,range(len(CEL)),chunksize=1); A=np.zeros((len(CEL)//4*512,2048,4),np.uint8)
     for i,c in enumerate(cs):
         c=c.astype(float); al=c[...,3:]/255; rgb=c[...,:3]*al; 
         # espalha a cor para dentro das areas transparentes (evita halos nos mipmaps)

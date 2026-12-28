@@ -1,7 +1,8 @@
 // Física e controle: terra, água rasa, água funda, mergulho, inércia, colisões, oxigênio.
 import { clamp, lerp, suave, amortece, anguloCurto, Mola } from '../nucleo/util.js';
 import { colide } from '../mundo/colisao.js';
-import { LIMITE, OXIGENIO } from '../config.js';
+import { OXIGENIO } from '../config.js';
+import { LIM, foraDe } from '../mundo/relevo.js';
 import { uLinha } from './modelo.js';
 import { velPorte } from './animador.js';
 
@@ -77,7 +78,7 @@ export class Controlador {
   /** quem está longe da câmera anda pelo mapa com contas simples: sem colisões finas, molas ou patas */
   longe(dt, ent, alvoR) {
     const e = this.e, c = this.cfg, a = this.a, f = this.chao; this.tempo += dt; const forca = this.prato ? 0 : Math.min(1, Math.hypot(ent.mx, ent.my)), g = f(e.x, e.z), agua = this.flutua > g + a.cApoio ? 1 : 0, er = anguloCurto(alvoR + Math.atan2(-ent.mx, ent.my) - e.rumo), gm = (agua ? 1.3 : c.giro) * this.agil * dt; if (forca > 0.05) e.rumo += clamp(er, -gm, gm); e.giro = 0;
-    const vm = (agua ? (ent.correr ? c.nadaRapido : c.nada) : ent.correr ? c.corre : c.anda) * this.vm * (this.fator ?? 1) * (this.carrega ?? 1), va = vm * forca * Math.max(0.2, Math.cos(er)); e.vel += clamp(va - e.vel, -2.4 * dt, 2.0 * dt); const s = Math.sin(e.rumo), k = Math.cos(e.rumo), nx = e.x + s * e.vel * dt, nz = e.z + k * e.vel * dt, h = f(nx, nz); if (h > 0 && h - g > 0.9 * e.vel * dt + 0.02 && (this.trava = (this.trava ?? 0) + dt) < 2.5) e.vel *= 0.3; else { if (h - g < 0.5 * e.vel * dt + 0.01) this.trava = 0; e.x = clamp(nx, -LIMITE, LIMITE); e.z = clamp(nz, -LIMITE, LIMITE); }
+    const vm = (agua ? (ent.correr ? c.nadaRapido : c.nada) : ent.correr ? c.corre : c.anda) * this.vm * (this.fator ?? 1) * (this.carrega ?? 1), va = vm * forca * Math.max(0.2, Math.cos(er)); e.vel += clamp(va - e.vel, -2.4 * dt, 2.0 * dt); const s = Math.sin(e.rumo), k = Math.cos(e.rumo), nx = e.x + s * e.vel * dt, nz = e.z + k * e.vel * dt, h = f(nx, nz); if (h > 0 && h - g > 0.9 * e.vel * dt + 0.02 && (this.trava = (this.trava ?? 0) + dt) < 2.5) e.vel *= 0.3; else { if (h - g < 0.5 * e.vel * dt + 0.01) this.trava = 0; e.x = clamp(nx, LIM.x0, LIM.x1); e.z = clamp(nz, LIM.z0, LIM.z1); }
     this.rumoVel = e.rumo; e.vx = s * e.vel; e.vz = k * e.vel; e.vy = 0; e.nadar = amortece(e.nadar, agua, 5, dt); const fundo = f(e.x, e.z) + this.ventre; this.funda = clamp((this.funda ?? 0) + (ent.mergulhar ? dt : ent.subir ? -dt : -0.2 * dt) * 0.8, 0, agua ? 1.6 : 0); e.y = agua ? Math.max(fundo, this.flutua - this.funda) : f(e.x, e.z) + a.cApoio; e.submerso = suave(0.10 * this.k, 0.55 * this.k, this.flutua - e.y); this.mergulhando = e.submerso > 0.3; this.subindo = false; this.oxigenio = 1; this.exausto = false; this.prof = Math.max(0, -g); this.meio = e.submerso > 0.6 ? 'mergulho' : agua ? 'funda' : g < -0.04 ? 'rasa' : 'terra'; this.molhado = agua; this.yM.fixa(e.y); a.apoio = a.cApoio; a.pausado(e);
   }
   /** presa: ponto do corpo visado (opcional) — gira o bote na direção dele */
@@ -93,6 +94,6 @@ export class Controlador {
       if (!n) break; e.x += px / n * 0.9; e.z += pz / n * 0.9; e.rumo += clamp(gy * 0.8, -0.05, 0.05);
       const l = Math.hypot(px, pz) || 1, fr = -(e.vx * px + e.vz * pz) / l; if (fr > 0) { if (fr > 1.4 && this.bateu <= 0) { this.eventos.batida?.(fr); this.bateu = 0.6; } e.vel = Math.max(0, e.vel - fr * Math.min(1, dt * 14)); }
     }
-    const d = Math.max(Math.abs(e.x), Math.abs(e.z)) - LIMITE; if (d > 0) { const k = Math.min(1, dt * 3); if (Math.abs(e.x) > LIMITE) e.x += (Math.sign(e.x) * LIMITE - e.x) * k; if (Math.abs(e.z) > LIMITE) e.z += (Math.sign(e.z) * LIMITE - e.z) * k; if (d > 1 && !(this._lim > this.tempo)) { this._lim = this.tempo + 6; this.eventos.aviso?.('Limite da área experimental'); } }
+    const d = foraDe(e.x, e.z); if (d > 0) { const k = Math.min(1, dt * 3); e.x += (clamp(e.x, LIM.x0, LIM.x1) - e.x) * k; e.z += (clamp(e.z, LIM.z0, LIM.z1) - e.z) * k; if (d > 1 && !(this._lim > this.tempo)) { this._lim = this.tempo + 6; this.eventos.aviso?.('Limite do mapa'); } }
   }
 }

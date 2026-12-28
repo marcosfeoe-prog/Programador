@@ -70,7 +70,7 @@ export class Fauna {
     this.#cardumes(q.kalawis); this.miudos.quantidade(q.lambaris, q.bichos);
   }
   /** morada de uma onça: mata fechada, longe das outras e do ponto inicial do jogador */
-  #toca() { const J = this.jogador.e; let m = null; for (let k = 0; k < 40; k++) { const q = this.nav.matas[Math.floor(this.r() * this.nav.matas.length)], p = this.nav.pos(q), dj = Math.hypot(p.x - J.x, p.z - J.z); let n = Math.min(170, dj * 1.1); for (const o of this.oncas) n = Math.min(n, Math.hypot(o.lar.x - p.x, o.lar.z - p.z)); n *= 0.8 + 0.4 * this.r(); if (dj < 62) n *= 0.1; if (!m || n > m.n) m = { ...p, n }; } return { x: m.x, z: m.z, r: 62 }; }
+  #toca() { const J = this.jogador.e; let m = null; for (let k = 0; k < 40; k++) { const q = this.nav.matas.qualquer(this.r), p = this.nav.pos(q), dj = Math.hypot(p.x - J.x, p.z - J.z); let n = Math.min(170, dj * 1.1); for (const o of this.oncas) n = Math.min(n, Math.hypot(o.lar.x - p.x, o.lar.z - p.z)); n *= 0.8 + 0.4 * this.r(); if (dj < 62) n *= 0.1; if (!m || n > m.n) m = { ...p, n }; } return { x: m.x, z: m.z, r: 62 }; }
   /** onça que um animal pequeno percebe a tempo (a mata e o passo lento a escondem) */
   oncaPerto(c) { for (const o of this.oncas) { if (!o.vivo || o.fora || o.estado === 'descansa' || o.estado === 'recua') continue; const d = o.distancia(c); if (d < (o.alvo === c ? lerp(12, 4.2, o.furtiva) : lerp(10, 3, o.furtiva))) return o; } return null; }
   /** uma fêmea e um macho adultos e tranquilos da espécie do jogador vivem a uma distância que o rugido alcança */

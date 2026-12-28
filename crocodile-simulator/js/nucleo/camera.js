@@ -15,7 +15,7 @@ const emp = { x: 0, z: 0 };
 
 export class CameraJogo {
   constructor(aspecto) {
-    this.cam = new THREE.PerspectiveCamera(56, aspecto, 0.12, 620); this.cam.rotation.order = 'YXZ';
+    this.cam = new THREE.PerspectiveCamera(56, aspecto, 0.12, 1700); this.cam.rotation.order = 'YXZ';
     this.modo = 0; this.yaw = 0; this.pitch = 0.24; this.dist = 5.4; this.distA = 5.4; this.alvo = new THREE.Vector3(); this.pos = new THREE.Vector3(); this.livre = 0; this.tempo = 0; this.plano = 0; this.tPlano = 0; this.lado = 1; this.fov = 56; this.dReal = 5.4; this.vAlvo = new THREE.Vector3(); this.trem = 0; this.sobe = new Mola(0, 9); this.pronta = false; this._a = new THREE.Vector3(); this.yawS = 0; this.pitchS = 0.24;
   }
   get def() { return MODOS[this.modo]; }

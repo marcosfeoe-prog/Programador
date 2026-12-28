@@ -2,9 +2,8 @@
 // É furtiva (some na vegetação, agacha, espera a presa olhar para outro lado), ágil (corre, salta, recua) e prudente
 // (não enfrenta crocodilo grande nem filhote bem guardado). Mordida = 30 de dano; pulo com garra = 20, sempre.
 import { clamp, lerp, suave, amortece, anguloCurto } from '../nucleo/util.js';
-import { alturaEm, mataEm } from '../mundo/relevo.js';
+import { alturaEm, mataEm, LIM, dentroDe } from '../mundo/relevo.js';
 import { colide } from '../mundo/colisao.js';
-import { LIMITE } from '../config.js';
 import { AnimadorOnca } from './onca_anim.js';
 
 export const ROTULO_ONCA = { ronda: 'rondando', descansa: 'descansando', espreita: 'espreitando', ataca: 'dando o bote', luta: 'lutando', persegue: 'perseguindo', come: 'comendo', ameaca: 'ameaçando', recua: 'recuando', bebe: 'bebendo água', morta: '' };
@@ -62,7 +61,7 @@ export class Onca {
     if (this.cansaco > (sesta ? 0.35 : noite ? 0.95 : 0.75) && s === 'ronda') { const p = this.#sombra(); if (p) { this.muda('descansa'); this.meta = p; this.tDesc = 45 + f.r() * 70; this.jeitoD = f.r(); this.anim.ladoD = f.r() < 0.5 ? 1 : -1; } }
   }
   /** lugar para dormir: seco, plano, na mata e longe da margem */
-  #sombra() { const r = this.f.r, e = this.e; let m = null; for (let i = 0; i < 16; i++) { const a = r() * 6.28, d = r() * 22, x = e.x + Math.cos(a) * d, z = e.z + Math.sin(a) * d, h = alturaEm(x, z); if (h < 0.7 || Math.abs(x) > LIMITE - 4 || Math.abs(z) > LIMITE - 4 || colide(x, z, 1.1, h, h + 0.8, emp)) continue; const inc = Math.abs(alturaEm(x + 0.8, z) - alturaEm(x - 0.8, z)) + Math.abs(alturaEm(x, z + 0.8) - alturaEm(x, z - 0.8)); if (inc > 0.45) continue; const n = mataEm(x, z) * 10 - d * 0.2; if (!m || n > m.n) m = { x, z, n }; } return m; }
+  #sombra() { const r = this.f.r, e = this.e; let m = null; for (let i = 0; i < 16; i++) { const a = r() * 6.28, d = r() * 22, x = e.x + Math.cos(a) * d, z = e.z + Math.sin(a) * d, h = alturaEm(x, z); if (h < 0.7 || !dentroDe(x, z, 4) || colide(x, z, 1.1, h, h + 0.8, emp)) continue; const inc = Math.abs(alturaEm(x + 0.8, z) - alturaEm(x - 0.8, z)) + Math.abs(alturaEm(x, z + 0.8) - alturaEm(x, z - 0.8)); if (inc > 0.45) continue; const n = mataEm(x, z) * 10 - d * 0.2; if (!m || n > m.n) m = { x, z, n }; } return m; }
 
   // ---------------------------------------------------------------- movimento
   #vai(x, z, v, dt) { // segue uma trilha por terra, contornando água funda e dando preferência à mata
@@ -74,7 +73,7 @@ export class Onca {
       const s = this.salto, u = Math.min(1, (s.t += dt) / s.T); e.voo = Math.max(0.001, u); e.x = lerp(s.x0, s.x1, u); e.z = lerp(s.z0, s.z1, u); e.y = lerp(s.y0, Math.max(alturaEm(e.x, e.z), -0.3), u) + 4 * u * (1 - u) * s.alto; e.vx = (s.x1 - s.x0) / s.T; e.vz = (s.z1 - s.z0) / s.T; e.vel = s.v; e.giro = 0; const q = colide(e.x, e.z, 0.3 * S, e.y, e.y + 0.6, emp); if (q) { s.x1 += q.x; s.z1 += q.z; e.x += q.x; e.z += q.z; } if (!s.bateu && u > 0.55) this.#garra(); if (u >= 1) { this.salto = null; e.voo = 0; e.vel = Math.min(3.2, s.v * 0.4); this.f.som('pisa', this); } return; }
     const er = anguloCurto((this.rumoA ?? e.rumo) - e.rumo), gm = lerp(2.6, 3.8, suave(2, 7, Math.abs(e.vel))), alvoV = (this.quer ?? 0) * (Math.abs(er) > 1.3 ? 0.35 : Math.abs(er) > 0.6 ? 0.7 : 1) * (e.nadar ? 0.25 : 1); e.giro = amortece(e.giro, clamp(er * 4.5, -gm, gm) * (this.quer > 0.05 || Math.abs(er) > 0.35 ? 1 : 0), 9, dt); e.rumo += e.giro * dt; const lim = alvoV > e.vel ? 9 : 12; e.vel += clamp(alvoV - e.vel, -lim * dt, lim * dt); let v = e.vel; const h0 = alturaEm(e.x, e.z), fundo = h0 < -0.52 * S; if (fundo) v = Math.min(v, this.c.nada);
     let nx = e.x + Math.sin(e.rumo) * v * dt, nz = e.z + Math.cos(e.rumo) * v * dt; const h = alturaEm(nx, nz), sub = (h - h0) / Math.max(1e-3, Math.abs(v) * dt); if (h > 0.2 && sub > 1.3) { nx = lerp(e.x, nx, 0.35); nz = lerp(e.z, nz, 0.35); } const q = colide(nx, nz, 0.27 * S, h, h + 0.7, emp); if (q) { nx += q.x; nz += q.z; const l = Math.hypot(q.x, q.z); if (l > 0.004 && this.quer > 0.2) { this.presaT = (this.presaT ?? 0) + dt; if (this.presaT > 0.8) { this.rota = null; this.presaT = 0; this.desvio = this.f.t + 0.9; this.ladoD = this.f.r() < 0.5 ? 1 : -1; } } } else this.presaT = 0; if (this.desvio > this.f.t) this.rumoA = (this.rumoA ?? e.rumo) + 1.2 * this.ladoD;
-    nx = clamp(nx, -LIMITE, LIMITE); nz = clamp(nz, -LIMITE, LIMITE); e.vx = (nx - e.x) / dt; e.vz = (nz - e.z) / dt; e.x = nx; e.z = nz; e.nadar = fundo ? 1 : 0; e.submerso = fundo ? 0.35 : 0; e.y = amortece(e.y, fundo ? -0.60 * S : alturaEm(nx, nz), 16, dt);
+    nx = clamp(nx, LIM.x0, LIM.x1); nz = clamp(nz, LIM.z0, LIM.z1); e.vx = (nx - e.x) / dt; e.vz = (nz - e.z) / dt; e.x = nx; e.z = nz; e.nadar = fundo ? 1 : 0; e.submerso = fundo ? 0.35 : 0; e.y = amortece(e.y, fundo ? -0.60 * S : alturaEm(nx, nz), 16, dt);
   }
 
   // ---------------------------------------------------------------- ataques
