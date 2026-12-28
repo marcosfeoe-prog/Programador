@@ -136,7 +136,7 @@ function ligaEventos() {
     aviso: (t) => ui.aviso(t), batida: (f) => { audio.batida(f); cam.treme(0.8); },
     respingo: (x, z, f) => { part.respingo(x, z, f); audio.respingo(f); agua.ondas?.gota(x, z, 0.55, -0.22 * f, 0.9); cam.treme(f * 0.7); },
     imersao: (d) => { const T = anim.tresPontos.cabeca; if (d) { part.bolhas(T.x, T.y, T.z, 40, 0.35); audio.bolhas(8); } else { audio.bufa(); part.respingo(T.x, T.z, 0.3); } },
-    meio: (m) => { if (m === 'funda' && !jogo.dicaMergulho) { jogo.dicaMergulho = true; ui.dica(ent?.toque ? 'Toque em Mergulhar para descer e em Superfície para respirar' : 'Ctrl ou Q para mergulhar, Espaço para subir'); } },
+    meio: (m) => { if (m === 'funda' && !jogo.dicaMergulho) { jogo.dicaMergulho = true; ui.dica(ent?.toque ? 'Mergulhar desce, Superfície sobe para respirar' : 'Ctrl ou Q para mergulhar, Espaço para subir'); } },
   }; part.aoCair = (x, z) => agua.ondas?.gota(x, z, 0.10, 0.02);
 }
 
