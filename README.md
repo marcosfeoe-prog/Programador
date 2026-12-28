@@ -154,3 +154,12 @@ Segundo jogo do repositório: exploração em primeira pessoa pelos **Níveis 0,
 noturna, câmera térmica…), qualidade gráfica **Baixa, Média, Alta e Ultra** e
 controles feitos para **celular**. Com o servidor rodando (`npm start`), abra
 `http://localhost:8080/liminar/`. Detalhes em [`liminar/README.md`](liminar/README.md).
+
+---
+
+# Apito Final — Futebol 3D (pasta `futebol/`)
+
+Terceiro jogo do repositório: futebol com física realista, clima, **30 clubes** e **modo
+carreira** com três divisões, copas, mercado e finanças. Joga no computador, com controle
+e no celular. Com o servidor rodando (`npm start`), abra `http://localhost:8080/futebol/`.
+Detalhes em [`futebol/README.md`](futebol/README.md).

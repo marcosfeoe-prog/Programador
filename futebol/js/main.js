@@ -132,6 +132,7 @@ async function boot() {
   app.input = new Input();
   app.input.set = KEYSETS[app.opt.keys] ? app.opt.keys : 'wasd';
   app.sound = new Sound(app.opt);
+  app.view.onThunder = () => app.sound.event({ type: 'thunder' });
   app.narr = new Narrator(app.opt, () => {});
   if (isTouch || 'ontouchstart' in window) app.touch = new TouchPad(app.root, app.input);
   app.menu = new Menu(app);

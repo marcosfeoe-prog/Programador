@@ -288,12 +288,22 @@ export class Career {
       const p = res.players.find((x) => x.rec.id === g.id && !x.out);
       if (!p) continue;
       res.score[g.team]++;
-      if (!g.own) p.g++;
+      if (!g.own) {
+        p.g++;
+        p.note = Math.min(10, p.note + 0.9);
+      }
       res.log.push(g);
     }
     if (i.ko && res.score[0] === res.score[1]) res.pens = this.rng.chance(0.5) ? [4, 3] : [3, 4];
     const d = res.score[0] - res.score[1] || (res.pens ? res.pens[0] - res.pens[1] : 0);
     res.winner = d > 0 ? 0 : d < 0 ? 1 : -1;
+    // O resto do jogo também pesa nas notas: resultado e um pouco de acaso.
+    const left = clamp((90 - min) / 90, 0, 1);
+    for (const p of res.players) {
+      if (p.out) continue;
+      const w = Math.sign(p.team ? -d : d);
+      p.note = clamp(p.note + left * (w * 0.35 + this.rng.gauss(0, 0.45)), 3, 10);
+    }
     return res;
   }
   // Público (0..1) conforme força, campanha, clima e importância

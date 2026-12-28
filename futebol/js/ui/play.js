@@ -326,7 +326,8 @@ export class Play {
     if (this.tickT > 0 && (this.tickT -= dt) <= 0) d.tick.classList.remove('on');
     if (this.banT > 0 && (this.banT -= dt) <= 0) d.ban.className = 'banner';
     if (this.hintT > 0 && (this.hintT -= dt) <= 0) d.hint.classList.remove('on');
-    const s = m.user.sel;
+    const def = (m.phase === 'set' || m.phase === 'penwait') && m.restart && m.restart.type === 'penalty' && m.user.team >= 0 && m.restart.team !== m.user.team;
+    const s = def ? m.keeper(m.user.team) : m.user.sel;
     const live = this.state === 'live' && !this.v.rep;
     d.pb.classList.toggle('on', !!s && live);
     d.radar.classList.toggle('on', live && this.app.opt.radar && m.half < 5);
@@ -469,7 +470,7 @@ export class Play {
   breakPanel(title) {
     this.fixLog();
     this.d.x.textContent = '';
-    this.lay(`<div class="card rep-c"><p class="eyebrow">${esc(title)}</p>${this.scoreHead()}${this.statRows()}<div class="row"><button class="btn" data-a="pause">Mexer no time</button><button class="btn pri" data-a="cont">Continuar</button></div></div>`);
+    this.lay(`<div class="card rep-c"><p class="eyebrow">${esc(title)}</p>${this.scoreHead()}${this.statRows()}<div class="stk row"><button class="btn" data-a="pause">Mexer no time</button><button class="btn pri" data-a="cont">Continuar</button></div></div>`);
   }
   cont() {
     const m = this.m;
@@ -509,7 +510,7 @@ export class Play {
       <p class="mvp">Melhor em campo: <b>${esc(best.rec.n)}</b> (${best.note.toFixed(1)})</p>
       <div class="tabs">${tabs.map(([k, t]) => `<button data-a="detail" data-v="${k}" aria-pressed="${k === tab}">${t}</button>`).join('')}</div>
       ${tab === 'est' ? this.statRows() : `<div class="xis">${notes(0)}${notes(1)}</div>`}
-      <button class="btn pri big" data-a="cont">Continuar</button></div>`);
+      <div class="stk"><button class="btn pri big" data-a="cont">Continuar</button></div></div>`);
   }
   reportTab(v) {
     this.report(v);
