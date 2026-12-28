@@ -114,13 +114,13 @@ function ligaJogo() { // vida, missões e notícias da fauna
     cresceu: (f) => { const F = FASES[f], m = 20 + 10 * f; audio.cresceu(); vibra([30, 40, 30, 40, 90]); est.moedas += m; ui.premio(`Nova fase: ${F.nome}`, F.dica, m, 7); ui.moedas(est.moedas, true); salva(); },
     derrota: (de) => { ctl.e.morto = 1; audio.derrota(); ent.solta(); visao.alterna(false); ui.visao(false); jogo.tDerrota = 3.6; jogo.algoz = de; fam.guarda(); if (jog.grupo) for (const c of [...jog.grupo.membros]) if (!c.def.familia) { c.grupo = null; jog.grupo.membros = jog.grupo.membros.filter((m) => m !== c); if (c.vivo) c.muda('patrulha'); } for (const c of fauna.npcs) if (c.alvo === jog && c.grupo !== jog.grupo) c.muda('vitoria'); },
   };
-  jog.notado = (c) => { ui.aviso(`${comArtigo(c)} quer devorar você: mergulhe, esconda-se ou fuja`, 4); audio.dor(); vibra([60, 40, 60]); };
+  jog.notado = (c, bote) => { if (bote) { ui.aviso(`${comArtigo(c)} deu o bote! Fuja, esconda-se ou vá para o raso`, 3.4); audio.preparaMordida(); vibra([60, 40, 60]); } else { ui.aviso('Algo se aproxima em silêncio…', 3.4); vibra(30); } };
   tempo.eventos = {
     amanhece: () => { const v = jog.v, t = est.terr.length; v.dias++; tempo.dia = v.dias + 1; if (jogo.viuAnoitecer && jog.vivo) mis.soma('noite', 1); jogo.viuAnoitecer = false; if (t) { est.moedas += 10 * t; ui.moedas(est.moedas, true); } tempoDeNinho(); clima.novoDia(tempo.dia); vulcao.novoDia(tempo.dia, 6); if (fauna.epoca) audio.cresceu(); ui.premio(`Dia ${tempo.dia} · ${clima.nome}`, fauna.epoca ? (jog.fase >= 4 ? 'Ruja para chamar uma fêmea' : 'Os adultos rugem mais e fazem ninhos') : t ? `Seus territórios renderam ${10 * t} moedas` : 'O sol nasceu', t ? 10 * t : 0, 3.6); salva(); },
     anoitece: () => { jogo.viuAnoitecer = true; ui.premio('Anoiteceu', ent.toque ? 'A noite é muito escura. Toque em Noturna para enxergar.' : 'A noite é muito escura. Aperte N para enxergar.', 0, 5); },
   };
   fauna.eventos = {
-    ameaca: (c, a) => { if (a === jog) ui.aviso(c.dominante ? `${comArtigo(c)} defende este território` : `${comArtigo(c)} está ameaçando você`, 3.4); },
+    ameaca: (c, a) => { if (a === jog) ui.aviso(c.dono ? `${comArtigo(c)} avisa: esta água tem dono. Afaste-se devagar` : `${comArtigo(c)} quer espaço. Afaste-se`, 4); },
     abate: (p, at) => { if (at !== jog) return; ui.aviso(`${p.nome} abatido · chegue perto e use Comer`, 3.4); if (p.especie === 'mawsonia') mis.soma('caca', 1, true); },
     derrota: (c, de, morte) => { if (de === jog) { ui.premio(morte ? `${c.nome} abatido` : `${c.nome} recuou`, morte ? 'O corpo serve de alimento: chegue perto e use Comer' : c.dominante ? 'O dominante perdeu o território' : 'Você venceu a disputa', 0, 3.4); if (c.dominante) mis.soma('duelo', 1); } else if (de?.tipo === 'onca') { if (jog_d(c) < 45) ui.aviso(morte ? `Uma onça-pintada abateu ${comArtigo(c).replace(/^U/, 'u')}` : `${comArtigo(c)} fugiu de uma onça-pintada`, 3); } else if (de && Math.min(jog_d(c), jog_d(de)) < 45) ui.aviso(`${de.nome}${de.dominante ? ' dominante' : ''} venceu a disputa por território`, 3); },
     entregou: (c, b, de) => {
