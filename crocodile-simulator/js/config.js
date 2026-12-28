@@ -1,5 +1,5 @@
 // CROCODILE SIMULATOR — configuração central
-export const VERSAO = 'ALPHA 0.6';
+export const VERSAO = 'ALPHA 0.7';
 
 export const MODELOS = {
   sentinel: {
@@ -94,33 +94,33 @@ export const SKINS = {
 };
 
 export const TEXTURAS = {
-  nuvens: 117810, vegetacao: 795980, grama: 111382, folhas: 82094, areia: 87748, lama: 56356, pedra: 83438,
+  nuvens: 117810, vegetacao: 1015434, grama: 111382, folhas: 82094, areia: 87748, lama: 56356, pedra: 83438,
   grama_n: 127556, folhas_n: 107760, lama_n: 140590, agua_n: 67182, ruido: 36916,
 };
 
 // alturaMax: linhas de render máximas; escala: densidade máxima de pixels
 export const QUALIDADES = {
   baixa: {
-    nome: 'Baixa', crocs: 60, maxVis: 9, oncas: 3, peixes: 4, kalawis: 10, lambaris: 30, bichos: 9, distAnimais: 62, detalheAnimais: 9, jogador: 'medio',
+    nome: 'Baixa', crocs: 86, maxVis: 9, oncas: 3, peixes: 4, kalawis: 10, lambaris: 30, bichos: 9, distAnimais: 62, detalheAnimais: 9, jogador: 'medio',
     alturaMax: 540, minEscala: 0.62, sombra: 512, alcanceSombra: 17, sombraCada: 2,
     padrao: false, relevoNormais: false, grama: 1300, areaGrama: 30, reflexo: 0, ondas: 128, ondasPassos: 1,
     lod0: 13, lod1: 34, arbustos: 34, terreno: [30, 75], particulas: 0.5, raios: false, antialias: false, receberSombra: false, aniso: 1,
   },
   media: {
-    nome: 'Média', crocs: 68, maxVis: 14, oncas: 4, peixes: 6, kalawis: 18, lambaris: 45, bichos: 14, distAnimais: 85, detalheAnimais: 15, jogador: 'medio',
+    nome: 'Média', crocs: 96, maxVis: 14, oncas: 4, peixes: 6, kalawis: 18, lambaris: 45, bichos: 14, distAnimais: 85, detalheAnimais: 15, jogador: 'medio',
     alturaMax: 720, minEscala: 0.6, sombra: 1024, alcanceSombra: 22, sombraCada: 1,
     padrao: true, relevoNormais: true, grama: 3200, areaGrama: 40, reflexo: 0.28, ondas: 192, ondasPassos: 1,
     lod0: 20, lod1: 48, arbustos: 50, terreno: [42, 95], particulas: 0.8, raios: true, antialias: false, receberSombra: true, aniso: 2,
   },
   alta: {
-    nome: 'Alta', crocs: 80, maxVis: 24, oncas: 6, peixes: 10, kalawis: 30, lambaris: 70, bichos: 22, distAnimais: 130, detalheAnimais: 30, jogador: 'malha',
+    nome: 'Alta', crocs: 108, maxVis: 24, oncas: 6, peixes: 10, kalawis: 30, lambaris: 70, bichos: 22, distAnimais: 130, detalheAnimais: 30, jogador: 'malha',
     alturaMax: 1440, minEscala: 0.6, sombra: 2048, alcanceSombra: 30, sombraCada: 1,
     padrao: true, relevoNormais: true, grama: 8000, areaGrama: 54, reflexo: 0.5, ondas: 256, ondasPassos: 1,
     lod0: 32, lod1: 75, arbustos: 78, terreno: [65, 130], particulas: 1, raios: true, antialias: true, receberSombra: true, aniso: 8,
   },
 };
 
-export const LIMITE = 240;       // metade da área jogável (m)
+export const LIMITE = 375;       // metade da área jogável (m)
 export const ALFA = { extra: 0.10, robusto: 0.07 };   // líder de grupo: 10 cm maior que o adulto
 export const DOMINANTE = { extra: 0.30, robusto: 0.21, vida: 1.4, dano: 1.25 }; // 30 cm maior e visivelmente mais robusto
 export const OXIGENIO = 90;      // segundos de fôlego

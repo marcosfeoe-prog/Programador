@@ -1,12 +1,13 @@
 // Construção procedural de árvores, arbustos, plantas aquáticas, toras e pedras.
-// Tudo usa um único atlas (vegetacao.webp, 4×4 células) para reduzir trocas de material.
+// Tudo usa um único atlas (vegetacao.webp, 4×5 células) para reduzir trocas de material.
 import * as THREE from 'three';
 import { sorteador, ruido, lerp, clamp, suave, PI2 } from '../nucleo/util.js';
 
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z), UP = v3(0, 1, 0);
-export const CEL = { escura: 0, clara: 1, amarelo: 2, rosa: 3, caranda: 4, acuri: 5, embauba: 6, arbusto: 7, capimAlto: 8, capimSeco: 9, taboa: 10, samambaia: 11, aguape: 12, casca: 13, cascaClara: 14, regia: 15 };
+export const CEL = { escura: 0, clara: 1, amarelo: 2, rosa: 3, caranda: 4, acuri: 5, embauba: 6, arbusto: 7, capimAlto: 8, capimSeco: 9, taboa: 10, samambaia: 11, aguape: 12, casca: 13, cascaClara: 14, regia: 15, cacto: 16, galhos: 17, salsa: 18, larga: 19 };
+export const LINHAS = 5;
 const C = CEL;
-function uvCel(c, u, v) { const m = 0.004; return [((c % 4) + lerp(m, 1 - m, u)) / 4, 1 - (Math.floor(c / 4) + 1 - lerp(m, 1 - m, v)) / 4]; }
+function uvCel(c, u, v) { const m = 0.004; return [((c % 4) + lerp(m, 1 - m, u)) / 4, 1 - (Math.floor(c / 4) + 1 - lerp(m, 1 - m, v)) / LINHAS]; }
 
 /** acumula geometria com posição, normal, uv, tinta (oclusão) e vento */
 class Molde {
@@ -69,6 +70,13 @@ function embauba(sem, det) {
   for (const p of cand) { const c = p.clone().add(v3(0, -0.4, 0)), n = det ? 3 : 6; for (let k = 0; k < n; k++) { const a = k * 2.4 + r(), el = lerp(1.1, -0.1, k / n), d = v3(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)), t = r.entre(1.3, 1.8) * (det ? 1.3 : 1); m.carta(p.clone(), d, UP.clone().addScaledVector(d, -d.y * 0.9).normalize(), t, t, CEL.embauba, c, (w) => clamp(0.45 + 0.35 * (w.y - c.y), 0.35, 1), sw, 1, 0.12, 0.5); } }
   return m.fecha();
 }
+/** cacto em candelabro: colunas de gomos que saem de um tronco e sobem (mandacaru); baixo = touceira rente ao chão (xique-xique) */
+function cacto(sem, det, baixo = false) {
+  const r = sorteador(sem), m = new Molde(), n = baixo ? 7 : det ? 7 : 9, seg = det ? 6 : 10, nada = () => 0, coluna = (p, R, H, curva) => { const g = [], k = det ? 4 : 7; for (let i = 0; i <= k; i++) { const t = i / k; g.push(v3(p.x + curva.x * (1 - Math.pow(1 - t, 3)), p.y + H * t * (0.35 + 0.65 * t) , p.z + curva.z * (1 - Math.pow(1 - t, 3)))); } m.tubo(g, (t, a) => R * (0.72 + 0.38 * Math.sin(Math.min(1, t * 3) * 1.5)) * (t > 0.9 ? Math.sqrt(Math.max(0.02, 1 - ((t - 0.9) / 0.1) ** 2)) : 1) * (1 + 0.10 * Math.cos(a * 8)), seg, C.cacto, nada, 0.55, 0.95); };
+  if (baixo) { for (let k = 0; k < n; k++) { const a = k * 2.4, d = 0.12 + 0.05 * k; coluna(v3(Math.cos(a) * d, -0.08, Math.sin(a) * d), 0.075, 0.35 + r() * 0.45, v3(Math.cos(a) * 0.22, 0, Math.sin(a) * 0.22)); } return m.fecha(); }
+  const H = 4.4; m.tubo([v3(0, -0.4, 0), v3(0.03, H * 0.22, 0.02), v3(0.02, H * 0.45, 0)], (t) => 0.20 * (1 - 0.2 * t), seg, C.casca, nada, 0.5, 0.8); coluna(v3(0.02, H * 0.36, 0), 0.155, H * 0.62, v3(0.1, 0, -0.06));
+  for (let k = 0; k < n; k++) { const a = k * 2.39996 + r() * 0.4, y = H * (0.26 + 0.05 * k * r() + 0.02 * k), L = r.entre(0.45, 1.05); coluna(v3(Math.cos(a) * 0.08, y, Math.sin(a) * 0.08), r.entre(0.10, 0.135), r.entre(1.3, 2.5), v3(Math.cos(a) * L, 0, Math.sin(a) * L)); } return m.fecha();
+}
 function seca(sem, det) {
   const r = sorteador(sem), m = new Molde(), H = r.entre(6, 8.5), topo = v3(r.entre(-0.8, 0.8), H, r.entre(-0.8, 0.8)), pts = curva(v3(0, -0.5, 0), topo, det ? 4 : 8, r, 0.3), sw = (p) => suave(2, H, p.y) * 0.25; m.tubo(pts, (t) => 0.26 * (1 - 0.82 * t) * (1 + 0.6 * Math.exp(-t * 10)), det ? 5 : 8, CEL.cascaClara, sw, 0.45, 0.8);
   for (let k = 0; k < (det ? 5 : 8); k++) { const i = Math.floor(lerp(det ? 2 : 3, pts.length - 1.01, r())), a = k * 2.4, L = r.entre(1, 2.6), e = pts[i].clone().add(v3(Math.cos(a) * L, r.entre(0.3, 1.6), Math.sin(a) * L)), g = curva(pts[i], e, det ? 2 : 4, r, 0.4); m.tubo(g, (t) => 0.075 * (1 - 0.8 * t) + 0.008, det ? 3 : 5, CEL.cascaClara, sw, 0.5, 0.8); }
@@ -127,6 +135,17 @@ export const ESPECIES = [
   { nome: 'mangue', r: 0.30, gera: (d) => frondosa(139, d, { h: 7.6, tronco: 0.44, raio: 0.17, escoras: d ? 8 : 13, copa: 3.3, galhos: 6, cartas0: 150, cartas1: 50, folha: 1.75, folhaCel: C.escura, casca: C.casca }) },
   { nome: 'pautorto', r: 0.22, gera: (d) => frondosa(151, d, { h: 4.9, tronco: 0.40, raio: 0.19, torto: 0.42, copa: 2.5, galhos: 7, cartas0: 58, cartas1: 26, folha: 1.35, folhaCel: C.arbusto, casca: C.casca }) },
   { nome: 'buriti', r: 0.27, gera: (d) => palmeira(163, d, { h: 11.2, inclina: 0.35, raio: 0.20, escamas: 1, casca: C.cascaClara, leque: true, comp: 2.15, larg: 1.02, f0: 32, f1: 14, folhaCel: C.caranda }) },
+  // Floresta Amazônica
+  { nome: 'sumauma', r: 1.5, gera: (d) => frondosa(167, d, { h: 24, tronco: 0.47, raio: 0.90, raizes: 1.45, copa: 9.2, galhos: 10, cartas0: 270, cartas1: 84, folha: 3.7, folhaCel: C.escura, casca: C.cascaClara }) },
+  { nome: 'castanheira', r: 0.55, gera: (d) => frondosa(173, d, { h: 19.5, tronco: 0.58, raio: 0.48, raizes: 0.3, copa: 5.4, galhos: 8, cartas0: 200, cartas1: 64, folha: 2.9, folhaCel: C.escura, casca: C.casca }) },
+  { nome: 'acai', r: 0.13, gera: (d) => palmeira(179, d, { h: 9.6, inclina: 0.9, raio: 0.085, casca: C.cascaClara, comp: 2.8, larg: 0.5, f0: 17, f1: 9, folhaCel: C.acuri }) },
+  // Litoral
+  { nome: 'coqueiro', r: 0.20, gera: (d) => palmeira(181, d, { h: 7.8, inclina: 3.4, raio: 0.15, escamas: 1, casca: C.cascaClara, comp: 3.7, larg: 0.46, f0: 22, f1: 12, folhaCel: C.acuri }) },
+  { nome: 'cajueiro', r: 0.25, gera: (d) => frondosa(199, d, { h: 4.6, tronco: 0.26, raio: 0.22, torto: 0.5, copa: 3.5, galhos: 7, cartas0: 120, cartas1: 42, folha: 1.7, folhaCel: C.clara, casca: C.casca }) },
+  // Caatinga
+  { nome: 'mandacaru', r: 0.26, gera: (d) => cacto(191, d) },
+  { nome: 'juazeiro', r: 0.26, gera: (d) => frondosa(193, d, { h: 5.6, tronco: 0.34, raio: 0.24, copa: 3.3, galhos: 6, cartas0: 135, cartas1: 46, folha: 1.5, folhaCel: C.escura, casca: C.casca }) },
+  { nome: 'catingueira', r: 0.15, gera: (d) => frondosa(197, d, { h: 4.3, tronco: 0.30, raio: 0.11, torto: 0.5, copa: 2.5, galhos: 8, cartas0: 38, cartas1: 17, folha: 2.0, folhaCel: C.galhos, casca: C.cascaClara }) },
 ];
 /** plantas baixas: raio máximo de visão relativo e geometria única */
 export const PLANTAS = {
@@ -146,5 +165,9 @@ export const PLANTAS = {
   ossada: () => ossada(53),
   ninho: () => ninho(59),
   cipo: () => cipo(61),
+  heliconia: () => touceira(73, C.larga, 4, 2.4, 2.1, 0.35, { raio: 0.2, vento: 0.3 }),
+  galhoseco: () => touceira(67, C.galhos, 4, 2.1, 1.5, 0.35, { raio: 0.2, vento: 0.12 }),
+  xique: () => cacto(71, 1, true),
+  salsa: () => flutuante(79, C.salsa, 4, 1.7, 1.0),
   alga: () => touceira(23, C.capimAlto, 4, 0.9, 1.15, 0.4, { raio: 0.25, vento: 1.6 }),
 };

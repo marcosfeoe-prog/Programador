@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { clamp, lerp, suave, sorteador, anguloCurto, PI2 } from '../nucleo/util.js';
 import { atmosfera, U, GLSL_VERT, GLSL_FRAG } from '../graficos/atmosfera.js';
-import { alturaEm, margemEm, mangueEm } from '../mundo/relevo.js';
+import { alturaEm, margemEm, mangueEm, litoralEm } from '../mundo/relevo.js';
 
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _p = v3(0, 0, 0), _s = v3(1, 1, 1);
 /** junta elipsoides e tubos coloridos em uma única geometria */
@@ -51,7 +51,7 @@ export class Miudos {
   #lambari(i) { const r = this.r, p = { miudo: true, tipo: 'peixe', nome: 'Lambari', massa: 0.09, comprimento: 0.13, vivo: true, fora: false, e: { x: 0, y: -1, z: 0, rumo: 0, vel: 0 }, vx: 0, vy: 0, vz: 0, ox: (r() - 0.5) * 1.5, oy: (r() - 0.5) * 0.4, oz: (r() - 0.5) * 1.9, k: 0.8 + r() * 0.5, f: r(), volta: 0 }; p.pontos = (o) => { o.length = 0; o.push([p.e, 0.05, 1]); return o; }; p.some = () => { p.fora = true; p.vivo = true; p.solto = p.naBoca = null; p.volta = 14 + r() * 10; }; p.espessura = 0.035; p.come = () => { p.some(); return 1; }; return p; }
   #bicho(i) { const b = { miudo: true, tipo: 'bicho', vivo: true, fora: true, volta: i * 0.05, e: { x: 1e6, y: 0, z: 0, rumo: 0, vel: 0 }, c: { x: 0, y: 0, z: 0 }, est: 'quieto', t: 0, i }; b.pontos = (o) => { b.c.x = b.e.x; b.c.y = b.e.y + b.d.y * b.k; b.c.z = b.e.z; o.length = 0; o.push([b.c, b.d.r * b.k, 1]); return o; }; b.some = () => { b.fora = true; b.vivo = true; b.solto = b.naBoca = null; b.volta = 10 + this.r() * 12; }; b.come = () => { b.some(); return 1; }; Object.defineProperty(b, 'espessura', { get: () => b.d.r * 1.3 }); return b; }
   #nasceBicho(b, J) {
-    const r = this.r, garca = b.i % 3 === 2; for (let t = 0; t < 14; t++) { const a = r() * PI2, R = garca ? 20 + r() * 28 : 9 + r() * 24, x = J.x + Math.cos(a) * R, z = J.z + Math.sin(a) * R, h = alturaEm(x, z), mg = margemEm(x, z), mn = mangueEm(x, z) > 0.5; if (garca ? h < -0.30 || h > 0.12 : h < 0.03 || h > (mn ? 0.6 : 0.9) || mg > 9) continue; if (R < 15 && this.f._f.containsPoint(_p.set(x, h, z))) continue; // não aparece do nada na frente da câmera
+    const r = this.r, garca = b.i % 3 === 2; for (let t = 0; t < 14; t++) { const a = r() * PI2, R = garca ? 20 + r() * 28 : 9 + r() * 24, x = J.x + Math.cos(a) * R, z = J.z + Math.sin(a) * R, h = alturaEm(x, z), mg = margemEm(x, z), mn = mangueEm(x, z) > 0.5 || litoralEm(x, z) > 0.5; if (garca ? h < -0.30 || h > 0.12 : h < 0.03 || h > (mn ? 0.6 : 0.9) || mg > 9) continue; if (R < 15 && this.f._f.containsPoint(_p.set(x, h, z))) continue; // não aparece do nada na frente da câmera
       b.tp = garca ? 'garca' : mn ? 'caranguejo' : 'sapo'; b.d = DEF[b.tp]; b.nome = b.d.nome; b.massa = b.d.massa; b.comprimento = b.d.comprimento; b.k = 0.85 + r() * 0.4; Object.assign(b.e, { x, z, y: garca ? h : Math.max(h, 0), rumo: r() * PI2, vel: 0 }); b.fora = false; b.vivo = true; b.naBoca = b.solto = null; b.est = 'quieto'; b.t = r() * 4; b.rol = 0; b.arf = 0; return; }
   }
   /** bicho pequeno já abatido: preso entre os dentes ou caindo mole no chão */

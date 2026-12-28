@@ -1,7 +1,7 @@
 // Terreno em blocos com LOD, mistura de materiais (capim, serrapilheira, areia, lama) e faixa úmida nas margens.
 import * as THREE from 'three';
 import { atmosfera, U } from '../graficos/atmosfera.js';
-import { N, MEIO, altura, normais, praia, mata, brejo, cerrado, mangue } from './relevo.js';
+import { N, MEIO, altura, normais, praia, mata, brejo, cerrado, mangue, amazonia, caatinga, litoral, mar } from './relevo.js';
 import { clamp, suave, ruido, lerp } from '../nucleo/util.js';
 
 const LADO = 45, NB = (N - 1) / LADO;
@@ -10,6 +10,12 @@ export function texturaAltura() {
   const d = new Uint16Array(N * N); for (let k = 0; k < d.length; k++) d[k] = THREE.DataUtils.toHalfFloat(altura[k]);
   const t = new THREE.DataTexture(d, N, N, THREE.RedFormat, THREE.HalfFloatType);
   t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
+}
+
+/** peso dos biomas novos, um texel a cada 3 m */
+export function texturaBiomas() {
+  const n = (N - 1) / 3, d = new Uint8Array(n * n * 4); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = (3 * j + 1) * N + 3 * i + 1, q = 4 * (j * n + i); d[q] = amazonia[k] * 255; d[q + 1] = caatinga[k] * 255; d[q + 2] = litoral[k] * 255; d[q + 3] = mar[k] * 255; }
+  const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
 
 /** pesos: capim, serrapilheira, areia, lama (somam 1; na textura a lama é o que falta e o canal A leva o bioma) */
@@ -24,7 +30,11 @@ export function pesosSolo(k, saida) {
     fo = mata[k] * (1 - beira * 0.8) * lerp(0.75, 1.25, n); ca = Math.max(0.02, (1 - beira) * (1.05 - fo) + 0.25 * beira * n);
     la += brejo[k] * 0.9; ar *= 1 - brejo[k];
     const ce = cerrado[k], mg = mangue[k]; if (ce > 0) { la += ce * (suave(0.52, 0.78, n) * 0.55 + suave(0.05, 0.16, incl) * 1.6); fo *= 1 - 0.7 * ce; } if (mg > 0) { la = lerp(la, 1.3, mg); ca = lerp(ca, 0.32 * suave(0.45, 0.8, h) + 0.02, mg); fo = lerp(fo, 0.40 * suave(0.3, 0.7, n), mg); ar *= 1 - mg; }
-  }
+    const am = amazonia[k], cq = caatinga[k], li = litoral[k];
+    if (am > 0) { la = lerp(la, 0.75 * beira + 0.30 * suave(0.55, 0.8, n), am); ar *= 1 - 0.85 * am; fo = lerp(fo, 1.15, am); ca = lerp(ca, 0.22 * n * (1 - beira), am); }
+    if (cq > 0) { la = lerp(la, 0.62 + 0.6 * suave(0.35, 0.7, n) + suave(0.06, 0.18, incl) * 1.2, cq); ar = lerp(ar, 0.45 + 0.5 * suave(0.6, 0.3, n), cq); ca = lerp(ca, 0.30 * suave(0.5, 0.85, n), cq); fo = lerp(fo, 0.10, cq); }
+    if (li > 0) { la *= 1 - li; ar = lerp(ar, 1.3, li); ca = lerp(ca, 0.45 * mata[k], li); fo = lerp(fo, 0.25 * mata[k], li); }
+  } if (h < 0 && litoral[k] + mar[k] > 0) { const li = Math.min(1, litoral[k] + mar[k]); ar = lerp(ar, 1.2, li); la *= 1 - 0.92 * li; }
   const s = 1 / (ar + la + ca + fo + 1e-5); saida[0] = ca * s; saida[1] = fo * s; saida[2] = ar * s; saida[3] = la * s; return saida;
 }
 
@@ -76,11 +86,11 @@ export class Terreno {
   aplicaQualidade(q) {
     this.lod = q.terreno; const t = this.tex, std = q.padrao;
     const m = std ? new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, envMapIntensity: 1.2 }) : new THREE.MeshLambertMaterial();
-    const u = { tCtl: { value: this.controle }, tG: { value: t.grama }, tF: { value: t.folhas }, tA: { value: t.areia }, tL: { value: t.lama }, tGn: { value: t.grama_n }, tFn: { value: t.folhas_n }, tLn: { value: t.lama_n }, uSombraTex: U.uSombraTex, uFoco: U.uFoco };
+    const u = { tCtl: { value: this.controle }, tG: { value: t.grama }, tF: { value: t.folhas }, tA: { value: t.areia }, tL: { value: t.lama }, tGn: { value: t.grama_n }, tFn: { value: t.folhas_n }, tLn: { value: t.lama_n }, uSombraTex: U.uSombraTex, uFoco: U.uFoco, uBio: U.uBio };
     atmosfera(m, (s) => {
       Object.assign(s.uniforms, u);
       s.fragmentShader = s.fragmentShader.replace('void main() {', /* glsl */`
-        uniform sampler2D tCtl, tG, tF, tA, tL, tGn, tFn, tLn, uSombraTex; uniform vec4 uFoco;
+        uniform sampler2D tCtl, tG, tF, tA, tL, tGn, tFn, tLn, uSombraTex, uBio; uniform vec4 uFoco;
         vec4 gPeso; float gUmido; vec2 gLuz;
         void main() {`)
         .replace('#include <map_fragment>', /* glsl */`
@@ -88,13 +98,14 @@ export class Terreno {
         vec3 r1 = texture2D(uRuido, sp * 0.0131).rgb, r2 = texture2D(uRuido, sp * 0.093).rgb;
         vec4 w = texture2D(tCtl, UV_ALT(sp)); float cer = clamp(w.a * 2.0 - 1.0, 0.0, 1.0), mng = clamp(1.0 - w.a * 2.0, 0.0, 1.0); w.a = max(0.0, 1.0 - w.r - w.g - w.b);
         w = max(w + (r2.r - 0.5) * 1.15 * w * (1.0 - w) * vec4(1.0, -1.0, 1.0, -1.0) * 2.0, 0.0); w *= w; w /= dot(w, vec4(1.0)) + 1e-4; gPeso = w;
+        vec4 bio = texture2D(uBio, UV_BIO(sp)); bio = clamp(bio + (r2.r - 0.5) * 0.7 * bio * (1.0 - bio) * 4.0, 0.0, 1.0); float seco = max(cer, bio.g);
         vec3 c = vec3(0.0);
-        if (w.r > 0.02) c += w.r * textureGrad(tG, sp * 0.31, dx * 0.31, dy * 0.31).rgb * mix(mix(vec3(1.18, 1.05, 0.72), vec3(0.72, 0.86, 0.70), smoothstep(0.3, 0.7, r1.r)), mix(vec3(1.75, 1.18, 0.58), vec3(1.30, 0.98, 0.55), r1.g), cer);
-        if (w.g > 0.02) c += w.g * textureGrad(tF, sp * 0.36, dx * 0.36, dy * 0.36).rgb * mix(vec3(0.82), vec3(1.10, 0.78, 0.55), cer) * mix(1.0, 0.72, mng);
-        if (w.b > 0.02) c += w.b * textureGrad(tA, sp * 0.22, dx * 0.22, dy * 0.22).rgb * mix(vec3(0.92, 0.88, 0.80), vec3(1.04, 0.80, 0.58), cer);
-        if (w.a > 0.02) c += w.a * textureGrad(tL, sp * 0.24, dx * 0.24, dy * 0.24).rgb * mix(mix(vec3(0.98, 0.95, 0.88), vec3(1.95, 0.92, 0.52), cer), vec3(0.74, 0.75, 0.72), mng);
+        if (w.r > 0.02) c += w.r * textureGrad(tG, sp * 0.31, dx * 0.31, dy * 0.31).rgb * mix(mix(vec3(1.18, 1.05, 0.72), vec3(0.72, 0.86, 0.70), smoothstep(0.3, 0.7, r1.r)), mix(vec3(1.75, 1.18, 0.58), vec3(1.30, 0.98, 0.55), r1.g), max(seco, bio.b * 0.7)) * mix(vec3(1.0), vec3(0.80, 0.96, 0.66), bio.r);
+        if (w.g > 0.02) c += w.g * textureGrad(tF, sp * 0.36, dx * 0.36, dy * 0.36).rgb * mix(vec3(0.82), vec3(1.10, 0.78, 0.55), cer) * mix(1.0, 0.72, mng) * mix(vec3(1.0), vec3(1.42, 1.34, 1.02), bio.r);
+        if (w.b > 0.02) c += w.b * textureGrad(tA, sp * 0.22, dx * 0.22, dy * 0.22).rgb * mix(mix(vec3(0.92, 0.88, 0.80), vec3(1.04, 0.80, 0.58), cer), vec3(1.16, 0.96, 0.76), bio.g) * mix(vec3(1.0), vec3(1.62, 1.82, 2.18), max(bio.b, bio.a));
+        if (w.a > 0.02) c += w.a * textureGrad(tL, sp * 0.24, dx * 0.24, dy * 0.24).rgb * mix(mix(vec3(0.98, 0.95, 0.88), vec3(1.95, 0.92, 0.52), cer), vec3(0.74, 0.75, 0.72), mng) * mix(vec3(1.0), vec3(1.0, 0.84, 0.66), bio.r) * mix(vec3(1.0), vec3(2.05, 1.68, 1.28), bio.g);
         c *= mix(0.74, 1.24, r1.r * 0.6 + r2.r * 0.4) * mix(0.9, 1.1, r2.b);
-        gUmido = 1.0 - smoothstep(0.03, 0.30 + 0.34 * (r2.r - 0.35), vMundo.y - 0.34 * mng * r1.g);
+        gUmido = 1.0 - smoothstep(0.03, 0.30 + 0.34 * (r2.r - 0.35), vMundo.y - 0.34 * mng * r1.g - 0.16 * bio.r * r1.g);
         gUmido = max(gUmido, w.a * smoothstep(0.52, 0.75, r2.r) * 0.85 * smoothstep(1.2, 0.4, vMundo.y));
         c *= mix(vec3(1.0), vec3(0.60, 0.565, 0.52), gUmido);
         if (vMundo.y < 0.0) c = mix(c, c * vec3(0.78, 0.86, 0.58), smoothstep(0.0, -1.2, vMundo.y));
@@ -119,7 +130,7 @@ export class Terreno {
   }
   atualiza(cam) {
     for (const b of this.blocos) {
-      const u = b.userData, d = Math.max(Math.abs(cam.x - u.x), Math.abs(cam.z - u.z)) - LADO / 2, n = d < this.lod[0] ? 0 : d < this.lod[1] ? 1 : 2;
+      const u = b.userData, d = Math.max(Math.abs(cam.x - u.x), Math.abs(cam.z - u.z)) - LADO / 2; b.visible = d < 430; if (!b.visible) continue; const n = d < this.lod[0] ? 0 : d < this.lod[1] ? 1 : 2;
       if (n !== u.nivel) { u.nivel = n; b.geometry = u.geos[n]; }
     }
   }

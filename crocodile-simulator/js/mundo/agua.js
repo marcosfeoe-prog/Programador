@@ -52,17 +52,18 @@ class Ondas {
 export class Agua {
   constructor(renderer, tex) {
     this.r = renderer; this.ondas = null; this.refl = null; this.camR = new THREE.PerspectiveCamera(); this.camR.layers.set(2); this.mR = new THREE.Matrix4();
-    this.u = { ...U, tCeu: uCeuTex, tNorm: { value: tex.agua_n }, tOnda: { value: null }, uOnda: { value: new THREE.Vector4(0, 0, AREA, 0) }, uOndaPx: { value: 1 / 128 }, tRefl: { value: null }, uReflM: { value: this.mR }, uTemRefl: { value: 0 }, uCentro: { value: new THREE.Vector2() }, tAlt: U.uAlturaTex };
+    this.u = { ...U, tCeu: uCeuTex, tNorm: { value: tex.agua_n }, tOnda: { value: null }, uOnda: { value: new THREE.Vector4(0, 0, AREA, 0) }, uOndaPx: { value: 1 / 128 }, tRefl: { value: null }, uReflM: { value: this.mR }, uTemRefl: { value: 0 }, uCentro: { value: new THREE.Vector2() }, tAlt: U.uAlturaTex, uMar: { value: 0 } };
     this.mat = new THREE.ShaderMaterial({
       uniforms: this.u, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
       vertexShader: /* glsl */`${GLSL_VERT}
-        uniform vec2 uCentro; uniform float uTempo; uniform sampler2D tOnda; uniform vec4 uOnda; uniform mat4 uReflM; varying vec4 vRefl;
+        uniform vec2 uCentro; uniform float uTempo, uMar; uniform sampler2D uBio; uniform sampler2D tOnda; uniform vec4 uOnda; uniform mat4 uReflM; varying vec4 vRefl;
         void main(){ vec3 p = vec3(position.x + uCentro.x, 0.0, position.z + uCentro.y); float d = length(position.xz);
           float per = smoothstep(26.0, 6.0, d); p.y = per * 0.009 * (sin(p.x * 1.3 + uTempo * 1.1) + sin(p.z * 1.7 - uTempo * 1.3) + sin((p.x + p.z) * 0.8 + uTempo * 0.7));
+          if (uMar > 0.02) { float m = texture2D(uBio, UV_BIO(p.xz)).a * uMar * smoothstep(120.0, 30.0, d); p.y += m * 0.075 * (sin(p.x * 0.42 + uTempo * 1.05 + 0.6 * sin(p.z * 0.09)) + 0.5 * sin(p.x * 0.95 + p.z * 0.22 + uTempo * 1.7)); }
           vec2 uvO = (p.xz - uOnda.xy) / uOnda.z + 0.5; if (uOnda.w > 0.5 && all(greaterThan(uvO, vec2(0.01))) && all(lessThan(uvO, vec2(0.99)))) { float h = texture2D(tOnda, uvO).r * 0.45; p.y += h / (1.0 + abs(h) * 16.0); }
           vMundo = p; vNevoa = nevoaAr(p); vRefl = uReflM * vec4(p.x, 0.0, p.z, 1.0); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
       fragmentShader: /* glsl */`${GLSL_FRAG} ${GLSL_CEU}
-        uniform sampler2D tNorm, tOnda, tRefl, tAlt, uSombraTex; uniform vec4 uOnda; uniform float uOndaPx, uTemRefl; uniform vec3 uSol, uCorSol; varying vec4 vRefl;
+        uniform sampler2D tNorm, tOnda, tRefl, tAlt, uSombraTex; uniform vec4 uOnda; uniform float uOndaPx, uTemRefl, uMar; uniform sampler2D uBio; uniform vec3 uSol, uCorSol; varying vec4 vRefl;
         void main(){
           vec2 p = vMundo.xz; float prof = -texture2D(tAlt, UV_ALT(p)).r; if (prof < -0.10) discard;
           vec3 V = cameraPosition - vMundo; float dist = length(V); V /= dist; float t = uTempo;
@@ -93,6 +94,8 @@ export class Agua {
           // espuma discreta: margem e esteira
           float nr = texture2D(uRuido, p * 0.55 + vec2(t * 0.02, -t * 0.013)).r, nb2 = texture2D(uRuido, p * 1.9 - t * 0.02).b; float linha = prof + 0.020 * sin(t * 0.8 + p.x * 0.7 + p.y * 0.5);
           float mg = smoothstep(0.075, 0.0, linha) * smoothstep(-0.03, 0.01, linha) * smoothstep(0.42, 0.66, nr) * 0.42; float es = clamp(smoothstep(0.10, 0.75, espuma * (0.45 + nr * 0.95 + nb2 * 0.35)), 0.0, 1.0) * 0.80; float fo = max(mg, es);
+          if (uMar > 0.02) { // arrebentação: linhas de espuma que correm para a praia
+            float m = texture2D(uBio, UV_BIO(p)).a * uMar; if (m > 0.05) { float f1 = prof * 1.15 + 0.55 * (texture2D(uRuido, p * vec2(0.010, 0.022)).r - 0.5) + t * 0.105, cr = fract(f1), l1 = smoothstep(0.0, 0.05, cr) * smoothstep(0.34, 0.05, cr) * smoothstep(1.9, 0.15, prof), sw = smoothstep(0.16 + 0.10 * sin(t * 0.66 + p.y * 0.04), 0.0, prof); float tx = smoothstep(0.30, 0.62, nr * 0.65 + nb2 * 0.35); fo = max(fo, m * max(l1 * (0.35 + 0.65 * tx), sw * tx) * 0.92); } }
           vec3 cE = (uCorSol * 0.085 * mix(0.35, 1.0, sol) + vec3(0.17, 0.19, 0.20) * uDia + uIV * 0.12 / (1.0 + dist * dist * 0.010));
           vec3 c = refl * F + esp; float a = F; c = mix(c, vNevoa.rgb * F, vNevoa.a);
           float raso = smoothstep(-0.02, 0.07, prof); c *= raso; a *= raso; float lum = dot(c, vec3(0.3, 0.6, 0.1));

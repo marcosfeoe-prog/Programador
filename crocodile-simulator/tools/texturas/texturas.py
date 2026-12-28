@@ -176,14 +176,60 @@ def vitoria(seed):
 def casca(seed,c0,c1,rough,moss):
     n=C; f=spec(n,2.2,seed); r=np.random.default_rng(seed); g=np.fft.ifft2(np.fft.fft2(r.normal(size=(n,n)))*(lambda fx,fy:1/(1+(fx*1.0)**2/9+(fy*5.0)**2/9)**.95)(*np.meshgrid(np.fft.fftfreq(n)*n/4,np.fft.fftfreq(n)*n/4))).real; g/=g.std(); h=rough*g+.35*f; a=mix(c0,c1,u01(h,1.9)[...,None]); a*=(1-.42*np.clip(-g-.7,0,1)*rough)[...,None]
     m=np.clip(spec(n,2.7,seed+1)*1.1-.7,0,1)*moss; a=mix(a,[78,88,44],m[...,None]*.75); li=np.clip(spec(n,2.0,seed+2)*1.4-1.7,0,1); a=mix(a,[172,172,152],li[...,None]*.6); return Image.fromarray(np.dstack([np.clip(a,0,255),np.full((n,n),255)]).astype(np.uint8),'RGBA')
+def cacto(seed): # pele de mandacaru: gomos verticais com tufos de espinhos
+    r=np.random.default_rng(seed); n=C; y,x=np.mgrid[0:n,0:n]/n; f=spec(n,2.2,seed); g=spec(n,1.0,seed+1); w=x+.006*f; k=np.abs(((w*8)%1)*2-1); a=mix([48,72,38],[122,150,78],(k**.8)[...,None]); a*=(1+.05*f[...,None]+.03*g[...,None]); a=mix(a,[140,132,92],(np.clip(spec(n,2.0,seed+2)*1.2-1.4,0,1)*.6)[...,None]); im=Image.fromarray(np.dstack([np.clip(a,0,255),np.full((n,n),255)]).astype(np.uint8),'RGBA'); d=ImageDraw.Draw(im)
+    for i in range(8):
+        for j in range(22):
+            cx=(i+.0)/8*n+(n/16 if False else 0); cx=(i+.5)/8*n-n/16; cy=(j+.5*(i%2)+.3)/22*n
+            for m in range(9): t=r.random()*6.28; L=10+r.random()*17; d.line([(cx,cy),(cx+math.cos(t)*L,cy+math.sin(t)*L)],fill=(226,214,178,255),width=2)
+            d.ellipse([cx-5,cy-5,cx+5,cy+5],fill=(196,178,136,255))
+    return im
+def galhos(seed): # arbusto de caatinga: quase só galhos cinzentos, poucas folhas
+    c=Cel(seed); r=c.r
+    def ramo(x,y,a,L,w,n):
+        p=[(x,y)]; cur=r.normal()*.5
+        for k in range(8): a+=cur/8+r.normal()*.07; x+=math.cos(a)*L/8; y+=math.sin(a)*L/8; x=min(C-14,max(14,x)); y=max(14,min(C-4,y)); p.append((x,y))
+        g=.75+.4*r.random(); c.twig(p,w,max(1.5,w*.45),tuple(int(v*g) for v in (168,152,132)))
+        if n>0:
+            for _ in range(3): j=int(r.integers(2,8)); ramo(p[j][0],p[j][1],a+r.normal()*.8,L*.60,w*.52,n-1)
+        elif r.random()<.42:
+            for _ in range(3): c.leaf(p[-1][0],p[-1][1],a+r.normal()*1.1,24+r.random()*14,8,np.array([134,130,74])*(.7+.5*r.random()),.2,False)
+    for i in range(8): ramo(C/2+r.normal()*34,C-6,-math.pi/2+(i-3.5)*.27+r.normal()*.08,C*(.46+.18*r.random()),15,3)
+    return c.im
+def salsa(seed): # salsa-da-praia: folhas arredondadas e flores lilases, vista de cima
+    c=Cel(seed); r=c.r
+    for i in range(9):
+        a=r.random()*6.28; x,y=C/2,C/2; p=[(x,y)]
+        for k in range(12): a+=r.normal()*.25; x+=math.cos(a)*C*.040; y+=math.sin(a)*C*.040; p.append((x,y))
+        c.twig(p,7,4,(126,112,66))
+        for k in range(1,13):
+            for sg in (1,-1):
+                x,y=p[min(12,k)]; aa=a+sg*(1.1+.4*r.random()); L=46+r.random()*34; g=.62+.5*r.random(); q=np.linspace(0,2*np.pi,18); ex,ey=x+math.cos(aa)*L*.8,y+math.sin(aa)*L*.8
+                if not (30<ex<C-30 and 30<ey<C-30): continue
+                c.d.polygon([(ex+math.cos(t)*L*.62,ey+math.sin(t)*L*.52) for t in q],fill=tuple(int(v*g) for v in (104,136,66))+(255,)); c.d.line([(ex-math.cos(aa)*L*.5,ey-math.sin(aa)*L*.5),(ex+math.cos(aa)*L*.5,ey+math.sin(aa)*L*.5)],fill=tuple(int(v*g*1.25) for v in (110,140,72))+(255,),width=4)
+    for i in range(11):
+        x,y=C/2+r.normal()*C*.20,C/2+r.normal()*C*.20
+        for m in range(5): c.leaf(x,y,m*1.2566+r.random()*.3,52,24,np.array([198,118,188])*(.85+.25*r.random()),.1,False,.88)
+        c.d.ellipse([x-9,y-9,x+9,y+9],fill=(128,54,120,255))
+    return c.im
+def larga(seed): # helicônias e folhas largas do sub-bosque amazônico
+    c=Cel(seed); r=c.r; it=[]
+    for i in range(15): it.append((r.random()*.4+.6*(1-abs(i-7)/7),i))
+    for z,i in sorted(it):
+        a=-math.pi/2+(i-7)*.155+r.normal()*.05; b=(i-7)*.11+r.normal()*.10; L=C*(.60+.30*r.random())*(1-.03*abs(i-7)); x0=C/2+(i-7)*9; h=L*.34; x1,y1=x0+math.cos(a)*h,C-4+math.sin(a)*h; c.d.line([(x0,C-4),(x1,y1)],fill=(92,108,52,255),width=11); c.leaf(x1,y1,a,L*.68,C*.072,np.array([62,98,42])*(.55+.62*z)*(.9+.2*r.random()),b,True,.95,.76)
+    for f in range(3):
+        x=C/2+(f-1)*190+r.normal()*20; y0=C*.42; c.d.line([(C/2+(f-1)*60,C-6),(x,y0)],fill=(120,96,50,255),width=9)
+        for k in range(6): sg=1 if k%2 else -1; c.leaf(x,y0+20+k*30-90,-math.pi/2+sg*.95,78,17,np.array([204,60,34])*(.8+.25*r.random()),sg*.2,False,.72); c.leaf(x+sg*30,y0+4+k*30-90,-math.pi/2+sg*1.0,34,7,np.array([232,178,48]),0,False)
+    return c.im
 G1=[(70,92,38),(58,80,34),(86,104,46),(76,88,42)]; G2=[(104,122,58),(88,108,50),(120,130,66),(96,112,56)]
 CEL=[(cl_folhosa,(101,G1,7,.95,118,30,3)),(cl_folhosa,(102,G2,9,1.0,74,17,4)),(cl_folhosa,(103,G2,8,1.0,84,20,4,.4,([(222,176,40),(236,196,62),(204,152,30)],.88))),(cl_folhosa,(104,G2,8,1.0,84,20,4,.4,([(188,104,146),(206,132,168),(168,84,126)],.86))),
      (carnauba,(105,)),(pena,(106,)),(embauba,(107,)),(cl_folhosa,(108,[(74,96,42),(92,108,48),(64,82,38),(112,112,58)],12,1.15,88,23,4)),
      (capim,(109,[(104,116,56),(84,104,46),(138,130,74),(120,122,62)],120,.40,.95,9,.10,.12)),(capim,(110,[(150,136,82),(122,120,62),(98,110,52),(168,150,96)],110,.25,.70,10,.16)),(taboa,(111,)),(samambaia,(112,)),
-     (aguape,(113,)),(casca,(114,(62,50,38),(134,114,90),1.0,.9)),(casca,(115,(112,102,86),(176,166,146),.55,.5)),(vitoria,(116,))]
+     (aguape,(113,)),(casca,(114,(62,50,38),(134,114,90),1.0,.9)),(casca,(115,(112,102,86),(176,166,146),.55,.5)),(vitoria,(116,)),
+     (cacto,(117,)),(galhos,(118,)),(salsa,(119,)),(larga,(120,))]
 def cel(i): fn,a=CEL[i]; return np.asarray(fn(*a).resize((512,512),Image.LANCZOS))
 def atlas(pool):
-    cs=pool.map(cel,range(16)); A=np.zeros((2048,2048,4),np.uint8)
+    cs=pool.map(cel,range(20)); A=np.zeros((2560,2048,4),np.uint8)
     for i,c in enumerate(cs):
         c=c.astype(float); al=c[...,3:]/255; rgb=c[...,:3]*al; 
         # espalha a cor para dentro das areas transparentes (evita halos nos mipmaps)

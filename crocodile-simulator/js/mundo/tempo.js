@@ -45,7 +45,7 @@ export class Tempo {
     const fl = suave(-1, 22, elL) * (1 - suave(-6, -1, el)), lua = [0.105 * fl, 0.140 * fl, 0.205 * fl]; q.lua = fl; const deLua = lua[1] > q.direta[1]; const D = deLua ? L : S, cor = deLua ? lua : q.direta;
     // a direção muda em passos pequenos para a sombra não tremer a cada quadro
     const min = Math.sin((deLua ? 14 : 6) * G); _v.copy(D); if (_v.y < min) { const h = Math.hypot(_v.x, _v.z) || 1, k = Math.sqrt(1 - min * min) / h; _v.set(_v.x * k, min, _v.z * k); } _v.normalize(); const mudou = ja || _v.dot(this.luz) < Math.cos(0.20 * G); if (mudou) this.luz.copy(_v);
-    U.uSol.value.copy(this.luz); U.uCorSol.value.setRGB(...cor); U.uDia.value.setRGB(...q.amb); if (deLua) U.uDia.value.setRGB(q.amb[0] + lua[0] * .10, q.amb[1] + lua[1] * .10, q.amb[2] + lua[2] * .10); U.uNevoa.value = q.nevoa; U.uSolCeu.value.copy(S); U.uLuaCeu.value.copy(L); U.uNoite.value = 1 - suave(-10, -3, el); this.ceu.aplica(this, mudou, ja, o);
+    U.uSol.value.copy(this.luz); U.uCorSol.value.setRGB(...cor); U.uDia.value.setRGB(...q.amb); if (deLua) U.uDia.value.setRGB(q.amb[0] + lua[0] * .10, q.amb[1] + lua[1] * .10, q.amb[2] + lua[2] * .10); U.uNevoa.value = q.nevoa * U.kNevoa.value; U.uSolCeu.value.copy(S); U.uLuaCeu.value.copy(L); U.uNoite.value = 1 - suave(-10, -3, el); this.ceu.aplica(this, mudou, ja, o);
   }
 }
 const _v = new THREE.Vector3();

@@ -4,10 +4,16 @@ import { colide } from '../mundo/colisao.js';
 import { clamp, sorteador } from '../nucleo/util.js';
 import { LIMITE } from '../config.js';
 
-const C = 3, N = 160, M = N * C / 2, i_ = (x) => clamp(Math.floor((x + M) / C), 0, N - 1), c_ = (i) => i * C - M + C / 2, emp = { x: 0, z: 0 };
+const C = 3, N = 252, M = N * C / 2, i_ = (x) => clamp(Math.floor((x + M) / C), 0, N - 1), c_ = (i) => i * C - M + C / 2, emp = { x: 0, z: 0 };
 export const TERRITORIOS = [
   { nome: 'Poço da Ilha', x: 14, z: -34, r: 26 }, { nome: 'Remanso do Leste', x: 90, z: 16, r: 25, dom: 44 }, { nome: 'Lagoa Grande', x: -104, z: -70, r: 28 }, { nome: 'Volta do Rio', x: -78, z: 82, r: 27 }, { nome: 'Lagoa dos Ipês', x: 84, z: 96, r: 25 }, { nome: 'Lagoa Escondida', x: -34, z: -122, r: 17 },
   { nome: 'Baía do Norte', x: 24, z: -196, r: 24 }, { nome: 'Lagoa do Sul', x: -8, z: 196, r: 26 }, { nome: 'Vereda dos Buritis', x: -204, z: -62, r: 25 }, { nome: 'Rio Vermelho', x: -192, z: 74, r: 27 }, { nome: 'Baía dos Mangues', x: 204, z: 34, r: 31 }, { nome: 'Canal do Caranguejo', x: 198, z: -118, r: 25 }, { nome: 'Boca do Estuário', x: 206, z: 150, r: 26 }, { nome: 'Lagoa do Poente', x: -203, z: 173, r: 20 },
+  // Amazônia
+  { nome: 'Lago do Igapó', x: -206, z: -276, r: 26 }, { nome: 'Lago das Vitórias', x: 96, z: -270, r: 25 }, { nome: 'Lago do Boto', x: -88, z: -356, r: 25 }, { nome: 'Encontro das Águas', x: 252, z: -326, r: 27 }, { nome: 'Rio Negro', x: -330, z: -302, r: 28 },
+  // Caatinga
+  { nome: 'Açude Velho', x: -172, z: 274, r: 24 }, { nome: 'Açude do Sertão', x: 82, z: 276, r: 25 }, { nome: 'Poço da Pedra', x: -336, z: 348, r: 20 }, { nome: 'Tanque do Lajedo', x: 172, z: 354, r: 20 },
+  // Litoral e Cerrado do oeste
+  { nome: 'Lagoa Azul', x: 296, z: -204, r: 21 }, { nome: 'Lagoa das Dunas', x: 299, z: 196, r: 22 }, { nome: 'Vereda Comprida', x: -346, z: -96, r: 25 }, { nome: 'Vereda do Tamanduá', x: -332, z: 176, r: 23 },
 ];
 
 export class Navegacao {
@@ -22,7 +28,7 @@ export class Navegacao {
     // mata fechada em terra firme: morada das onças
     this.matas = []; for (let k = 0; k < N * N; k += 1) if (this.alt[k] > 0.55 && this.alt[k] < 9 && !this.pedra[k] && mataEm(c_(k % N), c_((k / N) | 0)) > 0.42) this.matas.push(k);
     // praias boas para tomar sol: baixas, pouco inclinadas, livres e perto da água
-    this.praias = []; for (let t = 0; t < 24000 && this.praias.length < 380; t++) {
+    this.praias = []; for (let t = 0; t < 60000 && this.praias.length < 820; t++) {
       const x = (r() - 0.5) * 2 * (LIMITE - 8), z = (r() - 0.5) * 2 * (LIMITE - 8), h = alturaEm(x, z), mg = margemEm(x, z); if (h < 0.32 || h > 1.0 || mg < 2.4 || mg > 6.5 || praiaEm(x, z) < 0.25) continue;
       const gx = margemEm(x + 2, z) - margemEm(x - 2, z), gz = margemEm(x, z + 2) - margemEm(x, z - 2), l = Math.hypot(gx, gz); if (l < 0.8) continue; const ag = [x - gx / l * 9, z - gz / l * 9]; if (alturaEm(ag[0], ag[1]) > -0.9) continue; if (colide(x, z, 1.5, h, h + 0.8, emp) || this.praias.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 14)) continue;
       const lado = r() < 0.5 ? 1 : -1, ru = Math.atan2(gx, gz) + lado * (0.6 + r() * 0.8); let livre = true; for (let d = -2.6; d <= 2.6; d += 0.65) if (colide(x + Math.sin(ru) * d, z + Math.cos(ru) * d, 0.5, h - 0.2, h + 0.7, emp)) livre = false; if (livre) this.praias.push({ x, z, rumo: ru, ax: ag[0], az: ag[1], dono: null });

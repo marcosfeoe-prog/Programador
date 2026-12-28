@@ -23,11 +23,14 @@ const ELENCO = [
   ...G('P', 'pampa', 2, [4, 4, 3, 2, 1, 0], 0.55), ...G('S', 'sentinel', 3, [4, 4, 3, 2, 0], 0.5, 'volta'), ...G('V', 'austriaco', 3, [4, 4], 0.55, 'volta'),
   ...G('B', 'alligator', 10, [4, 4, 3, 2, 0], 0.6, 'mangue'), ...G('A', 'asiatico', 10, [4, 4, 2, 0], 0.5, 'mangue'), ...G('R', 'rhino', 4, [4, 4, 2, 0], 0.7),
   ...G('H', 'hauro', 6, [4, 4, 0], 0.5), ...G('K', 'caravela', 12, [4, 4, 3, 1, 0], 0.6),
+  // águas novas da 0.7: Amazônia, Caatinga, Litoral e o Cerrado do oeste
+  ...G('N', 'sentinel', 14, [4, 4, 3, 2, 1, 0], 0.5), ...G('O', 'asiatico', 17, [4, 4, 3, 1, 0], 0.55), ...G('Y', 'alligator', 19, [4, 4, 3, 2, 0], 0.55), ...G('M', 'rhino', 25, [4, 4, 1], 0.7), ...G('L', 'asiatico', 24, [4, 4, 2, 1], 0.5),
+  D('caravela', 18, 0.75), D('sentinel', 20, 0.75), D('austriaco', 15, 0.8),
   D('austriaco', 1, 0.8), D('asiatico', 9, 0.75), D('pampa', 13, 0.7), D('alligator', 11, 0.75), D('rhino', 5, 0.85), D('hauro', 8, 0.7), D('mortheiro', 7, 0.8),
   T('alligator'), T('austriaco'), T('sentinel'), T('asiatico', 3), T('caravela'), T('rhino'), T('mortheiro'),
-  C('sentinel'), C('pampa'), C('hauro'), C('asiatico'), C('austriaco'), C('alligator'), C('rhino', 3), C('sentinel', 2), C('mortheiro', 3), C('caravela'), C('pampa', 2), C('hauro', 3),
+  { ...C('sentinel'), anel: [34, 78] }, { ...C('pampa'), anel: [30, 72] }, C('hauro'), C('asiatico'), C('austriaco'), C('alligator'), C('rhino', 3), C('sentinel', 2), C('mortheiro', 3), C('caravela'), C('pampa', 2), C('hauro', 3),
   // só nas qualidades Média e Alta
-  C('austriaco', 3), C('caravela', 2), T('hauro'), C('rhino'), C('alligator', 2), C('asiatico'), C('sentinel'), C('pampa'),
+  C('sentinel'), C('caravela'), C('austriaco', 3), C('caravela', 2), T('hauro'), C('rhino'), C('alligator', 2), C('asiatico'), C('sentinel'), C('pampa'),
   ...G('Q', 'pampa', 9, [4, 4, 2], 0.45), ...G('W', 'sentinel', 11, [4, 4, 1, 0], 0.5), T('pampa'), C('asiatico', 2), C('rhino', 2), C('mortheiro'), T('sentinel'),
 ];
 const LONGE = 70, MAX_EXTRAS = 16;

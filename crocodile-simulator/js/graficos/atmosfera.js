@@ -12,7 +12,7 @@ export const U = {
   uSolCeu: { value: new THREE.Vector3(1, 0, 0) }, uLuaCeu: { value: new THREE.Vector3(0, -1, 0) }, uNoite: { value: 0 },
   uIV: { value: 0 },                                              // iluminador infravermelho da visão noturna
   uHorizonte: { value: null },            // textura 1D: cor do horizonte por azimute
-  uNevoa: { value: 0.0034 },
+  uNevoa: { value: 0.0034 }, kNevoa: { value: 1 }, // névoa do dia × umidade do bioma
   uAguaCor: { value: new THREE.Color(0.052, 0.058, 0.026) },   // luz espalhada pela água turva
   uAguaExt: { value: new THREE.Vector3(1.05, 0.80, 1.25) },     // extinção por metro
   uSubmerso: { value: 0 },                 // 1 = câmera debaixo d'água
@@ -24,6 +24,7 @@ export const U = {
   uSombraTex: { value: null },             // sombra/oclusão pré-calculada das copas
   uFoco: { value: new THREE.Vector4(0, 0, 0, 25) }, // centro e alcance das sombras dinâmicas
   uAlturaTex: { value: null },
+  uBio: { value: null },                   // peso dos biomas novos: Amazônia, Caatinga, Litoral e mar aberto
   uCroc: { value: Array.from({ length: 7 }, () => new THREE.Vector4(0, -99, 0, 0)) },
 };
 
