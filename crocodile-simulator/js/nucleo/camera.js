@@ -49,7 +49,7 @@ export class CameraJogo {
     if (quer && y < 0 && alturaEm(x, z) > -0.5) y = Math.max(y, m); if (agua) y = y >= 0 ? Math.max(y + on, 0.07) : Math.min(y + on, -0.07);
     this.trem = Math.max(0, this.trem - dt * 1.8); const tr = this.trem * this.trem * 0.05, vt = this.tempo * 34;
     this.pos.set(x + ruido(vt, 1) * tr, y + ruido(vt, 5) * tr, z + ruido(vt, 9) * tr); const C = this.cam; if (this.lateral) { const rx = Math.cos(this.yawS) * this.lateral, rz = -Math.sin(this.yawS) * this.lateral; this.pos.x += rx; this.pos.z += rz; C.position.copy(this.pos); C.lookAt(A.x + rx, A.y + this.sobe.v * 0.25, A.z + rz); } else { C.position.copy(this.pos); C.lookAt(A.x, A.y + this.sobe.v * 0.25, A.z); }
-    this.fov = amortece(this.fov, fovA + (d.cinema ? 0 : 8 * suave(1.6, 5, e.vel)), 3, dt); if (Math.abs(C.fov - this.fov) > 0.02) { C.fov = this.fov; C.updateProjectionMatrix(); } C.updateMatrixWorld();
+    this.fov = amortece(this.fov, fovA + (d.cinema ? 0 : 8 * suave(1.6, 5, e.vel) + 5 * (this.tensao ?? 0) * suave(1, 3.5, e.vel)), 3, dt); if (Math.abs(C.fov - this.fov) > 0.02) { C.fov = this.fov; C.updateProjectionMatrix(); } C.updateMatrixWorld();
     this.submersa = this.pos.y < 0;
   }
 }

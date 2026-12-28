@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { carregaModelo } from '../nucleo/carregador.js';
 import { atmosfera } from '../graficos/atmosfera.js';
-import { MODELOS, PEIXES, FERAS, SKINS } from '../config.js';
+import { MODELOS, PEIXES, FERAS, GIGANTES, SKINS } from '../config.js';
 import { GLSL_SKIN } from './skins.js';
 
 export const uLinha = { value: -99 }, uCalor = { value: -1 };
@@ -12,11 +12,11 @@ export const NOMES_OSSOS = {
   quadril: 'Quadril', lombar: 'Coluna lombar', torax_1: 'Coluna torácica 1', torax_2: 'Coluna torácica 2', peito: 'Cintura escapular', caixa_toracica: 'Caixa torácica (respiração)',
   pescoco_1: 'Pescoço 1', pescoco_2: 'Pescoço 2', cabeca: 'Cabeça', boca: 'Encaixe da presa', mandibula: 'Mandíbula inferior', garganta: 'Garganta',
   braco: 'Ombro / braço', antebraco: 'Cotovelo / antebraço', mao: 'Punho / mão', dedos_mao: 'Dedos da mão', coxa: 'Quadril / coxa', perna: 'Joelho / perna', pe: 'Tornozelo / pé', dedos_pe: 'Dedos do pé',
-  escapula: 'Escápula', orelha: 'Orelha', corpo: 'Corpo', branquias: 'Brânquias', dorsal_1: '1ª nadadeira dorsal', dorsal_2: '2ª nadadeira dorsal', peitoral: 'Nadadeira peitoral', pelvica: 'Nadadeira pélvica', anal: 'Nadadeira anal',
+  escapula: 'Escápula', orelha: 'Orelha', corpo: 'Corpo', branquias: 'Brânquias', dorsal_1: '1ª nadadeira dorsal', dorsal_2: '2ª nadadeira dorsal', peitoral: 'Nadadeira peitoral', pelvica: 'Nadadeira pélvica', anal: 'Nadadeira anal', barba_a: 'Barbilhão longo', barba_b: 'Barbilhão médio', barba_c: 'Barbilhão curto',
 };
 export function nomeOsso(n) { if (n.startsWith('meia_')) return nomeOsso(n.slice(5)) + ' · dobra'; const m = n.match(/^(.*)_([ED])$/); if (n.startsWith('cauda_')) return `Cauda ${+n.slice(6)}`; return m ? `${NOMES_OSSOS[m[1]]} (${m[2] === 'E' ? 'esq.' : 'dir.'})` : NOMES_OSSOS[n] ?? n; }
 
-const defs = (id) => MODELOS[id] ?? PEIXES[id] ?? FERAS[id];
+const defs = (id) => MODELOS[id] ?? PEIXES[id] ?? FERAS[id] ?? GIGANTES[id];
 /** copia uma cena com esqueleto próprio, compartilhando geometria */
 function clonaPele(cena) {
   const c = cena.clone(true), os = {}, orig = []; cena.traverse((o) => o.isSkinnedMesh && orig.push(o)); c.traverse((o) => { if (o.isBone) os[o.name] = o; }); let i = 0, sk = null;

@@ -103,7 +103,7 @@ function ligaAnim() {
   anim.eventos.respirar = (f) => { if (ctl.meio !== 'mergulho' && jogo.estado !== 'menu') audio.respira(f); };
 }
 const vibra = (n) => { if (ent?.toque) try { navigator.vibrate?.(n); } catch {} };
-const comArtigo = (c) => c.tipo === 'onca' ? 'Uma onça-pintada' : `Um ${c.nome}${c.dominante ? ' dominante' : c.alfa ? ' alfa' : ''}`, metros = (v) => v.toFixed(1).replace('.', ',') + ' m';
+const comArtigo = (c) => c.tipo === 'onca' ? 'Uma onça-pintada' : c.tipo === 'gigante' ? `Um ${c.nome}` : `Um ${c.nome}${c.dominante ? ' dominante' : c.alfa ? ' alfa' : ''}`, metros = (v) => v.toFixed(1).replace('.', ',') + ' m';
 /** linha do menu: fase, tamanho e dias vividos do animal escolhido */
 function resumo() { const v = est.vidas[est.animal] ?? { pts: 0, dias: 0 }, c = MODELOS[est.animal], p = porteDe(c, v.pts); ui.resumoVida(`Animal · ${FASES[p.fase].nome}, ${metros(c.comprimento * p.S)}, ${v.dias ? `${v.dias} ${v.dias > 1 ? 'dias vividos' : 'dia vivido'}` : 'primeiro dia'}`); }
 function ligaJogo() { // vida, missões e notícias da fauna
@@ -128,6 +128,11 @@ function ligaJogo() { // vida, missões e notícias da fauna
       else if (c === jog) { ui.premio('Trouxeram comida', `Um ${de.nome} adulto largou ${b.nome} para você. Use Comer.`, 0, 4.5); vibra([20, 30, 20]); }
       else if (jog_d(c) < 30) ui.aviso(`Um ${de.nome} alimentou o filhote`, 2.6);
     },
+    tubarao: (g, a) => { if (a !== jog || jogo._tb > fauna.t) return; jogo._tb = fauna.t + 60; ui.premio('Tubarão-amarelo', 'Ele sentiu você. Saia da água funda ou prepare-se para lutar', 0, 5); vibra([60, 40, 60, 40, 120]); audio.ronco(0.5); },
+    gigante: (g, de) => {
+      const meu = de === jog || (de?.grupo && de.grupo === jog.grupo) || g.danoJog > 0.35 * g.hpMax; if (!meu) { if (jog_d(g) < 60) ui.aviso(`${de ? comArtigo(de) : 'Algo'} abateu um ${g.nome}`, 3.4); return; }
+      if (g.especie === 'tubarao') { est.moedas += 1000; ui.moedas(est.moedas, true); audio.missao(); setTimeout(() => audio.moeda(12), 500); vibra([80, 40, 80, 40, 80, 40, 260]); ui.premio('Tubarão-amarelo derrotado!', 'Você venceu o senhor do mar', 1000, 9); mis.soma('tubarao', 1); salva(); }
+      else { ui.premio('Dangion abatido', 'Carne para vários dias: chegue perto e use Comer', 0, 5); mis.soma('dangion', 1); } },
     oncaEspreita: (o, d) => { if (jogo._oe > fauna.t) return; jogo._oe = fauna.t + 45; ui.aviso('Algo se move na mata… você está sendo observado', 4); vibra(30); },
     oncaAtaca: () => { ui.aviso('Onça-pintada! Corra para a água funda', 3.2); vibra([40, 30, 60]); audio.preparaMordida(); },
     oncaAbatida: (o, de) => { if (de === jog) { ui.premio('Onça-pintada abatida', 'O corpo serve de alimento: chegue perto e use Comer', 0, 5); mis.soma('onca', 1); } else if (jog_d(o) < 45 && de) ui.aviso(`${comArtigo(de)} abateu uma onça-pintada`, 3); },
@@ -165,7 +170,7 @@ function ligaJogo() { // vida, missões e notícias da fauna
     erupcao: (sim) => { if (sim) { ui.premio(`${VULCAO.nome} em erupção`, 'Lava até o mar e pedras em brasa caindo do céu', 0, 6.5); vibra([200, 80, 300]); } else ui.aviso(`${VULCAO.nome} se acalmou. A lava ainda está quente.`, 5); },
   };
   mis.eventos = {
-    lugar: (T) => ui.premio(T.nome, 'Água reconhecida', 0, 2.6), bioma: (b, novo) => { if (novo) ui.premio(b, { 'Floresta Amazônica': 'Mata alta e água preta: território das onças', 'Caatinga': 'Chão seco, lajedos e açudes', 'Litoral': 'Dunas, coqueiros e mar aberto', 'Cerrado': 'Chapadas, veredas e terra vermelha', 'Manguezal': 'Canais de maré e raízes na lama', 'Pantanal': 'Rios, lagoas e campos alagados' }[b], 0, 4); else ui.aviso(b, 2.6); }, mudou: () => ui.moedas(est.moedas),
+    lugar: (T) => ui.premio(T.nome, 'Água reconhecida', 0, 2.6), bioma: (b, novo) => { if (novo) ui.premio(b, { 'Floresta Amazônica': 'Mata alta e água preta: território das onças', 'Caatinga': 'Chão seco, lajedos e açudes', 'Litoral': 'Dunas, coqueiros e mar aberto', 'Cerrado': 'Chapadas, veredas e terra vermelha', 'Manguezal': 'Canais de maré e raízes na lama', 'Pantanal': 'Rios, lagoas e campos alagados', 'Serra das Araucárias': 'Montanhas, pinhais, lagoas frias e geada', 'Terras de Gargântula': 'Cinza, rocha negra e a Lagoa Fervente' }[b], 0, 4); else ui.aviso(b, 2.6); }, mudou: () => ui.moedas(est.moedas),
     concluida: (m, todas) => { audio.missao(); vibra([20, 40, 20, 40, 60]); ui.premio(m.nome, todas ? 'Todas as missões iniciais concluídas' : 'Missão concluída', m.moedas, 5); ui.moedas(est.moedas, true); },
   }; ui.moedas(est.moedas);
   fam.eventos = {
@@ -204,7 +209,7 @@ async function fechaLoja() {
 }
 function abreMapa() {
   const foi = jogo.estado === 'jogando'; if (foi) { jogo.soConfig = true; pausaJogo(false); } ui.abre('mapa'); const m = mis.atual, a = m && mis.rumo(jog, fauna), perto = (c) => c.vivo && jog_d(c) < 60;
-  mapa.abre({ eu: ctl.e, toca: inicio, alvo: a, aguas: fauna.donos().map((o) => ({ T: o.T, dono: o.dono?.nome, alfa: o.alfa?.nome, meu: est.terr.includes(o.i) && !o.dono })), ninhos: fauna.ninhos.L.filter((n) => n.meu || mapa.viu(n.e.x, n.e.z)).map((n) => ({ x: n.e.x, z: n.e.z, meu: n.meu, p: n.p })), aliados: fauna.npcs.filter((c) => c.vivo && c.grupo !== jog.grupo && fauna.amigos(c, jog)).map((c) => c.e), grupo: (jog.grupo?.membros ?? []).map((c) => c.e), perto: fauna.npcs.filter((c) => perto(c) && c.grupo !== (jog.grupo ?? 0)).map((c) => ({ x: c.e.x, z: c.e.z, cor: c.dominante ? '#f0a050' : c.alfa ? '#8fd6c2' : '#c9b98a' })) });
+  mapa.abre({ eu: ctl.e, toca: inicio, alvo: a, aguas: fauna.donos().map((o) => ({ T: o.T, dono: o.dono?.nome, alfa: o.alfa?.nome, meu: est.terr.includes(o.i) && !o.dono })), erupcao: vulcao.ativo, ninhos: fauna.ninhos.L.filter((n) => n.meu || mapa.viu(n.e.x, n.e.z)).map((n) => ({ x: n.e.x, z: n.e.z, meu: n.meu, p: n.p })), aliados: fauna.npcs.filter((c) => c.vivo && c.grupo !== jog.grupo && fauna.amigos(c, jog)).map((c) => c.e), grupo: (jog.grupo?.membros ?? []).map((c) => c.e), perto: fauna.npcs.filter((c) => perto(c) && c.grupo !== (jog.grupo ?? 0)).map((c) => ({ x: c.e.x, z: c.e.z, cor: c.dominante ? '#f0a050' : c.alfa ? '#8fd6c2' : '#c9b98a' })) });
   document.querySelector('#mp-info').textContent = `${tempo.texto} · Dia ${tempo.dia} · ${jog.faseNome}, ${metros(jog.comprimento)} · ${Math.round(mapa.explorado * 100)}% explorado`;
 }
 function abreMissoes() { const foi = jogo.estado === 'jogando'; if (foi) { jogo.soConfig = true; pausaJogo(false); } const mostra = () => ui.listaMissoes(MISSOES, mis, (id) => { mis.segue(id); mostra(); }); mostra(); ui.abre('missoes'); }
@@ -263,8 +268,10 @@ function passo(dt, primeira) {
 /** câmera parada em um ponto, usada nos testes e capturas */
 function fixa() { const [x, y, z, yaw, pit, fov] = jogo.camFixa, c = cam.cam; c.fov = fov; c.updateProjectionMatrix(); c.position.set(x, y, z); cam.pos.set(x, y, z); c.lookAt(x + Math.sin(yaw) * Math.cos(pit), y + Math.sin(pit), z + Math.cos(yaw) * Math.cos(pit)); c.updateMatrixWorld(); cam.submersa = y < 0; }
 
-let tH = 0;
-function hudJogo(dt) { ui.vida(jog); ui.placas(fauna.placas); tH -= dt; if (tH > 0) return; tH = 0.12; ui.corpo(jog, tempo); ui.tempo(clima); ui.acao(fam.acao(), !!oQueComer() || !!jog.boca.prato); { const q = fam.rumo(); if (q) return ui.missao({ nome: q.titulo, meta: 1, texto: '' }, 0, q, anguloCurto(cam.yawS - Math.atan2(q.x - ctl.e.x, q.z - ctl.e.z))); } if (mapa.marca) { const q = mapa.marca, d = Math.hypot(q.x - ctl.e.x, q.z - ctl.e.z); if (d < 7) { mapa.marca = null; ui.aviso('Você chegou ao marcador', 2.4); } else return ui.missao({ nome: 'Marcador do mapa', meta: 1, texto: '' }, 0, { ...q, d }, anguloCurto(cam.yawS - Math.atan2(q.x - ctl.e.x, q.z - ctl.e.z))); } const m = mis.atual, a = m && mis.rumo(jog, fauna); ui.missao(m, m ? mis.prog(m.id) : 0, a, a ? anguloCurto(cam.yawS - Math.atan2(a.x - ctl.e.x, a.z - ctl.e.z)) : 0); }
+let tH = 0, tCor = 0;
+/** aviso de quem está de olho no jogador; na perseguição o coração dispara e a lente abre */
+function alerta(dt) { const A = fauna.justica.atencao(dt), q = A.de?.e; ui.atencao(A, q ? anguloCurto(cam.yawS - Math.atan2(q.x - ctl.e.x, q.z - ctl.e.z)) : 0); const p = A.nivel === 3 ? 1 : A.nivel === 2 ? 0.25 : 0; cam.tensao = lerp(cam.tensao ?? 0, p, 1 - Math.exp(-(p > (cam.tensao ?? 0) ? 3 : 0.7) * dt)); if (cam.tensao > 0.5 && (tCor -= dt) < 0) { tCor = lerp(0.95, 0.52, clamp(1.4 - A.d / 18, 0, 1)); audio.coracao(0.5 * cam.tensao); } }
+function hudJogo(dt) { ui.vida(jog); ui.placas(fauna.placas); alerta(dt); { const g = fauna.gigantes.find((g) => g.especie === 'tubarao' && g.vivo && ((g.alvo === jog && g.estado !== 'patrulha') || (g.danoJog > 0 && g.tHit < 20)) && jog_d(g) < 95); ui.chefe(g ?? null); } tH -= dt; if (tH > 0) return; tH = 0.12; ui.corpo(jog, tempo); ui.tempo(clima); ui.acao(fam.acao(), !!oQueComer() || !!jog.boca.prato); { const q = fam.rumo(); if (q) return ui.missao({ nome: q.titulo, meta: 1, texto: '' }, 0, q, anguloCurto(cam.yawS - Math.atan2(q.x - ctl.e.x, q.z - ctl.e.z))); } if (mapa.marca) { const q = mapa.marca, d = Math.hypot(q.x - ctl.e.x, q.z - ctl.e.z); if (d < 7) { mapa.marca = null; ui.aviso('Você chegou ao marcador', 2.4); } else return ui.missao({ nome: 'Marcador do mapa', meta: 1, texto: '' }, 0, { ...q, d }, anguloCurto(cam.yawS - Math.atan2(q.x - ctl.e.x, q.z - ctl.e.z))); } const m = mis.atual, a = m && mis.rumo(jog, fauna); ui.missao(m, m ? mis.prog(m.id) : 0, a, a ? anguloCurto(cam.yawS - Math.atan2(a.x - ctl.e.x, a.z - ctl.e.z)) : 0); }
 
 const pts = [['focinho', 0.12, 0.05, 0.25], ['cabeca', 0.22, 0.09, 0.42], ['peito', 0.32, 0.10, 0.5], ['meio', 0.36, 0.10, 0.55], ['quadril', 0.32, 0.09, 0.5], ['caudaMeio', 0.18, 0.10, 0.34], ['ponta', 0.13, 0.09, 0.26]]; let tBolha = 3;
 function efeitos(dt) {

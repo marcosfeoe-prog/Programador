@@ -86,6 +86,8 @@ export class Audio {
   #grilo() { const R = Math.random, d = this.#pan(R() * 1.8 - 0.9, this.amb), f = 4100 + R() * 1200, n = 3 + Math.floor(R() * 3); for (let i = 0; i < n; i++) this.#tom('sine', f, f * 0.99, 0.013, 0.030, 0.006, d, i * 0.052); }
   #bugio() { const R = Math.random, d = this.#pan(R() * 1.2 - 0.6, this.eco); for (let i = 0; i < 4; i++) { this.#ruido('bandpass', 280 + R() * 60, 420, 1.6, 0.42, 1.5, 0.5, d, i * 1.35, this.marrom); this.#tom('sawtooth', 92 + R() * 12, 118, 0.045, 1.4, 0.5, d, i * 1.35); } }
   #seriema() { const R = Math.random, d = this.#pan(R() * 1.6 - 0.8, this.eco); let at = 0; for (let i = 0; i < 13; i++) { const f = 1250 - i * 34 + R() * 40; this.#tom('sawtooth', f * 0.82, f, 0.030, 0.13, 0.03, d, at); this.#tom('triangle', f, f * 0.74, 0.050, 0.15, 0.02, d, at + 0.09); at += 0.31 - i * 0.012; } }
+  /** coração batendo na perseguição */
+  coracao(v) { if (!this.ok) return; for (const [at, k] of [[0, 1], [0.17, 0.72]]) { this.#tom('sine', 58, 36, 0.62 * v * k, 0.16, 0.012, this.direto, at); this.#ruido('lowpass', 130, 60, 0.8, 0.30 * v * k, 0.13, 0.01, this.direto, at, this.marrom); } }
   /** trovão: estalo seco quando o raio cai perto, ronco longo quando está longe; `d` em metros (o som leva d/340 s para chegar) */
   trovao(d) {
     if (!this.ok) return; const at = Math.min(d / 340, 2.2), k = clamp(1.15 - d / 420, 0.22, 1), e = this.eco, R = Math.random; if (d < 150) { this.#ruido('highpass', 1800, 900, 0.5, 0.75 * k, 0.16, 0.002, this.fx, at); this.#ruido('bandpass', 700, 180, 0.6, 1.0 * k, 0.5, 0.004, this.fx, at + 0.03); }
