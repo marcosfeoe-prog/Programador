@@ -8,9 +8,12 @@ def acc(j,B,i):
     st=bv.get('byteStride',0); sz=np.dtype(t).itemsize*n
     if st and st!=sz: return np.stack([np.frombuffer(B,t,n,o+k*st) for k in range(a['count'])])
     r=np.frombuffer(B,t,a['count']*n,o); return r.reshape(-1,n) if n>1 else r
+# modelos entregues em outra unidade: traz para a mesma ordem de grandeza dos demais (corpo ~10 unidades)
+PRE={'pampa':.635,'austriaco':.605}
 def mesh(p):
+    import os; pre=PRE.get(os.path.basename(p)[:-4],1.)
     j,B=load(p); pr=j['meshes'][0]['primitives'][0]; at=pr['attributes']
     im=[B[j['bufferViews'][i['bufferView']].get('byteOffset',0):][:j['bufferViews'][i['bufferView']]['byteLength']] for i in j['images']]
     m=j['materials'][0]; tx=lambda k:im[j['textures'][k]['source']]
-    return dict(P=acc(j,B,at['POSITION']).astype(float),N=acc(j,B,at['NORMAL']).astype(float),UV=acc(j,B,at['TEXCOORD_0']).astype(float),F=acc(j,B,pr['indices']).astype(int).reshape(-1,3),
+    return dict(P=acc(j,B,at['POSITION']).astype(float)*pre,N=acc(j,B,at['NORMAL']).astype(float),UV=acc(j,B,at['TEXCOORD_0']).astype(float),F=acc(j,B,pr['indices']).astype(int).reshape(-1,3),
       normal=tx(m['normalTexture']['index']),base=tx(m['pbrMetallicRoughness']['baseColorTexture']['index']),mr=tx(m['pbrMetallicRoughness']['metallicRoughnessTexture']['index']))

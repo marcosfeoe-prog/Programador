@@ -1,6 +1,6 @@
 import sys
 from glb import *; from geo import *
-ends={'sentinel':(2735,4995),'alligator':(163,171),'asiatico':(9204,91)}
+ends={'sentinel':(2735,4995),'alligator':(163,171),'asiatico':(9204,91),'pampa':(2024,757),'austriaco':(8434,66)}
 import json
 out={}
 for n in ends:

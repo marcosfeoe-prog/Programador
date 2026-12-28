@@ -40,7 +40,7 @@ def solta(m,J,r,own,extra,prox=.5,nome='',tex=None):
     usaT=np.zeros(len(V),bool); FF=F.copy(); rep=D[:,None]&(dup[F]>=0); FF[rep]=dup[F][rep]
     V2=np.vstack([V,V[inner]]); A2=np.vstack([m.A,m.A[inner]]); ex=[np.r_[e,e[inner]] for e in extra]
     # quem fica do lado do tronco nao tem peso de pata e vice-versa
-    lad=np.zeros(len(V2),np.int8); lad[np.unique(FF[D])]=1; tr=np.unique(FF[~D&~prx&perto]); lad[tr[lad[tr]==0]]=2
+    lad=np.zeros(len(V2),np.int8); lad[np.unique(FF[D])]=1; tr=np.unique(FF[~D&~prx&perto]); lad[tr[lad[tr]==0]]=2; lad[inner]=5   # borda do tronco
     newF=[FF];newC=[m.C]; k=len(V2)
     ar3=np.linalg.norm(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),axis=1)/2; U=m.C[:,:,:2]; e1,e2=U[:,1]-U[:,0],U[:,2]-U[:,0]; aruv=np.abs(e1[:,0]*e2[:,1]-e1[:,1]*e2[:,0])/2; uc=U.mean(1)
     # mapa de ilhas do atlas: margem livre (em texels) em torno de cada ponto
@@ -64,11 +64,12 @@ def solta(m,J,r,own,extra,prox=.5,nome='',tex=None):
         c=np.array(c); P=V[c]; ce=P.mean(0); K=len(c); R=np.linalg.norm(P-ce,axis=1).max(); lat=np.array([np.sign(J[1][0]),0,0.])
         for sd in (0,1):   # 0: tampa do tronco, 1: tampa da pata
             mask=D if sd else ~D; ids=np.array([dup[x] if (sd and dup[x]>=0) else x for x in c]); alvo=-lat if sd else lat
-            nn=sum(np.cross(P[i]-ce,P[(i+1)%K]-ce) for i in range(K)); inv=(nn@alvo)<0; nn=nrm(nn)*(-1 if inv else 1); h=(.15 if sd else .05)*R
-            tu=nrm(np.cross(nn,[0,1.,0])); tv=np.cross(nn,tu); uv0,sc=retalho(mask&perto&~prx,ce,lat,R,sd)
+            nn=sum(np.cross(P[i]-ce,P[(i+1)%K]-ce) for i in range(K)); inv=(nn@alvo)<0; nn=nrm(nn)*(-1 if inv else 1); h=(.12 if sd else .05)*R
+            tu=nrm(np.cross(nn,[0,1.,0])); tv=np.cross(nn,tu); arc=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.vstack([P,P[:1]]),axis=0),axis=1))]; te=2*np.pi*arc[:-1]/arc[-1]*(-1 if inv else 1)   # angulo por comprimento de borda: a textura nao achata onde a superficie e ingreme
+            RL=max(np.linalg.norm(P-ce,axis=1).max(),arc[-1]/(2*np.pi)); rl=.5*np.linalg.norm(P-ce,axis=1)+.5*arc[-1]/(2*np.pi); uv0,sc=retalho(mask&perto&~prx,ce,lat,RL,sd)
             Q=[P]+[ce+a*(P-ce)+nn*h*(1-a*a) for a in AN[1:]]+[(ce+nn*h)[None]]; base=k; 
             for A_ in Q[1:]:
-                for v_ in A_: addV.append(v_); addA.append(m.A[c].mean(0)); addL.append(1 if sd else 2); k+=1
+                for v_ in A_: addV.append(v_); addA.append(m.A[c].mean(0)); addL.append(4 if sd else 3); k+=1
                 for q_,e in enumerate(ex): addE[q_]+=[e[c].mean()]*len(A_)
             idx=[ids]+[np.arange(base+K*j,base+K*(j+1)) for j in range(len(AN)-1)]; topo=base+K*(len(AN)-1); tri=[]
             for j in range(len(AN)-1):
@@ -83,7 +84,7 @@ def solta(m,J,r,own,extra,prox=.5,nome='',tex=None):
                 p_=pos(q_)-ce; N_=nrm(Nn[q_]); 
                 if q_[0]==0:
                     f_,i_=np.where((F==c[q_[1]])&mask[:,None]); N_=nrm(N_*.5+(m.C[f_,i_,2:5].mean(0) if len(f_) else 0))
-                return np.r_[uv0+sc*np.array([p_@tu,p_@tv]),N_]
+                r_=(AN[q_[0]]*rl[q_[1]] if q_[0]<len(AN) else 0.); t_=te[q_[1]] if q_[0]<len(AN) else 0.; return np.r_[uv0+sc*r_*np.array([np.cos(t_),np.sin(t_)]),N_]
             for t in tri:
                 o_=(0,2,1) if inv else (0,1,2); newF.append(np.array([[t[q_] for q_ in o_]])); newC.append(np.array([[canto(t[3+q_]) for q_ in o_]]))
     m.V=np.vstack([V2]+[np.array(addV)]) if addV else V2; m.A=np.vstack([A2,np.array(addA)]) if addA else A2; m.F=np.vstack(newF); m.C=np.vstack(newC); lad=np.r_[lad,np.array(addL,np.int8)]

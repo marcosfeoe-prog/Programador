@@ -1,6 +1,6 @@
-// CROCODILE SIMULATOR ALPHA 0.2 — ponto de entrada: carga, laço principal e ligação entre os sistemas.
+// CROCODILE SIMULATOR ALPHA 0.3 — ponto de entrada: carga, laço principal e ligação entre os sistemas.
 import * as THREE from 'three';
-import { MODELOS, TEXTURAS, QUALIDADES, VERSAO } from './config.js';
+import { MODELOS, TEXTURAS, QUALIDADES, VERSAO, SKINS, PRECO_SKIN } from './config.js';
 import { clamp, lerp, suave, pausa, anguloCurto } from './nucleo/util.js';
 import { carregaTexturas } from './nucleo/carregador.js';
 import { Qualidade, detecta } from './nucleo/qualidade.js';
@@ -25,7 +25,7 @@ import { Missoes, MISSOES } from './jogo/missoes.js';
 
 const CHAVE = 'crocsim.alpha01', ui = new Interface(), audio = new Audio();
 const est = { animal: 'sentinel', qualidade: null, auto: true, vol: 0.8, amb: 1, sens: 1, inv: false, fps: true };
-try { Object.assign(est, JSON.parse(localStorage.getItem(CHAVE) || '{}')); } catch {} if (!MODELOS[est.animal]) est.animal = 'sentinel';
+try { Object.assign(est, JSON.parse(localStorage.getItem(CHAVE) || '{}')); } catch {} if (!MODELOS[est.animal]) est.animal = 'sentinel'; if (!est.skins?.compradas) est.skins = { compradas: [], uso: {} };
 const salva = () => { try { localStorage.setItem(CHAVE, JSON.stringify(est)); } catch {} };
 
 const jogo = (globalThis.__jogo = { estado: 'carregando', manual: false, THREE, U, est, ui, audio, erros: [] });
@@ -56,7 +56,7 @@ async function inicia() {
   inicio = escolheInicio(); veg = jogo.veg = new Vegetacao(renderer, tex, qual.q); veg.controle = terreno.controle;
   await etapa(0.78, 'Plantando a mata…', () => veg.planta(inicio)); await etapa(0.83, 'Crescendo árvores…', () => veg.constroi()); await etapa(0.87, 'Preparando o horizonte…', () => veg.assa()); await etapa(0.90, 'Projetando sombras…', () => veg.sombraBase(U.uSol.value));
   await etapa(0.92, 'Enchendo o pantanal…', () => { cena.add(veg.grupo); agua = jogo.agua = new Agua(renderer, tex, tex.ceu); cena.add(agua.malha); part = jogo.part = new Particulas(qual.q); cena.add(part.grupo); });
-  await etapa(0.94, 'Acordando o crocodilo…', () => { cena.add(modelo.raiz); anim = new Animador(modelo); ctl = new Controlador(modelo, anim, alturaEm); ctl.poe(inicio.x, inicio.z, inicio.rumo); cam = jogo.cam = new CameraJogo(innerWidth / innerHeight); cam.alinha(inicio.rumo + 2.45); jogo.ctl = ctl; jogo.anim = anim; jogo.modelo = modelo; jog = jogo.jogador = new Jogador(jogo); mis = jogo.missoes = new Missoes(est, salva); ligaEventos(); });
+  await etapa(0.94, 'Acordando o crocodilo…', () => { cena.add(modelo.raiz); anim = new Animador(modelo); ctl = new Controlador(modelo, anim, alturaEm); ctl.poe(inicio.x, inicio.z, inicio.rumo); cam = jogo.cam = new CameraJogo(innerWidth / innerHeight); cam.alinha(inicio.rumo + 2.45); jogo.ctl = ctl; jogo.anim = anim; jogo.modelo = modelo; modelo.pinta(corDe(modelo.id)); jog = jogo.jogador = new Jogador(jogo); mis = jogo.missoes = new Missoes(est, salva); ligaEventos(); });
   await etapa(0.948, 'Povoando rio e lagoas…', () => { fauna.prepara(jog); cena.add(fauna.grupo); });
   qual.aoMudar = (W, H, w, h) => { cam.cam.aspect = W / H; cam.cam.updateProjectionMatrix(); agua.aplicaQualidade(qual.q, w, h); };
   await etapa(0.955, 'Compilando materiais…', () => aplicaQualidade(est.qualidade)); await pausa();
@@ -75,9 +75,11 @@ function aplicaQualidade(id) {
   const q = QUALIDADES[id]; est.qualidade = id; qual.id = id; renderer.shadowMap.type = id === 'alta' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; ceu.configuraSombra(q); terreno.aplicaQualidade(q); veg.aplicaQualidade(q); part.aplicaQualidade(q); modelo.detalhe(q.jogador); fauna.aplicaQualidade(q); qual.define(id); agua.aplicaQualidade(q, qual.larg, qual.alt); veg.ultima.x = 1e9; jogo.sombraForcada = true;
 }
 
-async function trocaAnimal(id) {
+/** cor comprada em uso para a espécie (ou natural) */
+const corDe = (id) => { const s = est.skins.uso[id]; return s && est.skins.compradas.includes(`${id}:${s}`) ? s : null; };
+async function trocaAnimal(id, previa = false) {
   if (modelo.id === id || jogo.trocando) return; jogo.trocando = true; ui.aviso(`Carregando ${MODELOS[id].nome}…`, 30);
-  try { const n = await Modelo.carrega(id, undefined, qual.q.aniso); n.detalhe(qual.q.jogador); modelo.raiz.removeFromParent(); const velho = modelo; modelo = jogo.modelo = n; cena.add(n.raiz); anim = jogo.anim = new Animador(n); ctl.troca(n, anim); ctl.poe(ctl.e.x, ctl.e.z, ctl.e.rumo); ligaAnim(); velho.descarta(); jog.trocou(); est.animal = id; ui.marcaAnimal?.(id); salva(); ui.aviso(MODELOS[id].nome); cam.pronta = false; diag?.trocouModelo(); } catch (e) { ui.aviso(e.message, 5); ui.marcaAnimal?.(modelo.id); } finally { jogo.trocando = false; }
+  try { const n = await Modelo.carrega(id, undefined, qual.q.aniso); n.detalhe(qual.q.jogador); n.pinta(corDe(id)); modelo.raiz.removeFromParent(); const velho = modelo; modelo = jogo.modelo = n; cena.add(n.raiz); anim = jogo.anim = new Animador(n); ctl.troca(n, anim); ctl.poe(ctl.e.x, ctl.e.z, ctl.e.rumo); ligaAnim(); velho.descarta(); jog.trocou(); if (!previa) { est.animal = id; ui.marcaAnimal?.(id); salva(); } ui.aviso(MODELOS[id].nome); cam.pronta = false; diag?.trocouModelo(); } catch (e) { ui.aviso(e.message, 5); ui.marcaAnimal?.(modelo.id); } finally { jogo.trocando = false; }
 }
 
 // ------------------------------------------------------------------ eventos → som, partículas e ondas
@@ -92,12 +94,12 @@ const comArtigo = (c) => `Um ${c.nome}${c.dominante ? ' dominante' : ''}`;
 function ligaJogo() { // vida, missões e notícias da fauna
   jog.eventos = {
     ferido: (d, de) => { ui.dor(); audio.dor(); cam.treme(1.5); vibra([40, 30, 40]); },
-    comeu: (p, h) => { ui.aviso(p.fora ? 'Refeição completa' : `Comendo o Mawsonia${h > 1 ? ` · +${Math.round(h)} HP` : ''}`, 1.6); if (mis.prog('caca') >= 1) mis.soma('caca', 1); },
+    comeu: (p, h) => { const g = h > 1 ? ` · +${Math.round(h)} HP` : ''; ui.aviso(p.engole ? `Kalawi engolido${g}` : p.fora ? `Refeição completa${g}` : `Comendo o ${p.nome}${g}`, 1.6); if (p.especie === 'mawsonia' && mis.prog('caca') >= 1) mis.soma('caca', 1); },
     derrota: (de) => { ctl.e.morto = 1; audio.derrota(); ent.solta(); jogo.tDerrota = 2.4; jogo.algoz = de; },
   };
   fauna.eventos = {
     ameaca: (c, a) => { if (a === jog) ui.aviso(c.dominante ? `${comArtigo(c)} defende este território` : `${comArtigo(c)} está ameaçando você`, 3.4); },
-    abate: (p, at) => { if (at === jog) { ui.aviso('Mawsonia abatido · morda de novo para comer', 3.4); mis.soma('caca', 1, true); } },
+    abate: (p, at) => { if (at !== jog || p.engole) return; ui.aviso(`${p.nome} abatido · morda de novo para comer`, 3.4); if (p.especie === 'mawsonia') mis.soma('caca', 1, true); },
     derrota: (c, de, morte) => { if (de === jog) { ui.premio(morte ? `${c.nome} derrotado` : `${c.nome} recuou`, c.dominante ? 'O dominante perdeu o território' : 'Você venceu a disputa', 0, 3); if (c.dominante) mis.soma('duelo', 1); } else if (de && Math.min(jog_d(c), jog_d(de)) < 45) ui.aviso(`${de.nome}${de.dominante ? ' dominante' : ''} venceu a disputa por território`, 3); },
     grupo: (c, g) => { if (jog_d(c) < 40) ui.aviso(`${c.nome} entrou em um grupo`, 2.6); },
     invasao: (a, b) => { if (Math.min(jog_d(a), jog_d(b)) < 70) ui.aviso(`Disputa de território: ${a.nome} avança sobre ${b.territorio?.nome ?? 'o vizinho'}`, 3.6); },
@@ -109,6 +111,25 @@ function ligaJogo() { // vida, missões e notícias da fauna
 }
 const jog_d = (c) => Math.hypot(c.e.x - ctl.e.x, c.e.z - ctl.e.z);
 function renasce() { ui.mostra('derrota', false); ctl.poe(inicio.x, inicio.z, inicio.rumo); ctl.oxigenio = 1; ctl.exausto = false; jog.restaura(); anim.mo = 0; cam.muda(0, inicio.rumo); cam.alinha(inicio.rumo); jogo.tDerrota = 0; jog.submisso = 12; for (const c of fauna.npcs) if (c.alvo === jog) c.muda('patrulha'); jogo.estado = 'jogando'; ent.ativo = true; audio.pausa(false); }
+// ---- loja de skins: o próprio animal, na praia inicial, serve de vitrine
+function abreLoja() {
+  const de = jogo.estado; if (de === 'jogando') pausaJogo(false); const e = ctl.e, L = (jogo.loja = { de: de === 'menu' ? 'menu' : 'pausado', animal: est.animal, onde: { x: e.x, z: e.z, rumo: e.rumo }, ox: ctl.oxigenio, especie: SKINS[modelo.id] ? modelo.id : 'asiatico', vendo: null, msg: '' });
+  ui.mostra('pausa', false); ui.mostra('menu', false); ui.mostra('hud', false); ui.mostra('loja', true); jogo.estado = 'loja'; jog.imune = true; ctl.poe(inicio.x, inicio.z, inicio.rumo); cam.modo = 0; cam.lateral = innerWidth > innerHeight ? 1.7 : 0; cam.alinha(inicio.rumo + 2.2); cam.pitch = 0.16; cam.dist = 5; audio.pausa(false); especieLoja(L.especie);
+}
+async function especieLoja(id) { const L = jogo.loja; L.especie = id; L.vendo = corDe(id); L.msg = ''; pintaLoja(); if (modelo.id !== id) { while (jogo.trocando) await pausa(); await trocaAnimal(id, true); if (jogo.loja !== L) return; ctl.poe(inicio.x, inicio.z, inicio.rumo); if (L.especie !== id) return especieLoja(L.especie); } pintaLoja(); }
+function pintaLoja() {
+  cam.dist = 3.4 + 0.42 * MODELOS[modelo.id].comprimento; const L = jogo.loja, S = est.skins, nome = (s) => SKINS[L.especie].cores.find((c) => c.id === s)?.nome ?? 'Cor natural'; if (modelo.id === L.especie) modelo.pinta(L.vendo);
+  const usa = (s) => { if (s) S.uso[L.especie] = s; else delete S.uso[L.especie]; L.vendo = s; if (est.animal !== L.especie) { est.animal = L.especie; ui.marcaAnimal?.(L.especie); } salva(); };
+  ui.loja({ especie: L.especie, vendo: L.vendo, moedas: est.moedas, compradas: S.compradas, uso: S.uso, msg: L.msg }, {
+    especie: (id) => { if (id !== L.especie) especieLoja(id); }, ve: (s) => { L.vendo = s; L.msg = ''; pintaLoja(); },
+    usa: (s) => { usa(s); L.msg = `${nome(s)} em uso no ${MODELOS[L.especie].nome}.`; pintaLoja(); },
+    compra: (s) => { const k = `${L.especie}:${s}`; if (est.moedas < PRECO_SKIN || S.compradas.includes(k)) return; est.moedas -= PRECO_SKIN; S.compradas.push(k); usa(s); ui.moedas(est.moedas); audio.inicia(); audio.moeda(4); vibra([15, 30, 15]); L.msg = `${nome(s)} desbloqueada e em uso.`; pintaLoja(); },
+  });
+}
+async function fechaLoja() {
+  const L = jogo.loja; if (!L) return; jogo.loja = null; ui.mostra('loja', false); if (modelo.id !== est.animal) { while (jogo.trocando) await pausa(); await trocaAnimal(est.animal); } modelo.pinta(corDe(modelo.id));
+  if (L.de === 'menu') return vaiMenu(); cam.lateral = 0; ctl.poe(L.onde.x, L.onde.z, L.onde.rumo); ctl.oxigenio = L.ox; cam.muda(0, L.onde.rumo); cam.alinha(L.onde.rumo); jogo.sombraForcada = true; ui.mostra('hud', true); jogo.estado = 'jogando'; ent.ativo = true; jog.imune = false; jog.submisso = 5; pausaJogo();
+}
 function abreMissoes() { const foi = jogo.estado === 'jogando'; if (foi) { jogo.soConfig = true; pausaJogo(false); } const mostra = () => ui.listaMissoes(MISSOES, mis, (id) => { mis.segue(id); mostra(); }); mostra(); ui.abre('missoes'); }
 function ligaEventos() {
   ligaAnim(); ctl.eventos = {
@@ -125,13 +146,13 @@ function ligaInterface(det) {
   ligaJogo(); const info = () => ui.info(`${VERSAO} · ${det.nome || 'GPU não informada'} · ${qual.larg}×${qual.alt} px`); info();
   qual.aoRebaixar = (id) => { aplicaQualidade(id); ui.marcaQualidade(id); ui.aviso(`Qualidade ajustada para ${QUALIDADES[id].nome} para manter a fluidez`, 4); salva(); };
   Object.assign(ui.cb, {
-    jogar: joga, missoes: abreMissoes, renascer: renasce, pausa: pausaJogo, continuar: retoma, config: () => { if (jogo.estado === 'jogando') { jogo.soConfig = true; pausaJogo(false); } info(); ui.abre('config'); }, controles: () => ui.abre('ajuda'), menu: () => { ui.mostra('derrota', false); ui.fecha('pausa'); vaiMenu(); }, diag: () => { ui.fecha('pausa'); entraDiag(); }, interface: () => { ui.alternaUI(); if (ui.visivel && cam.def.cinema) { cam.muda(0, ctl.e.rumo); jogo.uiCinema = false; } }, ocultar: () => { retoma(); if (ui.visivel) ui.alternaUI(); },
+    jogar: joga, loja: abreLoja, fechaLoja, missoes: abreMissoes, renascer: renasce, pausa: pausaJogo, continuar: retoma, config: () => { if (jogo.estado === 'jogando') { jogo.soConfig = true; pausaJogo(false); } info(); ui.abre('config'); }, controles: () => ui.abre('ajuda'), menu: () => { ui.mostra('derrota', false); ui.fecha('pausa'); vaiMenu(); }, diag: () => { ui.fecha('pausa'); entraDiag(); }, interface: () => { ui.alternaUI(); if (ui.visivel && cam.def.cinema) { cam.muda(0, ctl.e.rumo); jogo.uiCinema = false; } }, ocultar: () => { retoma(); if (ui.visivel) ui.alternaUI(); },
     reposicionar: () => { ctl.poe(inicio.x, inicio.z, inicio.rumo); ctl.oxigenio = 1; cam.muda(0, inicio.rumo); cam.alinha(inicio.rumo); retoma(); },
     fechou: () => { if (jogo.soConfig && !ui.aberto().length && jogo.estado === 'pausado') { jogo.soConfig = false; retoma(); } },
   });
   Object.assign(ent.acoes, {
     missoes: abreMissoes, morder: () => { if (jog.vivo && ctl.morder(fauna.mira(jog))) audio.preparaMordida(); }, camera: () => { const d = cam.muda(undefined, ctl.e.rumo); ui.aviso(`Câmera: ${d.nome}`, 1.6); if (d.cinema && ui.visivel) { ui.alternaUI(); jogo.uiCinema = true; } else if (!d.cinema && jogo.uiCinema && !ui.visivel) { ui.alternaUI(); jogo.uiCinema = false; } }, interface: () => { ui.alternaUI(); jogo.uiCinema = false; },
-    pausa: () => { if (diag.ativo) return diag.fecha(); const a = ui.aberto(); if (a.length && a.at(-1) !== 'pausa') return ui.fecha(a.at(-1)); if (jogo.estado === 'jogando') pausaJogo(); else if (jogo.estado === 'pausado') retoma(); }, destravou: () => { if (jogo.estado === 'jogando') pausaJogo(); },
+    pausa: () => { if (jogo.estado === 'loja') return fechaLoja(); if (diag.ativo) return diag.fecha(); const a = ui.aberto(); if (a.length && a.at(-1) !== 'pausa') return ui.fecha(a.at(-1)); if (jogo.estado === 'jogando') pausaJogo(); else if (jogo.estado === 'pausado') retoma(); }, destravou: () => { if (jogo.estado === 'jogando') pausaJogo(); },
   });
   addEventListener('beforeunload', (e) => { if (jogo.estado === 'jogando' && !det.movel) e.preventDefault(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (jogo.estado === 'jogando') pausaJogo(); audio.pausa(true); } else audio.pausa(jogo.estado === 'pausado'); });
@@ -142,7 +163,7 @@ function pausaJogo(janela = true) { if (jogo.estado !== 'jogando') return; jogo.
 function retoma() { document.querySelectorAll('.modal').forEach((m) => m.classList.add('oculto')); jogo.soConfig = false; if (jogo.estado === 'pausado') { jogo.estado = 'jogando'; ent.ativo = true; audio.pausa(false); } }
 function vaiMenu() { jogo.estado = 'menu'; ent.ativo = false; ent.solta(); if (!ui.visivel) ui.alternaUI(); ui.mostra('hud', false); ui.mostra('menu', true); ui.orientacao(false); audio.pausa(false); ctl.poe(inicio.x, inicio.z, inicio.rumo); jog.restaura(); jog.imune = true; jogo.tDerrota = 0; anim.mo = 0; ui.moedas(est.moedas); cam.modo = 0; cam.alinha(ctl.e.rumo + 2.5); cam.pitch = 0.09; cam.dist = 5.2; cam.lateral = innerWidth > innerHeight ? 1.25 : 0; jogo.giroMenu = 0; }
 function entraDiag() { cam.lateral = 0; audio.inicia(); jogo.estado = 'diagnostico'; ui.mostra('menu', false); ui.mostra('hud', false); ui.orientacao(true); ent.ativo = true; diag.abre(); }
-jogo.acoes = { renasce, abreMissoes, joga, pausaJogo, retoma, vaiMenu, entraDiag, trocaAnimal, aplicaQualidade };
+jogo.acoes = { abreLoja, fechaLoja, renasce, abreMissoes, joga, pausaJogo, retoma, vaiMenu, entraDiag, trocaAnimal, aplicaQualidade };
 
 // ------------------------------------------------------------------ laço principal
 const vazio = { mx: 0, my: 0, correr: false, mergulhar: false, subir: false, dx: 0, dy: 0, zoom: 0 }, dirC = new THREE.Vector3();
@@ -151,10 +172,10 @@ function passo(dt, primeira) {
   const es = jogo.estado; if (es === 'pausado' || es === 'derrota') { renderiza(0); return; } const E = jogo.entradaTeste ? { ...vazio, ...jogo.entradaTeste } : ent?.ativo ? ent.le() : { ...vazio };
   U.uTempo.value += dt; if (diag?.ativo) { diag.atualiza(dt, E); renderiza(dt); return; }
   if (!jog.vivo) { Object.assign(E, vazio, { dx: E.dx, dy: E.dy }); ctl.e.morto = 1; if (jogo.tDerrota > 0 && (jogo.tDerrota -= dt) <= 0) { const q = jogo.algoz; jogo.estado = 'derrota'; ent.ativo = false; if (document.pointerLockElement) document.exitPointerLock(); ui.derrota(q ? `${comArtigo(q)} de ${q.comprimento.toFixed(1).replace('.', ',')} m foi mais forte. Suas moedas e missões continuam salvas.` : ''); } }
-  if (es === 'menu' || primeira) { E.mx = E.my = 0; cam.livre = 9; E.dx = -dt * 0.05; }
+  if (es === 'menu' || es === 'loja' || primeira) { E.mx = E.my = 0; cam.livre = 9; E.dx = -dt * (es === 'loja' ? 0.16 : 0.05); }
   // física em passos ≤ 1/30 s para manter estabilidade em quadros lentos
   const n = Math.max(1, Math.ceil(dt / 0.034)), h = dt / n, def = cam.def; const ref = def.frente || def.cinema ? ctl.e.rumo : cam.yaw; for (let i = 0; i < n; i++) ctl.atualiza(h, E, ref, cam.pitch - 0.24);
-  cam.atualiza(dt, ctl, E, innerWidth < innerHeight ? 1.45 : 1); jog.atualiza(dt); jog.submisso = Math.max(0, jog.submisso - dt); if (es !== 'derrota' && jogo.fauna_ !== false) fauna.atualiza(dt, cam.cam, cam.submersa); if (es === 'jogando') mis.atualiza(dt, jog, ctl, fauna);
+  cam.atualiza(dt, ctl, E, innerWidth < innerHeight ? 1.45 : 1); jog.atualiza(dt); jog.submisso = Math.max(0, jog.submisso - dt); if (es !== 'loja') fauna.atualiza(dt, cam.cam, cam.submersa); if (es === 'jogando') mis.atualiza(dt, jog, ctl, fauna);
   efeitos(dt); renderiza(dt); ui.hud(dt, ctl, qual.fps, est.fps); if (es === 'jogando') hudJogo(dt);
 }
 

@@ -1,11 +1,12 @@
 # Esqueleto personalizado dos animais
 
 Os GLB originais chegaram sem animação gravada. Estes scripts analisam cada malha e criam o esqueleto usado no jogo:
-57 ossos nos crocodilos e 18 no Mawsonia. Precisa de Python 3 (`numpy`, `scipy`, `pillow`) e Node.js com
+57 ossos nos crocodilos e 18 nos peixes. Precisa de Python 3 (`numpy`, `scipy`, `pillow`) e Node.js com
 `@gltf-transform/core`, `@gltf-transform/extensions`, `meshoptimizer` e `sharp` (instale-os em `tools/rig` com `npm install`).
 
 ```bash
-tools/rig/gera.sh Marshside_Sentinel.glb Armored_Alligator.glb Armored_Prehistoric_Creature.glb Ancient_Coelacanth.glb
+tools/rig/gera.sh Marshside_Sentinel.glb Armored_Alligator.glb Armored_Prehistoric_Creature.glb \
+  Lakeside_Lizard_Rest.glb Eighteen_Meter_Crocodile.glb Ancient_Coelacanth.glb
 ```
 
 | Etapa | Arquivo | O que faz |
@@ -16,7 +17,8 @@ tools/rig/gera.sh Marshside_Sentinel.glb Armored_Alligator.glb Armored_Prehistor
 | 4 | `solta.py` | separa joelho, canela e pé da barriga quando a escultura os trouxe soldados, e fecha os dois lados com pele |
 | 5 | `finalize.py`, `mouth.py`, `unroll.py`, `lat.py`, `glbw.py` | ossos, pesos suaves, mandíbula, interior da boca e gravação |
 | 6 | `peixe.py` | cabeça, mandíbula, brânquias, 8 segmentos de cauda e 7 nadadeiras do Mawsonia |
-| 7 | `leve.mjs`, `niveis.mjs` | versões leves para a IA e níveis de detalhe |
+| 7 | `kalawi.py` | modela o Kalawi do zero: corpo, nadadeiras, escamas e esqueleto |
+| 8 | `leve.mjs`, `niveis.mjs` | versões leves para a IA e níveis de detalhe |
 
 Convenções: +Z é a frente, +Y é para cima, +X é a esquerda do animal; rotações de repouso são a identidade e
 `mandibula.rotation.x` positivo abre a boca (nos modelos esculpidos de boca aberta, `boca_repouso` guarda a abertura original).

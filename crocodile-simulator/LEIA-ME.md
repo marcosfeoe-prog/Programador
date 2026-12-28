@@ -1,16 +1,15 @@
-# Crocodile Simulator · ALPHA 0.2
+# Crocodile Simulator · ALPHA 0.3
 
 Simulação experimental de crocodilo em terceira pessoa, no navegador (HTML, CSS, JavaScript, Three.js, WebGL 2).
-Os quatro modelos GLB fornecidos foram mantidos na aparência original e receberam esqueletos próprios.
+Os seis modelos GLB fornecidos foram mantidos na aparência original e receberam esqueletos próprios.
+O peixe Kalawi foi modelado por código, porque nenhum GLB dele foi fornecido.
 
-## Novidades da 0.2
+## Novidades da 0.3
 
-- **Patas corrigidas**: não esticam mais ao nadar, andar ou correr. Joelhos, tornozelos e quadris ganharam ossos de dobra, e a perna nunca passa do próprio alcance.
-- **Crocodilo-asiático (5,7 m)**, jogável, e **Mawsonia (2,5 m)**, o celacanto gigante que serve de presa.
-- **Fauna com IA**: os crocodilos patrulham, formam grupos, tomam sol na margem, caçam, disputam território e fogem quando perdem.
-- **Dominantes**: 30 cm maiores que o normal da espécie e visivelmente mais robustos. Avisam de boca aberta antes de atacar.
-- **HP e combate**: a mordida fere, abate e come. Cabeça e pescoço recebem mais dano; a cauda, menos.
-- **Cinco missões** que rendem moedas. Moedas e progresso ficam salvos no aparelho.
+- **Crocodilo-pampa (4,4 m)**: vive em grupos de até 7, caça e toma sol junto. O dominante chega a 4,7 m.
+- **Crocodilo-austríaco (6,3 m)**: gigante pré-histórico, pesado e ágil. O dominante chega a 6,6 m e é ainda mais rápido.
+- **Kalawi**: peixe de cardume com cerca de 60 cm; alguns chegam a 1,1 m. Os pequenos são engolidos inteiros.
+- **Loja de skins**: cinco cores, 50 moedas cada, com prévia no próprio animal.
 
 ## Jogar no Android
 
@@ -53,7 +52,7 @@ No computador, prefira `Q` a `Ctrl`: `Ctrl+W` pode fechar a aba; o jogo pede con
 
 ## Como funciona
 
-- **HP** volta aos poucos depois de 8 segundos sem levar dano; deitado ao sol, volta mais rápido. Cada pedaço de peixe devolve 12%.
+- **HP** volta aos poucos depois de 8 segundos sem levar dano; deitado ao sol, volta mais rápido. Cada pedaço de Mawsonia devolve 12%, e um Kalawi, 5%.
 - **Território**: um dominante avisa por alguns segundos antes de atacar. Sair da área encerra a briga.
 - **Caça**: o Mawsonia percebe quem chega depressa. Aproxime-se devagar e mergulhado, e use Impulso só no final.
 - **Derrota**: você volta à margem inicial sem perder moedas nem missões.
@@ -66,6 +65,18 @@ No computador, prefira `Q` a `Ctrl`: `Ctrl+W` pode fechar a aba; o jogo pede con
 | Caçador do rio: abater um Mawsonia e comer 3 pedaços | 150 |
 | Rei do pedaço: derrotar um crocodilo dominante | 300 |
 
+## Loja de skins
+
+No menu inicial ou na pausa. Tocar em uma cor mostra o resultado no animal; comprar já coloca a cor em uso.
+
+| Crocodilo | Cores (50 moedas cada) |
+|---|---|
+| Asiático | Verde musgo, Acinzentado |
+| Pampa | Amarelo-dourado, Marrom escuro |
+| Austríaco | Verde claro |
+
+As cinco missões rendem 660 moedas, o bastante para as cinco skins.
+
 ## Qualidade gráfica
 
 Baixa, Média e Alta, no menu e nas configurações. O jogo escolhe uma ao abrir e, com **Ajuste automático** ligado, reduz a
@@ -74,7 +85,7 @@ resolução e depois o preset quando o FPS cai. Se o celular esquentar ou engasg
 ## Modo diagnóstico
 
 No menu inicial ou na pausa. Mostra o esqueleto, os nomes das articulações, a malha aramada e o mapa de pesos de cada osso,
-permite girar qualquer articulação e testar cada animação isolada: 15 dos crocodilos e 9 do Mawsonia.
+permite girar qualquer articulação e testar cada animação isolada: 15 dos crocodilos e 9 dos peixes.
 
 ## Estrutura
 
@@ -83,7 +94,7 @@ index.html            página do jogo
 css/  js/             código, sem compilação
   js/principal.js       carga e laço principal
   js/crocodilo/         modelo, animação procedural e física
-  js/fauna/             IA dos crocodilos, Mawsonia, navegação e territórios
+  js/fauna/             IA dos crocodilos, peixes, navegação e territórios
   js/jogo/              vida do jogador e missões
   js/mundo/             relevo, vegetação, água, céu, partículas, colisão
   js/nucleo/            entrada, câmera, qualidade, carregamento
@@ -98,8 +109,9 @@ tools/arquivo-unico.mjs  gera dist/crocodile-simulator-offline.html
 
 ## Limitações conhecidas
 
-- As moedas ainda não compram nada.
-- O Mawsonia é presa da IA e aparece no diagnóstico, mas não é jogável.
+- Sentinela do Pântano e Crocodilo Couraçado ainda não têm skins.
+- As missões não se repetem: depois das cinco, não há outra fonte de moedas.
+- Mawsonia e Kalawi são presas e aparecem no diagnóstico, mas não são jogáveis.
 - O jogador ainda não pode liderar um grupo.
 - Os olhos fazem parte da textura do modelo, por isso os animais não piscam.
 - Em terreno muito inclinado, a pata apoiada ainda pode escorregar alguns centímetros.
@@ -108,5 +120,5 @@ tools/arquivo-unico.mjs  gera dist/crocodile-simulator-offline.html
 
 ## Créditos
 
-Animais: arquivos GLB fornecidos pelo autor do projeto (gerados no Meshy AI). Three.js: licença MIT. Texturas, vegetação, céu e sons são
+Crocodilos e Mawsonia: arquivos GLB fornecidos pelo autor do projeto (gerados no Meshy AI). Three.js: licença MIT. Texturas, vegetação, céu e sons são
 gerados por código deste projeto, sem arquivos de terceiros.

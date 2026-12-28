@@ -16,7 +16,7 @@ export class CrocIA {
   constructor(f, modelo, { territorio, dominante = false, grupo = null, agress = 0.5, x, z }) {
     this.tipo = 'croc'; this.id = 'c' + ++serie; this.f = f; this.m = modelo; this.anim = new Animador(modelo); this.ctl = new Controlador(modelo, this.anim, alturaEm); this.S = modelo.escala; this.especie = modelo.id; this.nome = modelo.cfg.nome; this.dominante = dominante; this.territorio = territorio; this.agress = agress; this.grupo = grupo; if (grupo) grupo.membros.push(this);
     const k = this.S * this.S * (dominante ? DOMINANTE.vida : 1); this.hpMax = Math.round(modelo.cfg.vida * k / 10) * 10; this.dano = modelo.cfg.dano * this.S * (dominante ? DOMINANTE.dano : 1); this.comprimento = modelo.cfg.comprimento * this.S; this.limiar = dominante ? 0.22 : 0.34;
-    this.ctl.agil = 1.3; this.ctl.eventos = { respingo: (a, b, q) => f.respinga(a, b, q * 0.8) }; this.anim.eventos = { estalo: () => f.morde(this) }; this.ent = { mx: 0, my: 0, correr: false, mergulhar: false, subir: false }; this.nasce(x, z);
+    this.ctl.agil = 1.3 * (modelo.cfg.agil ?? 1) * (dominante && modelo.cfg.agil ? 1.1 : 1); if (dominante && modelo.cfg.agil) this.ctl.vm *= 1.06; /* dominante austríaco: pesado, mas mais ágil */ this.ctl.eventos = { respingo: (a, b, q) => f.respinga(a, b, q * 0.8) }; this.anim.eventos = { estalo: () => f.morde(this) }; this.ent = { mx: 0, my: 0, correr: false, mergulhar: false, subir: false }; this.nasce(x, z);
   }
   get e() { return this.ctl.e; }
   nasce(x, z) { this.ctl.poe(x, z, this.f.r() * 6.28); Object.assign(this.e, { morto: 0, ameaca: 0, abrirBoca: 0 }); this.hp = this.hpMax; this.vivo = true; this.fora = false; this.tMorto = 0; this.fome = 0.2 + this.f.r() * 0.6; this.frio = this.f.r() * 0.9; this.submisso = 0; this.tHit = 99; this.tMord = 0; this.tRec = 0; this.prep = 0; this.agressor = null; this.tregua = new Map(); this.rota = null; this.muda('boia'); this.tE = -this.f.r() * 5; this.m.uFerida.value = 0; this.rumoA = this.e.rumo; }
@@ -42,8 +42,8 @@ export class CrocIA {
   }
   #decide() {
     const f = this.f, e = this.e, L = this.grupo?.lider; const inv = this.#intruso(); if (inv) return this.muda('ameaca', inv);
-    if (this.fome > 0.3) { const c = f.peixes.find((p) => !p.vivo && !p.fora && this.distancia(p) < 22); if (c) return this.muda('comer', c); }
-    if (this.fome > 0.55 && e.nadar > 0.5 && !(this.descansoCaca > f.t)) { let m = null; for (const p of f.peixes) { if (!p.vivo) continue; const d = this.distancia(p); if (d < 21 && (!m || d < m.d) && f.nav.reta(e.x, e.z, p.e.x, p.e.z, -0.8)) m = { p, d }; } if (m) return this.muda('caca', m.p); }
+    if (this.fome > 0.3) { const c = f.presas.find((p) => !p.vivo && !p.fora && this.distancia(p) < 22); if (c) return this.muda('comer', c); }
+    if (this.fome > 0.55 && e.nadar > 0.5 && !(this.descansoCaca > f.t)) { let m = null; for (const p of f.presas) { if (!p.vivo || p.fora) continue; const d = this.distancia(p) * (p.engole ? 1.5 : 1); if (d < 21 && (!m || d < m.d) && f.nav.reta(e.x, e.z, p.e.x, p.e.z, -0.8)) m = { p, d }; } if (m) return this.muda('caca', m.p); }
     if (this.estado === 'sol') return;
     if (L && L !== this && L.vivo) { if (L.estado === 'sol' && L.fase >= 1 && this.frio > 0.15) return this.#tomaSol(L.e.x, L.e.z, 16); if (this.estado !== 'seguir') return this.muda('seguir', L); return; }
     if (this.frio > 0.75) return this.#tomaSol(this.territorio?.x ?? e.x, this.territorio?.z ?? e.z, 44);
@@ -72,8 +72,9 @@ export class CrocIA {
         const d = this.#vaiPara(this.meta.x, this.meta.z, this.estado === 'invasao' ? 1 : 0.72); if (this.fundoP && e.nadar > 0.5 && this.tE < 26 && this.ctl.oxigenio > 0.45) this.#nivel(-1.5); else if (e.submerso > 0.3) n.subir = true; if (this.estado === 'invasao') { const v = this.rival; n.correr = d > 45; if (!v?.vivo || this.tE > 120) this.muda('patrulha'); else if (this.distancia(v) < 13) { this.meta = null; this.muda('ameaca', v); } else if (d < 5 || Math.hypot(v.e.x - this.meta.x, v.e.z - this.meta.z) > 12) this.meta = { x: v.e.x, z: v.e.z }; break; } if (d < 3 || this.tE > 50) this.muda('boia'); break;
       }
       case 'seguir': {
-        const L = a; if (!L?.vivo || this.grupo?.lider !== L) { this.muda('patrulha'); break; } const k = this.grupo.membros.indexOf(this), l = k % 2 ? 1 : -1, s = Math.sin(L.e.rumo), c = Math.cos(L.e.rumo), x = L.e.x - s * (3.6 + k * 1.6) + c * l * 2.6, z = L.e.z - c * (3.6 + k * 1.6) - s * l * 2.6, d = Math.hypot(x - e.x, z - e.z);
-        if (['luta', 'ameaca'].includes(L.estado) && L.alvo?.vivo && this.agress > 0.35 && this.hp > this.hpMax * 0.5) { this.muda('luta', L.alvo); break; } if (d > 2.4) { this.#vaiPara(x, z, clamp(d / 5, 0.3, 1), d > 13); this.#nivel(L.e.y); } else if (e.submerso > 0.3 && L.e.submerso < 0.3) n.subir = true; break;
+        const L = a; if (!L?.vivo || this.grupo?.lider !== L) { this.muda('patrulha'); break; } const k = Math.max(1, this.grupo.membros.filter((m) => m !== L).indexOf(this) + 1), l = k % 2 ? 1 : -1, fila = Math.ceil(k / 2), tr = 1.2 + 2.9 * fila, la = l * (1.7 + 0.7 * fila), s = Math.sin(L.e.rumo), c = Math.cos(L.e.rumo), x = L.e.x - s * tr + c * la, z = L.e.z - c * tr - s * la, // formação em cunha atrás do líder
+          d = Math.hypot(x - e.x, z - e.z);
+        if (['luta', 'ameaca'].includes(L.estado) && L.alvo?.vivo && this.agress > 0.35 && this.hp > this.hpMax * 0.5) { this.muda('luta', L.alvo); break; } if (L.estado === 'caca' && L.alvo?.vivo && this.fome > 0.3 && this.distancia(L) < 18) { this.muda('caca', L.alvo); break; } if (d > 2.4) { this.#vaiPara(x, z, clamp(d / 5, 0.3, 1), d > 13); this.#nivel(L.e.y); } else if (e.submerso > 0.3 && L.e.submerso < 0.3) n.subir = true; break;
       }
       case 'sol': this.#sol(dt); boca = this.fase === 2 && this.tE > 6 ? 0.28 * suave(-0.2, 0.5, Math.sin(f.t * 0.11 + this.S * 40)) : 0; if (this.fase === 2) { const j = f.jogador; if (j.vivo && !this.dominante && this.distancia(j) < 4.2 && (!j.grupo || j.grupo !== this.grupo)) { am = 0.55; boca = 0; if ((this.inc = (this.inc ?? 0) + dt) > 3.5) { this.inc = 0; this.frio = 0.2; this.muda('patrulha'); } } else this.inc = 0; } break;
       case 'ameaca': { // encara o rival de boca aberta; se ele não recua, parte para a briga

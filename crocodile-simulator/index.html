@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Crocodile Simulator · ALPHA 0.2</title>
+<title>Crocodile Simulator · ALPHA 0.3</title>
 <meta name="claude:search" content="Simulador 3D experimental de crocodilo em terceira pessoa: pantanal procedural, natação, mergulho e animação procedural no navegador.">
 <meta name="description" content="Simulação experimental de crocodilo em terceira pessoa, no navegador.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -44,21 +44,31 @@
 <button id="b-voltaui" class="redondo oculto" aria-label="Mostrar interface"><svg viewBox="0 0 24 24"><path d="M2 12c5-8 15-8 20 0-5 8-15 8-20 0z"/><circle cx="12" cy="12" r="3"/></svg></button>
 
 <section id="carregando" class="cheia">
-  <div class="marca"><small>Simulação experimental</small><h1>Crocodile<br>Simulator</h1><p class="versao">ALPHA 0.2</p></div>
+  <div class="marca"><small>Simulação experimental</small><h1>Crocodile<br>Simulator</h1><p class="versao">ALPHA 0.3</p></div>
   <div class="progresso"><div class="trilho"><i id="p-barra"></i></div><div class="linha"><span id="p-texto">Preparando…</span><b id="p-num">0%</b></div></div>
   <div id="p-erro" class="erro oculto"></div>
 </section>
 
 <section id="menu" class="cheia oculto">
-  <div class="marca"><small>Simulação experimental</small><h1>Crocodile<br>Simulator</h1><p class="versao">ALPHA 0.2</p></div>
+  <div class="marca"><small>Simulação experimental</small><h1>Crocodile<br>Simulator</h1><p class="versao">ALPHA 0.3</p></div>
   <div class="menu-corpo">
     <fieldset class="escolha" id="m-animal"><legend>Animal</legend></fieldset>
     <fieldset class="escolha" id="m-qualidade"><legend>Gráficos</legend></fieldset>
-    <div class="acoes"><button id="b-jogar" class="principal">Entrar no pantanal</button><button id="b-missoes">Missões <span class="moedas"><svg class="moeda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7.5 13.2c2.6-2.6 6.4-2.6 9 0M8.6 10.4l1.2 1.5M12 9.8v1.8M15.4 10.4l-1.2 1.5"/></svg><b class="m-total">0</b></span></button><button id="b-controles">Controles</button><button id="b-diag">Diagnóstico</button></div>
+    <div class="acoes"><button id="b-jogar" class="principal">Entrar no pantanal</button><button id="b-loja">Loja de skins <span class="moedas"><svg class="moeda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7.5 13.2c2.6-2.6 6.4-2.6 9 0M8.6 10.4l1.2 1.5M12 9.8v1.8M15.4 10.4l-1.2 1.5"/></svg><b class="m-total">0</b></span></button><button id="b-missoes">Missões</button><button id="b-config2">Configurações</button><button id="b-controles">Controles</button><button id="b-diag">Diagnóstico</button></div>
   </div>
 </section>
 
-<div id="pausa" class="modal oculto" role="dialog" aria-label="Jogo pausado"><div class="painel estreito"><h2>Pausado</h2><button class="principal" data-a="continuar">Continuar</button><button data-a="missoes">Missões</button><button data-a="config">Configurações</button><button data-a="controles">Controles</button><button data-a="ocultar">Ocultar interface</button><button data-a="reposicionar">Voltar à margem inicial</button><button data-a="diag">Modo diagnóstico</button><button data-a="menu">Menu principal</button></div></div>
+<section id="loja" class="cheia oculto" aria-label="Loja de skins">
+  <div class="loja-corpo">
+    <header><h2>Loja de skins</h2><span class="moedas"><svg class="moeda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7.5 13.2c2.6-2.6 6.4-2.6 9 0M8.6 10.4l1.2 1.5M12 9.8v1.8M15.4 10.4l-1.2 1.5"/></svg><b class="m-total">0</b></span></header>
+    <div class="opcoes" id="l-especies" role="tablist"></div>
+    <ul id="l-lista"></ul>
+    <p class="info" id="l-msg" role="status"></p>
+    <button id="l-volta">Voltar</button>
+  </div>
+</section>
+
+<div id="pausa" class="modal oculto" role="dialog" aria-label="Jogo pausado"><div class="painel estreito"><h2>Pausado</h2><button class="principal" data-a="continuar">Continuar</button><button data-a="missoes">Missões</button><button data-a="loja">Loja de skins</button><button data-a="config">Configurações</button><button data-a="controles">Controles</button><button data-a="ocultar">Ocultar interface</button><button data-a="reposicionar">Voltar à margem inicial</button><button data-a="diag">Modo diagnóstico</button><button data-a="menu">Menu principal</button></div></div>
 
 <div id="config" class="modal oculto" role="dialog" aria-label="Configurações"><div class="painel"><h2>Configurações</h2><div class="corpo-painel">
   <fieldset class="escolha" id="c-qualidade"><legend>Qualidade gráfica</legend></fieldset>

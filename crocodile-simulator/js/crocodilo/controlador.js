@@ -12,7 +12,7 @@ export class Controlador {
     this.e = { x: 0, y: 0, z: 0, rumo: 0, vel: 0, giro: 0, vx: 0, vz: 0, vy: 0, nadar: 0, submerso: 0, olharY: 0, olharP: 0, erguer: false };
     this.rumoVel = 0; this.mergulhando = false; this.subindo = false; this.oxigenio = 1; this.exausto = false; this.meio = 'terra'; this.prof = 0; this.yM = new Mola(0, 10); this.molhado = 0; this.impulso = 0; this.tempo = 0; this.bateu = 0; this.toque = 0; this.colisao = true; this.distancia = 0;
   }
-  troca(modelo, anim) { this.m = modelo; this.a = anim; this.cfg = modelo.cfg; const S = modelo.escala; this.flutua = -(modelo.info.dorso - (modelo.cfg.emerso ?? 0.066)) * S; this.ventre = modelo.info.ventre * S; this.vm = Math.sqrt(S); this.sondas = [[anim.centro + anim.compPescoco + 0.30, 0.15], [anim.centro + 0.12, 0.24], [0, 0.28], [-anim.centro, 0.26], [-anim.centro - 0.55, 0.18]].map(([o, r]) => [o, r * S]); }
+  troca(modelo, anim) { this.m = modelo; this.a = anim; this.cfg = modelo.cfg; const S = modelo.escala; this.flutua = -(modelo.info.dorso - (modelo.cfg.emerso ?? 0.066)) * S; this.ventre = modelo.info.ventre * S; this.vm = Math.sqrt(S); this.agil = modelo.cfg.agil ?? 1; this.sondas = [[anim.centro + anim.compPescoco + 0.30, 0.15], [anim.centro + 0.12, 0.24], [0, 0.28], [-anim.centro, 0.26], [-anim.centro - 0.55, 0.18]].map(([o, r]) => [o, r * S]); }
   poe(x, z, rumo) {
     const e = this.e; Object.assign(e, { x, z, rumo, vel: 0, giro: 0, vx: 0, vz: 0, vy: 0, nadar: 0, submerso: 0 }); this.rumoVel = rumo; const g = this.#solo(); e.y = Math.max(g + a_(this), this.flutua); this.yM.fixa(e.y); this.mergulhando = this.subindo = false; this.a.reposiciona();
   }

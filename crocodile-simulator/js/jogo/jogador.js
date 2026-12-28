@@ -10,7 +10,7 @@ export class Jogador {
   pontos(o) { return pontosCroc(this.anim.tresPontos, this.S, o); }
   restaura() { this.vivo = true; this.hp = this.hpMax; this.tHit = 99; this.combate = 0; this.submisso = 0; this.m.uFerida.value = 0; this.e.morto = 0; }
   fere(d, de, lado) { if (!this.vivo || this.imune) return; this.hp = Math.max(0, this.hp - d); this.tHit = 0; this.combate = 8; this.agressor = de; this.anim.impacto(lado, clamp(d / 45, 0.4, 1)); this.anim.ocioso = 0; this.m.uFerida.value = clamp(1.1 * (1 - this.hp / this.hpMax), 0, 1); this.eventos.ferido?.(d, de); if (this.hp <= 0) { this.vivo = false; this.eventos.derrota?.(de); } }
-  alimenta(p) { const h = this.hp; this.hp = Math.min(this.hpMax, this.hp + this.hpMax * 0.12); this.eventos.comeu?.(p, this.hp - h); }
+  alimenta(p) { const h = this.hp; this.hp = Math.min(this.hpMax, this.hp + this.hpMax * (p.m.cfg.valor ?? 0.12)); this.eventos.comeu?.(p, this.hp - h); }
   vitima(b) { this.combate = 8; if (b.tipo === 'croc') this.ultimo = b; }
   ameacado() { this.combate = Math.max(this.combate, 4); }
   atualiza(dt) { this.tHit += dt; this.combate = Math.max(0, this.combate - dt); if (this.vivo && this.tHit > 8 && this.hp < this.hpMax) { this.hp = Math.min(this.hpMax, this.hp + this.hpMax * dt * (this.anim.deitar > 0.7 ? 0.045 : 0.012)); this.m.uFerida.value = clamp(1.1 * (1 - this.hp / this.hpMax), 0, 1); } }

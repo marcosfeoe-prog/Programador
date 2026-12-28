@@ -129,6 +129,13 @@ def run(n):
     for ki,k in enumerate(c['legs']):
         o=np.interp(sg[tr.query(np.array(c['legs'][k][0]))[1]],g,dd); dv+=o*Wm[:,1+4*ki:5+4*ki].sum(1); J1[k][:,1]+=o
     Xn[:,1]+=dv
+    # pata esculpida virada para tras: gira o pe para a frente distribuindo a torcao ao longo da canela
+    for k,gr in c.get('gira_pe',{}).items():
+        J=J1[k]; ax=nrm(J[2]-J[1]); Ls=np.linalg.norm(J[2]-J[1]); Lf=np.linalg.norm(J[3]-J[2])+np.linalg.norm(J[4]-J[3])+.10; g_=G[k]; pe=1-sstep(Lf-.12,Lf+.12,g_); fi=np.radians(gr)
+        def gira(P,o,e,a):
+            a=np.broadcast_to(a,(len(P),))[:,None]; q=P-o; return o+q*np.cos(a)+np.cross(np.broadcast_to(e,q.shape),q)*np.sin(a)+e*(q@e)[:,None]*(1-np.cos(a))
+        t=1-sstep(Lf-.05,Lf+Ls*.95,g_); A=gira(Xn,J[1],-ax,fi*t); Bq=gira(Xn,J[2],np.array([0,1.,0]),np.full(len(Xn),fi)); m_=(g_<Lf+Ls); Z=A*(1-pe[:,None])+Bq*pe[:,None]; Xn=np.where(m_[:,None],Z,Xn); J1[k][3:]=gira(J[3:],J[2],np.array([0,1.,0]),np.full(2,fi))
+        an=fi*np.maximum(t,pe)*m_; ca,sa=np.cos(an),np.sin(an); R=np.zeros((len(Xn),3,3)); R[:,0,0]=ca; R[:,0,2]=sa; R[:,1,1]=1; R[:,2,0]=-sa; R[:,2,2]=ca; Mn=np.einsum('nij,njk->nik',R,Mn); print('  pe',k,'girado',gr)
     out=dict(name=n,cfg=c,V0=V,F=F,inv=inv,mesh={k:m[k] for k in('N','UV','F')},V=Xn,M=Mn,s=s,W=Wm,names=names,sg=sg,Ct=Ct,Tt=Tt,sh=sh,ss=ss,socc=socc,J=J1,R0=R0,C=C)
     pickle.dump(out,open(f'{n}_neutral.pkl','wb'))
     print('  bbox neutra',Xn.min(0).round(2),Xn.max(0).round(2)); 

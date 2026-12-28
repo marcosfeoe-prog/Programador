@@ -54,6 +54,7 @@ def build(n):
         return esqueleto(n,m,d,c,nW,hinge,jaw,None)
     hinge=np.array(HINGE[n]); zc=hinge[1]
     if n=='sentinel': smooth_refine(m,19,.10,2,lambda a,b:(a[:,2]>4.6)|(np.abs(a[:,0])>.95))
+    if n=='pampa': smooth_refine(m,17,.09,2,lambda a,b:(a[:,2]>3.0)|(np.abs(a[:,0])>.55))
     # ---------- corte da boca
     gu,gy,L=cutline(n); g,pl=planform(n,d['V'][inv]); lip=lambda u:np.interp(u,L[:,0],L[:,1]); cut=lambda u:np.interp(u,gu,gy); u0,u1=UC[n]
     cs=np.array([np.c_[gu,gy]])[0]; dens=np.vstack([np.c_[np.linspace(cs[i,0],cs[i+1,0],6),np.linspace(cs[i,1],cs[i+1,1],6)] for i in range(len(cs)-1)]); tr=cKDTree(dens)
@@ -135,7 +136,7 @@ def esqueleto(n,m,d,c,nW,hinge,jaw,bc):
     # ---------- patas: cada junta tem uma fracao cumulativa (0 = lado do corpo, 1 = lado da ponta), suavizada na superficie
     legs=('FL','FR','HL','HR'); lw=np.stack([hw[:,1+4*k:5+4*k].sum(1) for k in range(4)],1); best=lw.argmax(1); peso=np.zeros((len(V),0)); trunk=np.ones(len(V)); Lw=[]
     for ki,k in enumerate(legs):
-        J=np.array(JUNTAS[n][k]); r=RAIO[n][k[0]]; own=np.where(best==ki,lw[:,ki],0); own=np.where(own<.04,0,own); lad=np.round(solto[ki]).astype(int); own=np.where(lad==1,1,np.where(lad==2,0,own))
+        J=np.array(JUNTAS[n][k]); r=RAIO[n][k[0]]; own=np.where(best==ki,lw[:,ki],0); own=np.where(own<.04,0,own); lad=np.round(solto[ki]).astype(int); own=np.where((lad==1)|(lad==4),1,np.where((lad==2)|(lad==3)|(lad==5),0,own))
         calc=J[2]+(J[2]-J[3])*np.array([1,0,1])*(.30 if k[0]=='H' else .12); calc[1]=.5*(J[2][1]+J[3][1])          # calcanhar acompanha o pe
         Ds=[seg(V,J[0],J[1])[0],seg(V,J[1],J[2])[0],np.minimum(seg(V,J[2],J[3])[0],seg(V,calc,J[3])[0]),seg(V,J[3],J[4])[0]]
         c1=sstep(-.55*r,.55*r,Ds[0]-np.minimum(np.minimum(Ds[1],Ds[2]),Ds[3])); c2=sstep(-.40*r,.40*r,np.minimum(Ds[0],Ds[1])-np.minimum(Ds[2],Ds[3]))
@@ -144,6 +145,8 @@ def esqueleto(n,m,d,c,nW,hinge,jaw,bc):
         c0=sstep(.04,.96,c0); c1=np.minimum(c1*viz,c0); c2=np.minimum(c2*viz,c1); c3=np.minimum(c3*viz,c2)
         def liso(x,h): return np.clip(sla.splu((sp.diags(S.M)+h*h*S.L).tocsc()).solve(S.M*x),0,1)
         c0=liso(c0,.30*r); c1=np.minimum(liso(c1,.26*r),c0); c2=np.minimum(liso(c2,.20*r),c1); c3=np.minimum(liso(c3,.10*r),c2)
+        c0=np.where(lad==3,c0*.75,c0)                                     # a pele que fecha o flanco fica presa ao tronco
+        c1,c2,c3=np.minimum(c1,c0),np.minimum(c2,c0),np.minimum(c3,c0)
         for q in (c0,c1,c2,c3): q[q<.015]=0
         Lw.append((c0,c1,c2,c3))
     # um vertice so pode pertencer a uma pata
@@ -290,4 +293,4 @@ def export(n,path):
     pickle.dump(dict(W=W,B=B,idx=idx,V=m.V,F=m.F),open(f'{n}_final.pkl','wb'))
 if __name__=='__main__':
     import os; os.makedirs('out',exist_ok=True)
-    for n in sys.argv[1:] or ['sentinel','alligator','asiatico']: export(n,f'out/{n}.glb')
+    for n in sys.argv[1:] or ['sentinel','alligator','asiatico','pampa','austriaco']: export(n,f'out/{n}.glb')
