@@ -98,7 +98,7 @@ function ligaAnim() {
   anim.eventos.respirar = (f) => { if (ctl.meio !== 'mergulho' && jogo.estado !== 'menu') audio.respira(f); };
 }
 const vibra = (n) => { if (ent?.toque) try { navigator.vibrate?.(n); } catch {} };
-const comArtigo = (c) => `Um ${c.nome}${c.dominante ? ' dominante' : c.alfa ? ' alfa' : ''}`, metros = (v) => v.toFixed(1).replace('.', ',') + ' m';
+const comArtigo = (c) => c.tipo === 'onca' ? 'Uma onça-pintada' : `Um ${c.nome}${c.dominante ? ' dominante' : c.alfa ? ' alfa' : ''}`, metros = (v) => v.toFixed(1).replace('.', ',') + ' m';
 /** linha do menu: fase, tamanho e dias vividos do animal escolhido */
 function resumo() { const v = est.vidas[est.animal] ?? { pts: 0, dias: 0 }, c = MODELOS[est.animal], p = porteDe(c, v.pts); ui.resumoVida(`Animal · ${FASES[p.fase].nome}, ${metros(c.comprimento * p.S)}, ${v.dias ? `${v.dias} ${v.dias > 1 ? 'dias vividos' : 'dia vivido'}` : 'primeiro dia'}`); }
 function ligaJogo() { // vida, missões e notícias da fauna
@@ -117,12 +117,16 @@ function ligaJogo() { // vida, missões e notícias da fauna
   fauna.eventos = {
     ameaca: (c, a) => { if (a === jog) ui.aviso(c.dominante ? `${comArtigo(c)} defende este território` : `${comArtigo(c)} está ameaçando você`, 3.4); },
     abate: (p, at) => { if (at !== jog) return; ui.aviso(`${p.nome} abatido · chegue perto e use Comer`, 3.4); if (p.especie === 'mawsonia') mis.soma('caca', 1, true); },
-    derrota: (c, de, morte) => { if (de === jog) { ui.premio(morte ? `${c.nome} abatido` : `${c.nome} recuou`, morte ? 'O corpo serve de alimento: chegue perto e use Comer' : c.dominante ? 'O dominante perdeu o território' : 'Você venceu a disputa', 0, 3.4); if (c.dominante) mis.soma('duelo', 1); } else if (de && Math.min(jog_d(c), jog_d(de)) < 45) ui.aviso(`${de.nome}${de.dominante ? ' dominante' : ''} venceu a disputa por território`, 3); },
+    derrota: (c, de, morte) => { if (de === jog) { ui.premio(morte ? `${c.nome} abatido` : `${c.nome} recuou`, morte ? 'O corpo serve de alimento: chegue perto e use Comer' : c.dominante ? 'O dominante perdeu o território' : 'Você venceu a disputa', 0, 3.4); if (c.dominante) mis.soma('duelo', 1); } else if (de?.tipo === 'onca') { if (jog_d(c) < 45) ui.aviso(morte ? `Uma onça-pintada abateu ${comArtigo(c).replace(/^U/, 'u')}` : `${comArtigo(c)} fugiu de uma onça-pintada`, 3); } else if (de && Math.min(jog_d(c), jog_d(de)) < 45) ui.aviso(`${de.nome}${de.dominante ? ' dominante' : ''} venceu a disputa por território`, 3); },
     entregou: (c, b, de) => {
       if (de === jog) { ui.premio('Filhote alimentado', `${b.nome} entregue ao filhote de ${c.nome}`, 0, 3); audio.moeda(2); mis.soma('alimentar', 1); }
       else if (c === jog) { ui.premio('Trouxeram comida', `Um ${de.nome} adulto largou ${b.nome} para você. Use Comer.`, 0, 4.5); vibra([20, 30, 20]); }
       else if (jog_d(c) < 30) ui.aviso(`Um ${de.nome} alimentou o filhote`, 2.6);
     },
+    oncaEspreita: (o, d) => { if (jogo._oe > fauna.t) return; jogo._oe = fauna.t + 45; ui.aviso('Algo se move na mata… você está sendo observado', 4); vibra(30); },
+    oncaAtaca: () => { ui.aviso('Onça-pintada! Corra para a água funda', 3.2); vibra([40, 30, 60]); audio.preparaMordida(); },
+    oncaAbatida: (o, de) => { if (de === jog) { ui.premio('Onça-pintada abatida', 'O corpo serve de alimento: chegue perto e use Comer', 0, 5); mis.soma('onca', 1); } else if (jog_d(o) < 45 && de) ui.aviso(`${comArtigo(de)} abateu uma onça-pintada`, 3); },
+    protegeu: (b, de, n) => { ui.premio(n > 1 ? `${n} ${b.nome}s vieram proteger você` : `${comArtigo(b)} veio proteger você`, `Eles avançam sobre ${comArtigo(de).replace(/^U/, 'u')}`, 0, 4); },
     adotou: (b) => { ui.premio('Você foi adotado', `Um ${b.nome} ${b.alfa ? 'alfa' : FASES[b.fase].nome.toLowerCase()} vai caçar e trazer comida para você`, 0, 5); audio.cresceu(); },
     alianca: (b, minha) => { if (!minha) { if (jog_d(b) < 60) ui.aviso(`O grupo do ${b.nome} fez uma aliança com outro grupo`, 3.4); return; } ui.premio('Aliança formada', `O grupo do ${b.nome} alfa agora ajuda o seu`, 0, 4.5); audio.cresceu(); },
     ninhoNpc: (n, L) => { if (jog_d(n) < 60) ui.aviso(`Um grupo de ${L.nome} está fazendo um ninho por perto`, 3.4); },
@@ -133,7 +137,7 @@ function ligaJogo() { // vida, missões e notícias da fauna
     rugiuJogador: () => fam.chama(),
     respondeu: (c, p, d) => { if (p === jog) ui.premio('Uma fêmea respondeu', `${c.nome} a ${Math.round(d)} m. Espere ou vá ao encontro dela.`, 0, 5); },
     femeaChegou: (c) => fam.comecaCorte(c),
-    equipe: (c, b, n) => { if (b === jog) { ui.aviso(`${n} crocodilos se juntaram contra você`, 3.4); vibra([40, 30, 40]); } else if (c === jog || (c.grupo && c.grupo === jog.grupo)) ui.aviso(`Seu grupo avança sobre ${comArtigo(b).replace(/^Um /, 'um ')}`, 3); else if (jog_d(c) < 45) ui.aviso(`${n} crocodilos se juntaram para expulsar ${comArtigo(b).replace(/^Um /, 'um ')}`, 3.4); },
+    equipe: (c, b, n) => { if (b === jog) { ui.aviso(`${n} crocodilos se juntaram contra você`, 3.4); vibra([40, 30, 40]); } else if (c === jog || (c.grupo && c.grupo === jog.grupo)) ui.aviso(`Seu grupo avança sobre ${comArtigo(b).replace(/^U/, 'u')}`, 3); else if (jog_d(c) < 45) ui.aviso(`${n} crocodilos se juntaram para expulsar ${comArtigo(b).replace(/^U/, 'u')}`, 3.4); },
     espantado: (c, n, de) => { if (de === jog || (de.grupo && de.grupo === jog.grupo)) { ui.premio('Força em grupo', `${comArtigo(c)} fugiu do seu grupo`, 0, 3.4); audio.missao(); } else if (jog_d(c) < 50) ui.aviso(`${comArtigo(c)} foi espantado por ${n} crocodilos`, 3); },
     roubo: (n, l, resta) => { if (n.meu && l !== jog) { fam.alarme = fauna.t + 25; ui.premio('Ladrão no ninho', `${comArtigo(l)} pegou um ovo. ${resta === 1 ? 'Resta 1' : `Restam ${resta}`}. Corra para defender!`, 0, 5); audio.dor(); vibra([60, 40, 60, 40, 60]); } },
     ninhoPerdido: (n, l) => { if (n.meu) { ui.premio('Ninho destruído', 'Os ovos foram devorados. Você precisa fazer outro ninho.', 0, 6); audio.derrota(); setTimeout(() => { fam.guarda(); salva(); }, 0); } else if (l === jog) ui.aviso('Você levou todos os ovos deste ninho', 3); },

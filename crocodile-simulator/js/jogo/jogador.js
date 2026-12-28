@@ -30,7 +30,7 @@ export class Jogador {
   recomeca() { const v = this.v; v.pts = FASES[this.fase].pts; v.fome = Math.max(v.fome, 0.45); v.calor = Math.max(v.calor, 0.55); this.#porte(true); this.salva(); }
   novaVida() { this.est.vidas[this.m.id] = { pts: 0, fome: 0.70, calor: 0.62, dias: 0 }; this.#porte(true); this.hp = this.hpMax; this.salva(); }
   fere(d, de, lado) {
-    if (!this.vivo || this.imune) return; if (this.boca?.prato && !this.boca.prato.inteira) this.boca.para(); d = Math.min(d, this.hpMax * 0.45); this.hp = Math.max(0, this.hp - d); this.tHit = 0; this.combate = 8; this.agressor = de; this.anim.impacto(lado, clamp(d / (0.14 * this.hpMax), 0.4, 1)); this.anim.ocioso = 0; this.m.uFerida.value = clamp(1.1 * (1 - this.hp / this.hpMax), 0, 1); this.eventos.ferido?.(d, de); if (this.grupo) this.j.fauna.alerta(this, de);
+    if (!this.vivo || this.imune) return; if (this.boca?.prato && !this.boca.prato.inteira) this.boca.para(); if (!de?.danoFixo) d = Math.min(d, this.hpMax * 0.45); this.hp = Math.max(0, this.hp - d); this.tHit = 0; this.combate = 8; this.agressor = de; this.anim.impacto(lado, clamp(d / (0.14 * this.hpMax), 0.4, 1)); this.anim.ocioso = 0; this.m.uFerida.value = clamp(1.1 * (1 - this.hp / this.hpMax), 0, 1); this.eventos.ferido?.(d, de); if (de) this.j.fauna.alerta(this, de);
     if (this.hp <= 0) { this.#morre(de, lado); }
   }
   #morre(de, lado = 1) { this.boca?.larga(); this.boca?.para(); this.vivo = false; const e = this.e, q = de?.e, dx = q ? e.x - q.x : 0, dz = q ? e.z - q.z : 0, l = Math.hypot(dx, dz) || 1; this.anim.desossa(e, alturaEm, { x: dx / l, z: dz / l, f: 1.3, lado }); this.causa = de ? 'luta' : 'fome'; this.eventos.derrota?.(de); }

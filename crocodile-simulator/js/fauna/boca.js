@@ -6,7 +6,7 @@ import { alturaEm } from '../mundo/relevo.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _pt = [];
 /** cabe inteira na boca e pode ser engolida de uma vez? */
-export const engoleInteira = (at, b) => b.miudo || b.comprimento < at.comprimento * (b.tipo === 'croc' ? 0.15 : 0.205);
+export const engoleInteira = (at, b) => b.miudo || (b.tipo !== 'onca' && b.comprimento < at.comprimento * (b.tipo === 'croc' ? 0.15 : 0.205));
 /** massa de tudo o que resta na presa, na mesma unidade usada para matar a fome */
 export const massaDe = (b) => (b.massa ?? b.m?.cfg.massa ?? 1) * Math.max(1, b.carne ?? 1);
 
@@ -16,7 +16,7 @@ export class Boca {
   liga() { this.d.anim.mesaEv = (n, r, l) => this.#ev(n, r, l); }
   get ocupada() { return !!(this.carga || this.prato); }
   /** pode ser levada na boca? */
-  leva(b) { return !!b && !b.jogador && !b.vivo && !b.fora && !b.naBoca && (b.miudo || b.comprimento <= this.d.comprimento * 0.62); }
+  leva(b) { return !!b && !b.jogador && b.tipo !== 'onca' && !b.vivo && !b.fora && !b.naBoca && (b.miudo || b.comprimento <= this.d.comprimento * 0.62); }
   get #perto() { return this.f.volumeEm(this.d.e.x, this.d.e.z); }
 
   /** prende a presa entre os dentes */

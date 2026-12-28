@@ -73,6 +73,11 @@ export const PEIXES = {
   kalawi: { arquivo: 'assets/modelos/kalawi.glb', bytes: 124160, leve: 'assets/modelos/kalawi.glb', bytesLeve: 124160, nome: 'Kalawi', detalhe: 'Peixe de cardume · 60 cm a 1,1 m', comprimento: 0.6, vida: 22, carne: 1, massa: 1.3, passeia: 0.7, foge: 4.6, cansado: 1.6, valor: 0.05, ritmo: 2.3, cardume: true },
 };
 
+// predadores de terra que não são crocodilos; os danos da onça são fixos, qualquer que seja a vítima
+export const FERAS = {
+  onca: { arquivo: 'assets/modelos/onca.glb', bytes: 1236740, leve: 'assets/modelos/onca.glb', bytesLeve: 1236740, nome: 'Onça-pintada', curto: 'Onça-pintada', detalhe: 'Caçadora furtiva da mata · 1,9 m sem a cauda', comprimento: 1.9, massa: 14, carne: 5, vida: 240, mordida: 30, garra: 20, anda: 1.15, trota: 2.7, corre: 9.2, espreita: 0.62, nada: 1.5 },
+};
+
 // cores compradas na loja: a textura original dá o desenho das escamas e a cor da skin dá o tom. `lum` = brilho mediano da textura
 // tipo 1 = malhas grandes de duas cores; tipo 2 = listras de tigre
 export const PRECO_SKIN = 50, PRECO_ESPECIAL = 350;
@@ -96,19 +101,19 @@ export const TEXTURAS = {
 // alturaMax: linhas de render máximas; escala: densidade máxima de pixels
 export const QUALIDADES = {
   baixa: {
-    nome: 'Baixa', crocs: 60, maxVis: 9, peixes: 4, kalawis: 10, lambaris: 30, bichos: 9, distAnimais: 62, detalheAnimais: 9, jogador: 'medio',
+    nome: 'Baixa', crocs: 60, maxVis: 9, oncas: 3, peixes: 4, kalawis: 10, lambaris: 30, bichos: 9, distAnimais: 62, detalheAnimais: 9, jogador: 'medio',
     alturaMax: 540, minEscala: 0.62, sombra: 512, alcanceSombra: 17, sombraCada: 2,
     padrao: false, relevoNormais: false, grama: 1300, areaGrama: 30, reflexo: 0, ondas: 128, ondasPassos: 1,
     lod0: 13, lod1: 34, arbustos: 34, terreno: [30, 75], particulas: 0.5, raios: false, antialias: false, receberSombra: false, aniso: 1,
   },
   media: {
-    nome: 'Média', crocs: 68, maxVis: 14, peixes: 6, kalawis: 18, lambaris: 45, bichos: 14, distAnimais: 85, detalheAnimais: 15, jogador: 'medio',
+    nome: 'Média', crocs: 68, maxVis: 14, oncas: 4, peixes: 6, kalawis: 18, lambaris: 45, bichos: 14, distAnimais: 85, detalheAnimais: 15, jogador: 'medio',
     alturaMax: 720, minEscala: 0.6, sombra: 1024, alcanceSombra: 22, sombraCada: 1,
     padrao: true, relevoNormais: true, grama: 3200, areaGrama: 40, reflexo: 0.28, ondas: 192, ondasPassos: 1,
     lod0: 20, lod1: 48, arbustos: 50, terreno: [42, 95], particulas: 0.8, raios: true, antialias: false, receberSombra: true, aniso: 2,
   },
   alta: {
-    nome: 'Alta', crocs: 80, maxVis: 24, peixes: 10, kalawis: 30, lambaris: 70, bichos: 22, distAnimais: 130, detalheAnimais: 30, jogador: 'malha',
+    nome: 'Alta', crocs: 80, maxVis: 24, oncas: 6, peixes: 10, kalawis: 30, lambaris: 70, bichos: 22, distAnimais: 130, detalheAnimais: 30, jogador: 'malha',
     alturaMax: 1440, minEscala: 0.6, sombra: 2048, alcanceSombra: 30, sombraCada: 1,
     padrao: true, relevoNormais: true, grama: 8000, areaGrama: 54, reflexo: 0.5, ondas: 256, ondasPassos: 1,
     lod0: 32, lod1: 75, arbustos: 78, terreno: [65, 130], particulas: 1, raios: true, antialias: true, receberSombra: true, aniso: 8,
