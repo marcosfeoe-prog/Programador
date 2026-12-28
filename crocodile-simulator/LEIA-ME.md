@@ -1,21 +1,18 @@
-# Crocodile Simulator · ALPHA 0.6
+# Crocodile Simulator · ALPHA 0.7
 
 Simulação experimental de crocodilo em terceira pessoa, no navegador (HTML, CSS, JavaScript, Three.js, WebGL 2).
-Os dez modelos GLB fornecidos foram mantidos na aparência original e receberam esqueletos próprios.
+Os onze modelos GLB fornecidos foram mantidos na aparência original e receberam esqueletos próprios.
 O peixe Kalawi foi modelado por código, porque nenhum GLB dele foi fornecido.
 
-## Novidades da 0.6
+## Novidades da 0.7
 
-- **Crocodilo-da-caravela-do-sul** (6,5 m; alfa 6,6 m; dominante 6,8 m): gigante moderno, veloz na água, vive na Boca do Estuário.
-- **Mortheiro** (11 m; alfa 11,5 m; dominante 12,5 m): mais de 10 toneladas, lento e devastador. Nenhum grupo o enfrenta.
-- **15 skins novas**, quatro delas especiais (350 moedas): Ossos, Shadow, Magma e Fantasma.
-- **Golpe de garras** para Austríaco, Couraçado e Asiático: atinge até dois rivais e deixa sangrando.
-- **IA sem atraso**: donos de território vigiam cinco vezes por segundo, enxergam até 48 m e avançam sobre o invasor, mesmo quando estavam ao sol, caçando ou comendo.
-- **Força em grupo**: bandos se juntam para expulsar gigantes, e os outros cercam enquanto dois ou três atacam. Vale também para o seu grupo.
-- **Fêmeas**: o rugido do adulto, em dia de acasalamento, chama uma fêmea. Sem fêmea não há ninho.
-- **Ladrões de ovos**: bichos menores, famintos, entram no ninho quando não há ninguém grande por perto. Você também pode roubar.
-- **Toca subterrânea**: Asiático e Pampa escavam o ninho; os ladrões raramente o acham e demoram para chegar aos ovos.
-- **Vida espalhada**: 60 a 80 crocodilos, cada um com seu canto, em rios, lagoas, veredas e mangue. Solitários se mudam de tempos em tempos.
+- **Mapa de 750 × 750 m** (antes, 480 × 480 m): 2,4 vezes a área, com três rios e 27 águas com nome.
+- **Três biomas novos**: **Floresta Amazônica** (sumaúmas, igapó e água preta), **Caatinga** (mandacarus, lajedos e açudes) e **Litoral** (dunas, coqueiros, praia e mar com arrebentação).
+- **Onça-pintada**: caça na mata presas pequenas e médias (até cerca de 2,7 m). Espreita agachada, congela quando a presa olha, dá o bote e recua dos grandes. **Mordida: 30 de dano. Pulo com garra: 20.** Também anda, trota, galopa, bebe, come, descansa, dorme, se lambe, nada e esturra.
+- **88 crocodilos ou mais em qualquer qualidade** (até 110 na Alta), espalhados por todos os biomas.
+- **Mesma espécie não ataca filhotes e jovens**: adultos poupam, adotam, formam grupo e defendem. Quem adotou ou alimentou você continua amigo depois que você cresce, e um não fere o outro.
+- **12 skins novas**: três do Mortheiro, sete de outras espécies e duas especiais (Galáxia e Trovão).
+- **Corrigido**: um Mortheiro adulto ameaçava o filhote que ele mesmo tinha alimentado; o aviso no topo cobria a placa de um animal.
 
 ## Jogar no Android
 
@@ -79,9 +76,10 @@ No computador, prefira `Q` a `Ctrl`: `Ctrl+W` pode fechar a aba; o jogo pede con
 - **Derrota**: você volta à margem na mesma fase, sem o que tinha juntado nela. Moedas, skins e missões continuam.
 - **Carregar**: presas de até 62% do seu tamanho cabem na boca; quanto maior, mais lento você anda. Os alfas são 10 cm maiores que os adultos.
 - **Garras**: golpe largo, de lado ou de frente. Tira menos vida que a mordida, mas acerta dois rivais e causa sangramento.
-- **Rugido**: afasta os mais fracos, provoca os mais fortes e chama o grupo. Adulto, perto de solitários da sua espécie, forma o seu grupo. Perto de outro alfa calmo, forma uma aliança entre os grupos. Como alfa, o rugido lança o grupo sobre o rival mais próximo. Filhote pia: um adulto da espécie o adota, traz comida e o defende.
+- **Rugido**: afasta os mais fracos, provoca os mais fortes e chama o grupo. Adulto, perto de solitários da sua espécie, forma o seu grupo. Perto de outro alfa calmo, forma uma aliança entre os grupos. Como alfa, o rugido lança o grupo sobre o rival mais próximo. Filhote, juvenil ou jovem pia: um adulto da espécie o adota, traz comida e o defende.
 - **Território**: vencer um dominante a partir da fase sub-adulto dá a água dele a você e 10 moedas por dia.
 - **Esconder-se**: parado, submerso ou no escuro, você é visto de mais perto.
+- **Onça**: um aviso aparece quando ela começa a observar você. Vá para a água funda: ela não entra atrás. Adulta contra adulto, ela recua ferida; abatida, serve de alimento.
 - **Caça**: peixes, sapos e garças percebem quem chega depressa. Aproxime-se devagar.
 
 ### Família
@@ -105,6 +103,8 @@ No computador, prefira `Q` a `Ctrl`: `Ctrl+W` pode fechar a aba; o jogo pede con
 | Chamado da natureza: atrair uma fêmea e formar um par | 120 |
 | Ladrão de ovos: pegar um ovo do ninho de outra espécie | 90 |
 | Nova geração: alimentar o seu ninho até 100% | 250 |
+| Seis mundos: conhecer os seis biomas | 200 |
+| Rainha da mata: derrotar uma onça-pintada | 250 |
 | Rei do pedaço: derrotar um crocodilo dominante | 300 |
 
 Cada fase nova também rende de 30 a 70 moedas, e cada filhote nascido, 40.
@@ -115,14 +115,15 @@ No menu inicial ou na pausa. Tocar em uma cor mostra o resultado no animal; comp
 
 | Crocodilo | Cores (50 moedas) | Especiais (350 moedas) |
 |---|---|---|
-| Do-sul | Melânico, Malhado, Esmeralda | |
-| Couraçado | Albino, Tigrado, Cobre | |
-| Asiático | Verde musgo, Acinzentado, Pérola | |
-| Pampa | Amarelo-dourado, Marrom escuro, Onça | |
-| Austríaco | Verde claro, Alpino | Magma |
-| Rhinosaurus | Listrado, Amarelo imponente | Ossos |
-| Haurosaurus | Cinza, Negro, Azul marinho | Shadow |
+| Do-sul | Melânico, Malhado, Esmeralda, Camuflado | Galáxia |
+| Couraçado | Albino, Tigrado, Cobre, Turquesa | Trovão |
+| Asiático | Verde musgo, Acinzentado, Pérola, Zebrado | |
+| Pampa | Amarelo-dourado, Marrom escuro, Onça, Rubi | |
+| Austríaco | Verde claro, Alpino, Prata | Magma |
+| Rhinosaurus | Listrado, Amarelo imponente, Coral | Ossos |
+| Haurosaurus | Cinza, Negro, Azul marinho, Pantera | Shadow |
 | Caravela-do-sul | Mar profundo | Fantasma |
+| Mortheiro | Titânio, Sangue ancestral, Abissal | |
 
 ## Qualidade gráfica
 
@@ -132,7 +133,7 @@ resolução e depois o preset quando o FPS cai. Se o celular esquentar ou engasg
 ## Modo diagnóstico
 
 No menu inicial ou na pausa. Mostra o esqueleto, os nomes das articulações, a malha aramada e o mapa de pesos de cada osso,
-permite ver cada fase da vida, girar qualquer articulação e testar cada animação isolada: 20 dos crocodilos (inclui comer, giro da morte e presa na boca), mais o golpe de garras e a escavação nas espécies que os têm, e 9 dos peixes.
+permite ver cada fase da vida, girar qualquer articulação e testar cada animação isolada: 20 dos crocodilos (inclui comer, giro da morte e presa na boca), mais o golpe de garras e a escavação nas espécies que os têm, 19 da onça e 9 dos peixes.
 
 ## Estrutura
 
@@ -161,10 +162,11 @@ tools/arquivo-unico.mjs  gera dist/crocodile-simulator-offline.html
 - O relógio recomeça às 6:00 a cada partida; a fase, a comida e os dias vividos ficam salvos.
 - As missões não se repetem. Depois delas, as moedas vêm dos territórios conquistados.
 - Quem está longe de você é simulado de forma simplificada: caça, briga e cuida dos filhotes sem animação, e parte da pesca é resumida em números.
-- O Mortheiro ainda não tem skins na loja.
 - O jogador é sempre macho; as fêmeas têm o mesmo corpo dos machos e aparecem identificadas na placa.
 - A toca é uma escavação na superfície: ninguém entra nela.
-- Mawsonia, Kalawi e os bichos pequenos não são jogáveis.
+- Mawsonia, Kalawi, a onça e os bichos pequenos não são jogáveis.
+- A onça não sobe em árvores nem ataca dentro da água funda.
+- O mar vai até a borda do mapa: não há ilhas nem animais marinhos próprios.
 - Os olhos fazem parte da textura do modelo, por isso os animais não piscam.
 - Correndo em terreno muito inclinado, a pata apoiada ainda pode ceder um pouco.
 - A água não corre e a maré do manguezal não sobe nem desce.
@@ -172,5 +174,5 @@ tools/arquivo-unico.mjs  gera dist/crocodile-simulator-offline.html
 
 ## Créditos
 
-Crocodilos e Mawsonia: arquivos GLB fornecidos pelo autor do projeto (gerados no Meshy AI). Three.js: licença MIT. Texturas, vegetação, céu e sons são
+Crocodilos, Mawsonia e onça: arquivos GLB fornecidos pelo autor do projeto (gerados no Meshy AI). Three.js: licença MIT. Texturas, vegetação, céu e sons são
 gerados por código deste projeto, sem arquivos de terceiros.

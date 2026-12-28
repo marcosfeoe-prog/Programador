@@ -24,6 +24,14 @@ Os dois últimos são o Crocodilo-da-caravela-do-sul e o Mortheiro (o segundo ar
 | 7 | `kalawi.py` | modela o Kalawi do zero: corpo, nadadeiras, escamas e esqueleto |
 | 8 | `leve.mjs`, `niveis.mjs` | versões leves para a IA e níveis de detalhe |
 
+A **onça-pintada** tem um caminho próprio (`onca.py`): o GLB chegou como uma malha única em plena passada. O script marca as articulações,
+espalha os pesos pela superfície, põe o animal em pose neutra (patas a prumo, cauda solta) e grava 45 ossos, com mandíbula, orelhas, escápulas e 8 segmentos de cauda:
+
+```bash
+python3 tools/rig/onca.py Jungle_Stalker.glb onca.glb
+node tools/rig/leve.mjs onca.glb assets/modelos/onca.glb 13000 3600 1536
+```
+
 Convenções: +Z é a frente, +Y é para cima, +X é a esquerda do animal; rotações de repouso são a identidade e
 `mandibula.rotation.x` positivo abre a boca (nos modelos esculpidos de boca aberta, `boca_repouso` guarda a abertura original).
 Os ossos `meia_*` ficam na junta e recebem metade da rotação dela: a pele dobra em duas etapas e não torce.

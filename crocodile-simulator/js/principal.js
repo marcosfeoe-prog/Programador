@@ -1,4 +1,4 @@
-// CROCODILE SIMULATOR ALPHA 0.6 — ponto de entrada: carga, laço principal e ligação entre os sistemas.
+// CROCODILE SIMULATOR ALPHA 0.7 — ponto de entrada: carga, laço principal e ligação entre os sistemas.
 import * as THREE from 'three';
 import { MODELOS, TEXTURAS, QUALIDADES, VERSAO, SKINS, precoDe } from './config.js';
 import { clamp, lerp, suave, pausa, anguloCurto } from './nucleo/util.js';
