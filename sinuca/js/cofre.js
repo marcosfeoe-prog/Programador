@@ -3,7 +3,7 @@
   const CP = g.CP;
   const K = 'cacapa.v1';
   const KP = 'cacapa.partida.v1';
-  const padrao = { nome: 'Você', cara: 'kika', moedas: 500, xp: 0, partidas: 0, vitorias: 0, seq: 0, tacos: ['vassoura'], taco: 'vassoura', som: true };
+  const padrao = { nome: 'Você', cara: 'kika', moedas: 500, xp: 0, partidas: 0, vitorias: 0, seq: 0, tacos: ['vassoura'], taco: 'vassoura', enigmas: [], som: true };
   const ler = (k) => {
     try {
       return JSON.parse(localStorage.getItem(k));

@@ -23,7 +23,7 @@
     pausado: false,
     aviso: null, // funções preenchidas pela interface
   };
-  const ui = (J.ui = { placar() {}, faixa() {}, fala() {}, fim() {}, forca() {}, efeito() {}, tempo() {} });
+  const ui = (J.ui = { placar() {}, faixa() {}, fala() {}, fim() {}, enigmas() {}, forca() {}, efeito() {}, tempo() {} });
 
   let cv, cx, w = 0, h = 0, dpr = 1;
   let fundo = null;
@@ -42,6 +42,7 @@
   let arrasto = null;
   let avisouTempo = 0;
   let cabineMenu = [];
+  const calmo = g.matchMedia && g.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------- câmera ----------
   function camera(e, rot, px, py, sx, sy) {
@@ -157,6 +158,7 @@
     J.naMao = true;
     J.tacadas = 0;
     J.seguidas = 0;
+    J.faltas = 0;
     quedas = [];
     iniciarTurno();
   };
@@ -175,7 +177,7 @@
 
   function guardar() {
     J.retrato = {
-      modo: J.modo, sala: J.sala.id, jogadores: J.jogadores, est: J.est, naMao: J.naMao, tacadas: J.tacadas,
+      modo: J.modo, sala: J.sala.id, jogadores: J.jogadores, est: J.est, naMao: J.naMao, tacadas: J.tacadas, seguidas: J.seguidas, faltas: J.faltas,
       bolas: J.mundo.bolas.map((b) => [b.n, +b.x.toFixed(3), +b.y.toFixed(3), b.on ? 1 : 0]),
     };
     J.retrato = JSON.parse(JSON.stringify(J.retrato));
@@ -189,6 +191,8 @@
     J.est = s.est;
     J.naMao = s.naMao;
     J.tacadas = s.tacadas || 0;
+    J.seguidas = s.seguidas || 0;
+    J.faltas = s.faltas || 0;
     J.mundo = F.novoMundo(s.bolas.map(([n, x, y, on]) => Object.assign(F.novaBola(n, x, y), { on: !!on })));
     orientarTodas();
     quedas = [];
@@ -236,6 +240,10 @@
     J.fase = 'batendo';
     bate = 0;
     forcaBatida = forca;
+    J.tiro = {
+      ang: J.ang, giro: J.efeito.b, tempo: J.tempo, saida: J.est.saida,
+      antes: Object.fromEntries(J.mundo.bolas.filter((b) => b.on).map((b) => [b.n, [b.x, b.y]])),
+    };
     J.forca = forca;
     return true;
   };
@@ -281,8 +289,12 @@
     const a = porTempo
       ? { falta: 'tempo', continua: false, grupos: J.est.grupos, vencedor: null }
       : G.avaliar(J.est, J.antes, reg);
+    if (a.falta && quem === 0) J.faltas++;
+    const certa = a.continua || (a.vencedor === quem && a.motivo === 'oito');
+    const seguidas = certa ? (J.seguidas || 0) + 1 : 0;
+    if (a.vencedor !== null) J.fase = 'fim';
+    if (J.modo === 'ia') conferirEnigmas(quem, a, reg, seguidas, porTempo);
     if (a.vencedor !== null) {
-      J.fase = 'fim';
       J.retrato = null;
       CP.cofre.partida(null);
       ui.placar();
@@ -299,7 +311,7 @@
     const est = { ...J.est, grupos: a.grupos, vez: a.continua ? quem : 1 - quem, saida: J.est.saida && porTempo ? true : false, cantada: null };
     J.est = est;
     J.naMao = !!a.falta;
-    J.seguidas = a.continua ? (J.seguidas || 0) + 1 : 0;
+    J.seguidas = seguidas;
     const prox = J.jogadores[est.vez];
     const vezDe = prox.voce ? 'Sua vez' : `Vez de ${prox.nome}`;
     if (a.falta) {
@@ -320,6 +332,17 @@
       else if (quem !== rival && a.continua && J.seguidas > 1) ui.fala(rival, f[2]);
     }
     iniciarTurno();
+  }
+
+  function conferirEnigmas(quem, a, reg, seguidas, porTempo) {
+    const meu = a.grupos ? a.grupos[0] : J.est.grupos[0];
+    const b = J.mundo.bolas[0];
+    const boas = reg.encacapadas.filter((e) => (e.n === 8 ? a.motivo === 'oito' : G.grupoDe(e.n) === meu));
+    const c = {
+      ...(J.tiro || {}), minha: quem === 0 && !porTempo, falta: a.falta, boas: quem === 0 ? boas : [], vencedor: a.vencedor, motivo: a.motivo || null,
+      seguidas, faltas: J.faltas, toques: reg.toques, contato: reg.contato, branca: [b.x, b.y],
+    };
+    ui.enigmas(CP.enigmas.conferir(c, CP.cofre.dados.enigmas));
   }
 
   J.rearrumar = function () {
@@ -607,6 +630,8 @@
   function desenhar() {
     naTela();
     cx.drawImage(fundo, 0, 0);
+    const tm = CP.temas[J.sala.tema];
+    if (tm && tm.vivo && !calmo) tm.vivo(cx, v, brilho, CP.luz);
     const mirando = J.fase === 'mirar' || J.fase === 'batendo';
     const bolas = J.mundo.bolas;
 
@@ -722,11 +747,13 @@
       if (mirando) J.pontoTaco = { x: b.x, y: b.y, a: J.ang };
       const p = J.pontoTaco;
       const rec = R + 1.1 + J.forca * 24 + (J.fase === 'rolando' ? (1 - some) * 5 - 1.1 : 0);
-      desenharTaco(imgTaco(eu().taco), p.x, p.y, p.a, rec, J.fase === 'rolando' ? some : 1);
+      desenharTaco(eu().taco, p.x, p.y, p.a, rec, J.fase === 'rolando' ? some : 1);
     }
   }
 
-  function desenharTaco(im, x, y, a, rec, alfa) {
+  function desenharTaco(id, x, y, a, rec, alfa) {
+    const im = imgTaco(id);
+    const arte = CP.tacosArte[CP.taco(id).arte];
     naMesa();
     cx.save();
     cx.globalAlpha = alfa;
@@ -745,13 +772,17 @@
     cx.lineTo(rec, 0.7);
     cx.fill();
     cx.restore();
-    cx.drawImage(im, rec, -M.ESP / 2, M.TACO, M.ESP);
+    cx.drawImage(im, rec, -im.esp / 2, M.TACO, im.esp);
+    if (arte && arte.vivo) {
+      cx.translate(rec, 0);
+      arte.vivo(cx, calmo ? 1 : brilho, alfa);
+    }
     cx.restore();
   }
 
   function tacoDoMenu() {
     const b = J.mundo.bolas[0];
-    desenharTaco(imgTaco(CP.cofre.dados.taco), b.x, b.y, Math.atan2(-15, 19), R + 2, 1);
+    desenharTaco(CP.cofre.dados.taco, b.x, b.y, Math.atan2(-15, 19), R + 2, 1);
   }
 
   CP.jogo = J;

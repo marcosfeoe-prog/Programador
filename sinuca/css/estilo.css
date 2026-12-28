@@ -63,7 +63,7 @@ h1{font:400 clamp(72px,17vh,136px)/.92 Shrikhand,Georgia,serif;color:#fff3d6;let
 .cheia{overflow-y:auto;background:rgba(48,12,13,.93)}
 .cheia .topo{max-width:1180px;margin:0 auto 14px}
 h2{color:#fff3d6;font:400 clamp(26px,5vw,38px)/1.1 Shrikhand,Georgia,serif}
-.lista-salas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;max-width:1180px;margin:0 auto}
+.lista-salas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:1040px;margin:0 auto}
 .sala{display:flex;flex-direction:column;text-align:left;overflow:hidden;padding:9px;gap:9px}
 .sala canvas{display:block;width:100%;border-radius:7px;aspect-ratio:1.55}
 .sala .txt{display:grid;gap:3px;padding:0 6px 6px;flex:1;align-content:start}
@@ -76,18 +76,42 @@ h2{color:#fff3d6;font:400 clamp(26px,5vw,38px)/1.1 Shrikhand,Georgia,serif}
 .sala[disabled] canvas{filter:grayscale(.35) brightness(.62)}
 .guardada{max-width:1180px;margin:16px auto 0;color:#fff3d6}
 .fiado{max-width:1180px;margin:18px auto 0;color:#fff3d6;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-@media (max-width:760px){.lista-salas{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.lista-salas{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .lista-tacos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:14px;max-width:1180px;margin:0 auto}
-.taco{padding:15px 17px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 14px;align-items:center}
-.taco canvas{grid-column:1/-1;width:100%;height:auto;display:block;filter:drop-shadow(0 4px 3px rgba(0,0,0,.35))}
-.taco>b{font:700 23px/1 "Barlow Condensed",sans-serif}
-.taco dl{grid-column:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 14px;margin:0}
+#filtros{display:flex;flex-wrap:wrap;gap:8px;max-width:1180px;margin:0 auto 10px}
+#filtros button{min-height:44px;padding:6px 18px;border-radius:22px;color:#fff3d6;font:700 19px/1 "Barlow Condensed",sans-serif;box-shadow:inset 0 0 0 2px #fff3d6aa}
+#filtros button[aria-pressed=true]{background:#fff3d6;color:var(--tinta)}
+#filtros small{font:500 15px/1 Barlow,sans-serif;margin-left:4px}
+.sobre-enigmas{max-width:1180px;margin:0 auto 14px;color:#fff3d6}
+.taco{padding:15px 17px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr;gap:10px 14px;align-items:center}
+.taco>*{grid-column:1/-1}
+.taco .nome{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.taco .nome b{font:700 23px/1 "Barlow Condensed",sans-serif}
+.raridade{flex:none;padding:5px 11px 6px;border-radius:6px;font:700 16px/1 "Barlow Condensed",sans-serif}
+.desenho{width:100%;height:auto;display:block;filter:drop-shadow(0 4px 3px rgba(0,0,0,.35))}
+.taco dl{grid-column:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 14px;margin:0;align-self:end}
 .taco dl div{display:grid;grid-template-columns:46px minmax(0,1fr);align-items:center;gap:6px;font-size:14px}
 .taco dt{line-height:1}
 .taco dd{margin:0;height:8px;border-radius:4px;background:#d3bf92;overflow:hidden}
 .taco dd i{display:block;height:100%;background:var(--petroleo)}
-.taco .bt{min-width:112px;font-size:19px;padding-inline:12px}
-.taco .uso{font:700 18px/1 "Barlow Condensed",sans-serif;color:var(--petroleo);text-align:center;min-width:112px}
+.taco .acao{grid-column:2;min-width:112px;align-self:end}
+.taco .bt{font-size:19px;padding-inline:12px}
+.taco .uso{font:700 18px/48px "Barlow Condensed",sans-serif;color:var(--petroleo);text-align:center}
+.misterio{color:#f6ead2;background:linear-gradient(#26182b,#150e1c);box-shadow:inset 0 0 0 3px #150e1c,inset 0 0 0 5px var(--r),0 3px 0 #0a0610,0 8px 18px rgba(0,0,0,.4)}
+.misterio dd{background:#4a3a52}
+.misterio dd i{background:#e9d3a0}
+.misterio .uso{color:#f6b820}
+.misterio .desenho{filter:none}
+.conto{font-size:16px;line-height:1.35;align-self:start}
+.charada{display:grid;gap:3px;font-size:16px;line-height:1.35}
+.charada details{font-size:15px}
+.charada summary{display:inline-block;min-height:30px;line-height:30px;color:#f6b820;font-weight:700;cursor:pointer}
+.charada .feito{color:#8fdca8;font-weight:700;font-size:15px;line-height:30px}
+#achado{position:fixed;z-index:5;left:50%;top:calc(var(--meio,42%) + 6px);width:min(88vw,520px);transform:translate(-50%,-50%) scale(.9);padding:16px 22px;border-radius:12px;text-align:center;color:#fff3d6;background:linear-gradient(#26182b,#150e1c);box-shadow:inset 0 0 0 3px #150e1c,inset 0 0 0 5px var(--r,#f6b820),0 14px 34px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+#achado.ve{opacity:1;transform:translate(-50%,-50%)}
+#achado canvas{display:block;width:100%;height:auto;margin:8px 0}
+#achado small{font-size:16px;color:#f6b820;font-weight:700}
+#achado b{display:block;font:700 25px/1.1 "Barlow Condensed",sans-serif}
 
 /* ---------- duelo ---------- */
 #duelo{display:grid;place-items:center;background:rgba(48,12,13,.82)}
@@ -148,6 +172,8 @@ h2{color:#fff3d6;font:400 clamp(26px,5vw,38px)/1.1 Shrikhand,Georgia,serif}
 #frases button:hover{background:#fff}
 @media (max-width:620px){
   #hud{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .treinando #hud{grid-template-columns:minmax(0,220px)}
+  #filtros{gap:6px}#filtros button{padding:6px 12px;font-size:17px}#filtros small{font-size:14px}
   #hud>#bt-pausa{position:fixed;left:calc(8px + var(--sl));bottom:calc(10px + var(--sb));top:auto}
   #hud>#bt-frases{position:fixed;right:calc(8px + var(--sr));bottom:calc(10px + var(--sb));top:auto}
   .valendo{position:fixed;left:50%;bottom:calc(10px + var(--sb));transform:translateX(-50%);display:flex;gap:7px;align-items:baseline;padding:11px 18px}
@@ -185,8 +211,8 @@ h3{font:400 30px/1.1 Shrikhand,Georgia,serif;color:var(--tomate);margin-bottom:1
 .nota{margin:14px 0;text-align:left;font-weight:700}
 #dl-perfil label{display:block;text-align:left;font-weight:700;font-size:15px}
 #i-nome{width:100%;height:46px;padding:0 13px;margin:4px 0 14px;border:2px solid #a87a3a;border-radius:9px;background:#fffaf0;user-select:text;-webkit-user-select:text}
-#caras{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;justify-items:center;margin-bottom:12px}
-#caras .cara{width:62px;height:62px}
+#caras{display:grid;grid-template-columns:repeat(5,1fr);gap:11px;justify-items:center;margin-bottom:12px}
+#caras .cara{width:54px;height:54px}
 #caras [aria-pressed=true]{box-shadow:0 0 0 3px var(--esmalte),0 0 0 6px var(--tomate)}
 #dl-perfil .bt{margin-top:14px;width:100%}
 #fim-caras{display:flex;justify-content:center;margin-bottom:12px}

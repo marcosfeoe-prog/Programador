@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Caçapa</title>
-<meta name="claude:search" content="Jogo de sinuca (bilhar, bola 8) para celular e computador, em português. A pessoa mira arrastando na mesa, puxa a força, dá efeito na branca e joga contra personagens de boteco, contra alguém no mesmo aparelho ou sozinha no treino. Ganha moedas para comprar tacos e abrir salas. Visual de bar brasileiro: ladrilho hidráulico, placas esmaltadas e mesa vista de cima.">
+<meta name="claude:search" content="Jogo de sinuca (bilhar, bola 8) para celular e computador, em português. A pessoa mira arrastando na mesa, puxa a força, dá efeito na branca e joga contra personagens de boteco, contra alguém no mesmo aparelho ou sozinha no treino. Ganha moedas para abrir salas e juntar tacos de cinco raridades, alguns com charadas para resolver. Visual de bar brasileiro: ladrilho hidráulico, placas esmaltadas e mesas vistas de cima.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1f6b45">
 <link rel="icon" href="icone.svg" type="image/svg+xml">
@@ -40,7 +40,7 @@
 <section id="salas" class="cena cheia" hidden>
   <header class="topo">
     <button class="placa redondo voltar" aria-label="Voltar"><svg viewBox="0 0 24 24"><path d="M15 4L7 12L15 20"/></svg></button>
-    <h2>Escolha a sala</h2>
+    <h2 id="salas-titulo">Escolha a sala</h2>
     <span class="vao"></span>
     <span class="placa moedas"><i class="ficha"></i><b class="saldo"></b></span>
   </header>
@@ -56,6 +56,10 @@
     <span class="vao"></span>
     <span class="placa moedas"><i class="ficha"></i><b class="saldo"></b></span>
   </header>
+  <div id="filtros" role="group" aria-label="Filtrar tacos">
+    <button data-f="todos">Todos</button><button data-f="enigmas">Enigmáticos <small id="n-enigmas"></small></button><button data-f="meus">Meus tacos</button>
+  </div>
+  <p class="sobre-enigmas">Os tacos enigmáticos podem ser comprados ou ganhos de graça: resolva a charada jogando valendo.</p>
   <div class="lista-tacos" id="lista-tacos"></div>
 </section>
 
@@ -84,6 +88,7 @@
     <div id="roda" role="slider" tabindex="0" aria-label="Ajuste fino da mira" aria-valuenow="0"></div>
   </aside>
   <div id="faixa" role="status" aria-live="polite"></div>
+  <div id="achado" role="status" aria-live="polite"></div>
   <div id="frases" class="placa" hidden></div>
 </section>
 
@@ -131,9 +136,10 @@
     <section><h4>Efeito</h4><p>Toque na bola branca à direita e escolha onde o taco bate: em cima ela segue, embaixo ela volta, nos lados ela abre ou fecha na tabela.</p></section>
     <section><h4>Regras</h4><p>Quem encaçapa a primeira bola depois da saída fica com aquele grupo: lisas (1 a 7) ou listradas (9 a 15). Limpe o seu e mate a 8. Se a 8 cair antes da hora ou junto com uma falta, você perde.</p></section>
     <section><h4>Faltas</h4><p>Branca na caçapa, bater primeiro na bola errada, nenhuma bola na tabela depois do toque ou tempo esgotado. O adversário põe a branca onde quiser.</p></section>
+    <section><h4>Enigmas</h4><p>Cada taco enigmático guarda uma charada. Faça numa partida valendo o que ela pede e o taco é seu, sem gastar moedas.</p></section>
     <section><h4>No teclado</h4><p>Setas esquerda e direita giram a mira (com Shift, bem fino). Setas para cima e para baixo mudam a força. Espaço dá a tacada.</p></section>
   </div>
-  <p class="nota">No Salão Aurora e no Hotel Mirante é preciso escolher a caçapa da 8 antes da tacada.</p>
+  <p class="nota">No Salão Aurora, no Observatório Esquecido e no Hotel Mirante é preciso escolher a caçapa da 8 antes da tacada.</p>
   <button class="bt" data-fecha>Entendi</button>
 </dialog>
 
@@ -142,8 +148,11 @@
 <script src="js/fisica.js"></script>
 <script src="js/regras.js"></script>
 <script src="js/ia.js"></script>
+<script src="js/enigmas.js"></script>
 <script src="js/dados.js"></script>
 <script src="js/bolas.js"></script>
+<script src="js/tacos-arte.js"></script>
+<script src="js/temas.js"></script>
 <script src="js/mesa.js"></script>
 <script src="js/som.js"></script>
 <script src="js/cofre.js"></script>

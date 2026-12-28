@@ -84,7 +84,7 @@
   }
 
   function novoRegistro() {
-    return { primeira: null, encacapadas: [], tabelaDepois: false, tabelas: new Set(), branca: false };
+    return { primeira: null, encacapadas: [], tabelaDepois: false, tabelas: new Set(), branca: false, toques: {}, contato: null };
   }
 
   function novoMundo(bolas) {
@@ -248,7 +248,11 @@
       a.vx -= j * nx; a.vy -= j * ny;
       b.vx += j * nx; b.vy += j * ny;
       const reg = mundo.reg;
-      if (reg.primeira === null && (a.n === 0 || b.n === 0)) reg.primeira = a.n || b.n;
+      if (reg.primeira === null && (a.n === 0 || b.n === 0)) {
+        reg.primeira = a.n || b.n;
+        const c = a.n === 0 ? a : b;
+        reg.contato = [c.x, c.y];
+      }
       if (mundo.sons && vn > 3) mundo.sons.push({ tipo: 'bola', v: vn, x: a.x });
     }
     a.x += a.vx * t; a.y += a.vy * t;
@@ -298,7 +302,10 @@
       const reg = mundo.reg;
       if (s.bico) {
         if (reg.primeira !== null) reg.tabelaDepois = true;
-        if (b.n) reg.tabelas.add(b.n);
+        if (b.n) {
+          reg.tabelas.add(b.n);
+          if (!reg.toques[b.n]) reg.toques[b.n] = [b.x, b.y];
+        }
       }
       if (mundo.sons && -vn > 5) mundo.sons.push({ tipo: 'tabela', v: -vn, x: b.x });
     }

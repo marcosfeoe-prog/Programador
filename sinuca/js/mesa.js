@@ -111,7 +111,8 @@
   // Desenha a mesa em unidades de mesa; `e` = pixels por unidade.
   function mesa(x, sala, e) {
     const B = BORDA;
-    const [mad, esc] = sala.madeira;
+    const tm = CP.temas[sala.tema] || {};
+    const esc = sala.madeira[1];
     const L = W + 2 * B;
     const A = H + 2 * B;
     const quad = 6; // resolução da madeira por unidade
@@ -178,6 +179,10 @@
       x.save();
       x.translate(x1, y1);
       x.rotate(Math.atan2(y2 - y1, x2 - x1));
+      if (tm.filete) {
+        tm.filete(x, comp2, fc, fe);
+        return x.restore();
+      }
       x.fillStyle = fe;
       x.fillRect(0, -0.95, comp2, 1.9);
       const n = Math.round(comp2 / 2.4);
@@ -199,9 +204,14 @@
     filete(W + o, -2, W + o, H + 2);
 
     // marcações da tabela: losangos de osso com aro de latão
+    let quantas = 0;
     const mira = (mx, my) => {
       x.save();
       x.translate(mx, my);
+      if (tm.mira) {
+        tm.mira(x, quantas++);
+        return x.restore();
+      }
       x.rotate(Math.PI / 4);
       x.fillStyle = '#7a5520';
       x.fillRect(-1.05, -1.05, 2.1, 2.1);
@@ -245,6 +255,7 @@
     x.fillStyle = x.createPattern(pelo, 'repeat');
     x.fillRect(-FUNDO * 8, -FUNDO * 8, (W + 2 * FUNDO) * 8, (H + 2 * FUNDO) * 8);
     x.restore();
+    if (tm.pano) tm.pano(x, sala);
     // linha de saída com o "D" das mesas de sinuca
     x.strokeStyle = 'rgba(255,248,225,.34)';
     x.lineWidth = 0.42;
@@ -344,10 +355,8 @@
     // cantoneiras e aros de latão
     const latao = (lx, ly, r) => {
       const gl = x.createLinearGradient(lx - r, ly - r, lx + r, ly + r);
-      gl.addColorStop(0, '#f7dd9a');
-      gl.addColorStop(0.35, '#c8933c');
-      gl.addColorStop(0.6, '#8f5f20');
-      gl.addColorStop(1, '#e0b25a');
+      const mt = tm.metal || ['#f7dd9a', '#c8933c', '#8f5f20', '#e0b25a'];
+      [0, 0.35, 0.6, 1].forEach((k, i) => gl.addColorStop(k, mt[i]));
       return gl;
     };
     for (const c of CACAPAS) {
@@ -386,6 +395,7 @@
       x.strokeStyle = 'rgba(70,38,8,.75)';
       x.lineWidth = 0.32;
       x.stroke();
+      if (tm.canto) tm.canto(x, c.canto);
       // parafusos
       for (const [ax, ay] of c.canto ? [[-9.9, 5.4], [5.4, -9.9], [-9.2, -9.2]] : [[-8.2, -11], [8.2, -11]]) {
         x.fillStyle = '#7a4f18';
@@ -426,14 +436,20 @@
     x.save();
     x.translate(v.ox, v.oy);
     x.rotate(v.rot);
-    x.fillStyle = x.createPattern(ladrilho(sala.piso, Math.round(T)), 'repeat');
-    const G2 = (w + h) * 2;
-    x.fillRect(-G2, -G2, G2 * 2, G2 * 2);
-    x.restore();
+    const tm = CP.temas[sala.tema];
     const c = v.tela(W / 2, H / 2);
+    if (tm) {
+      x.scale(v.e, v.e);
+      tm.piso(x, sala.piso, Math.max(150, ((w + h) / v.e) * 0.75));
+    } else {
+      x.fillStyle = x.createPattern(ladrilho(sala.piso, Math.round(T)), 'repeat');
+      const G2 = (w + h) * 2;
+      x.fillRect(-G2, -G2, G2 * 2, G2 * 2);
+    }
+    x.restore();
     const gr = x.createRadialGradient(c.x, c.y, 60 * v.e, c.x, c.y, 175 * v.e);
-    gr.addColorStop(0, 'rgba(24,8,6,.46)');
-    gr.addColorStop(1, 'rgba(18,6,5,.86)');
+    gr.addColorStop(0, tm ? 'rgba(4,6,14,0)' : 'rgba(24,8,6,.46)');
+    gr.addColorStop(1, tm ? 'rgba(4,6,14,.4)' : 'rgba(18,6,5,.86)');
     x.fillStyle = gr;
     x.fillRect(0, 0, w, h);
     x.translate(v.ox, v.oy);
@@ -552,6 +568,8 @@
   }
 
   function taco(t, e) {
+    const especial = CP.tacosArte[t.arte];
+    if (especial) return especial.para(e);
     const cv = tela(TACO * e, ESP * e);
     const x = cv.getContext('2d');
     x.scale(e, e);
@@ -579,6 +597,7 @@
     gr.addColorStop(1, 'rgba(0,0,0,.55)');
     x.fillStyle = gr;
     x.fillRect(0, -2, TACO, 4);
+    cv.esp = ESP;
     return cv;
   }
 

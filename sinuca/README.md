@@ -23,12 +23,29 @@ celular na mesma rede (use o IP do computador).
 
 ## Modos
 
-- **Jogar valendo**: contra 8 personagens em 4 salas, com entrada, prêmio, níveis e tempo
-  por tacada. Nas duas últimas salas é preciso escolher a caçapa da 8.
-- **Dois jogadores**: no mesmo aparelho.
-- **Treino livre**: sem regras nem tempo, com linha de mira longa.
+- **Jogar valendo**: contra 10 personagens em 6 salas, com entrada, prêmio, níveis e tempo
+  por tacada. Nas três salas mais caras é preciso escolher a caçapa da 8.
+- **Dois jogadores**: no mesmo aparelho, na mesa que quiserem.
+- **Treino livre**: sem regras nem tempo, com linha de mira longa, em qualquer mesa.
 
-Moedas compram 8 tacos com força, mira, efeito e tempo diferentes. Progresso e partida em
+Duas mesas têm desenho próprio de ponta a ponta (piso, pano, madeira, metal e animação em
+volta): **Palafita do Igarapé** e **Observatório Esquecido**.
+
+## Tacos
+
+São 18, em cinco raridades: Comum, Incomum, Raro, Épico e Lendário. Dez deles são
+**enigmáticos**: dá para comprar com moedas ou ganhar de graça resolvendo a charada numa
+partida valendo.
+
+| Raridade | Tacos | Enigmáticos |
+|---|---|---|
+| Comum | Cabo de Vassoura, Peroba | Bilhete Rasgado, Nó Cego |
+| Incomum | Azulejo, Calçadão | Chave Sem Porta, Relógio Parado |
+| Raro | Cordel, Arara | Labirinto, Olho da Coruja |
+| Épico | Jacarandá | Maré de Vidro, Eclipse |
+| Lendário | Ouro Preto | Boitatá, A Décima Sexta |
+
+Progresso e partida em
 andamento ficam guardados no navegador (`localStorage`). Não há partida on-line.
 
 ## Código
@@ -39,7 +56,10 @@ js/regras.js     faltas, grupos e fim de jogo (sem DOM)
 js/ia.js         adversário: testa tacadas na própria física e erra conforme o nível
 js/dados.js      salas, tacos, personagens e retratos
 js/bolas.js      bolas em 3D pixel a pixel
-js/mesa.js       piso, mesa e tacos
+js/mesa.js       piso, mesa e tacos simples
+js/temas.js      mesas personalizadas
+js/tacos-arte.js tacos enigmáticos, com a parte animada
+js/enigmas.js    confere as charadas depois de cada tacada (sem DOM)
 js/som.js        sons sintetizados
 js/cofre.js      dados guardados
 js/jogo.js       turnos, animações e desenho de cada quadro

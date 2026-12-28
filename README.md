@@ -160,7 +160,7 @@ controles feitos para **celular**. Com o servidor rodando (`npm start`), abra
 # Caçapa — Sinuca de Boteco (pasta `sinuca/`)
 
 Terceiro jogo do repositório: sinuca com a regra da **bola 8**, vista de cima, para
-**celular** e PC. Tem adversários em quatro salas, modo para dois no mesmo aparelho, treino,
-tacos para comprar e física com efeito na branca. Abra `sinuca/index.html` direto no
+**celular** e PC. Tem adversários em seis salas, modo para dois no mesmo aparelho, treino,
+18 tacos em cinco raridades (dez com charadas) e física com efeito na branca. Abra `sinuca/index.html` direto no
 navegador ou, com o servidor rodando, `http://localhost:8080/sinuca/`. Detalhes em
 [`sinuca/README.md`](sinuca/README.md).

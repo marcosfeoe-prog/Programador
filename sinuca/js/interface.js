@@ -36,6 +36,7 @@
     saldo();
     if (c === 'menu') menu();
     if (c === 'salas') salas();
+    loja.ativa = false;
     if (c === 'loja') loja();
     medir();
   }
@@ -72,31 +73,39 @@
     c.getContext('2d').drawImage(CP.mesa.salao(s, v, 496, 320), 0, 0);
     return (minis[s.id] = c);
   }
+  let livre = null; // modo sem aposta que está escolhendo a mesa: 'dois' ou 'treino'
   function salas() {
     const nv = CP.cofre.nivel();
+    $('salas-titulo').textContent = livre ? 'Escolha a mesa' : 'Escolha a sala';
+    $('salas').querySelector('.moedas').hidden = !!livre;
+    const lista = livre ? [CP.SALA_LIVRE, ...CP.SALAS] : CP.SALAS;
     $('lista-salas').replaceChildren(
-      ...CP.SALAS.map((s) => {
+      ...lista.map((s) => {
         const b = el('button', 'placa sala');
         const t = el('span', 'txt');
         t.append(el('b', '', s.nome), el('small', '', s.lugar));
-        const vale = el('span', 'vale');
-        vale.append(el('em', '', 'Entrada ' + num(s.entrada)), el('span', '', 'Prêmio ' + num(s.entrada * 2)));
-        t.append(vale);
-        const preso = nv < s.nivel;
-        if (preso) t.append(el('span', 'tranca', `Abre no nível ${s.nivel}`));
-        else if (D.moedas < s.entrada) t.append(el('span', 'tranca', 'Faltam moedas'));
-        else if (s.cantar) t.append(el('small', '', 'Precisa cantar a caçapa da 8'));
-        b.disabled = preso || D.moedas < s.entrada;
+        if (!livre) {
+          const vale = el('span', 'vale');
+          vale.append(el('em', '', 'Entrada ' + num(s.entrada)), el('span', '', 'Prêmio ' + num(s.entrada * 2)));
+          t.append(vale);
+          const preso = nv < s.nivel;
+          if (preso) t.append(el('span', 'tranca', `Abre no nível ${s.nivel}`));
+          else if (D.moedas < s.entrada) t.append(el('span', 'tranca', 'Faltam moedas'));
+          else if (s.cantar) t.append(el('small', '', 'Precisa cantar a caçapa da 8'));
+          b.disabled = preso || D.moedas < s.entrada;
+        }
         b.append(mini(s), t);
         b.addEventListener('click', () => {
           CP.som.toque();
-          valendo(s);
+          if (livre === 'dois') doisJogadores(s);
+          else if (livre) treinar(s);
+          else valendo(s);
         });
         return b;
       })
     );
-    $('guardada').hidden = CP.cofre.aberta()?.modo !== 'ia';
-    $('fiado').hidden = D.moedas >= CP.SALAS[0].entrada;
+    $('guardada').hidden = !!livre || CP.cofre.aberta()?.modo !== 'ia';
+    $('fiado').hidden = !!livre || D.moedas >= CP.SALAS[0].entrada;
   }
   clique('bt-fiado', () => {
     D.moedas += 300;
@@ -107,59 +116,129 @@
   });
 
   // ---------- loja ----------
-  function loja() {
-    $('lista-tacos').replaceChildren(
-      ...CP.TACOS.map((t) => {
-        const c = el('div', 'placa taco');
-        const dl = el('dl');
-        for (const [n, k] of [['Força', 'f'], ['Mira', 'm'], ['Efeito', 'e'], ['Tempo', 't']]) {
-          const d = el('div');
-          const dd = el('dd');
-          const i = el('i');
-          i.style.width = t[k] * 10 + '%';
-          dd.append(i);
-          dd.setAttribute('aria-label', `${t[k]} de 10`);
-          d.append(el('dt', '', n), dd);
-          dl.append(d);
-        }
-        const im = CP.mesa.taco(t, 7);
-        c.append(im, el('b', '', t.nome));
-        const tem = D.tacos.includes(t.id);
-        let acao;
-        if (D.taco === t.id) acao = el('span', 'uso', 'Em uso');
-        else {
-          acao = el('button', tem ? 'bt claro' : 'bt');
-          if (tem) acao.textContent = 'Usar';
-          else acao.append(el('i', 'ficha'), ' ' + num(t.preco));
-          acao.setAttribute('aria-label', tem ? `Usar ${t.nome}` : `Comprar ${t.nome} por ${num(t.preco)} moedas`);
-          acao.disabled = !tem && D.moedas < t.preco;
-          acao.addEventListener('click', () => {
-            if (!tem) {
-              D.moedas -= t.preco;
-              D.tacos.push(t.id);
-              CP.som.moeda();
-            } else CP.som.toque();
-            D.taco = t.id;
-            CP.cofre.salvar();
-            saldo();
-            const y = $('loja').scrollTop;
-            loja();
-            $('loja').scrollTop = y;
-          });
-        }
-        acao.style.gridRow = '2 / 4';
-        acao.style.gridColumn = '2';
-        c.append(dl, acao);
-        return c;
-      })
-    );
+  const ORDEM = Object.keys(CP.RARIDADES);
+  const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const etiqueta = (r) => {
+    const e = el('span', 'raridade', CP.RARIDADES[r].nome);
+    e.style.background = CP.RARIDADES[r].cor;
+    e.style.color = CP.RARIDADES[r].tinta;
+    return e;
+  };
+  let filtro = 'todos';
+  let vitrine = []; // tacos com parte viva: { cv, im, vivo, visto }
+  const olheiro = new IntersectionObserver((es) => es.forEach((e) => vitrine.forEach((q) => q.cv === e.target && (q.visto = e.isIntersecting))), { root: $('loja') });
+  function retratoTaco(t) {
+    const im = CP.mesa.taco(t, 8);
+    const arte = CP.tacosArte[t.arte];
+    if (!arte?.vivo) return im;
+    const cv = CP.mesa.tela(im.width, im.height);
+    const q = { cv, im, vivo: arte.vivo, visto: true };
+    pintarVivo(q, 1.3);
+    if (!calmo) vitrine.push(q), olheiro.observe(cv);
+    return cv;
   }
+  function pintarVivo(q, t) {
+    const x = q.cv.getContext('2d');
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.clearRect(0, 0, q.cv.width, q.cv.height);
+    x.drawImage(q.im, 0, 0);
+    const e = q.im.width / CP.mesa.TACO;
+    x.setTransform(e, 0, 0, e, 0, q.im.height / 2);
+    x.save();
+    q.vivo(x, t, 1);
+    x.restore();
+  }
+  function animarLoja(agora) {
+    if (cena !== 'loja' || !vitrine.length) return;
+    for (const q of vitrine) if (q.visto) pintarVivo(q, agora / 1000);
+    requestAnimationFrame(animarLoja);
+  }
+  function cartao(t) {
+    const c = el('article', 'placa taco' + (t.enigma ? ' misterio' : ''));
+    c.style.setProperty('--r', CP.RARIDADES[t.r].cor);
+    const dl = el('dl');
+    for (const [n, k] of [['Força', 'f'], ['Mira', 'm'], ['Efeito', 'e'], ['Tempo', 't']]) {
+      const d = el('div');
+      const dd = el('dd');
+      const i = el('i');
+      i.style.width = t[k] * 10 + '%';
+      dd.append(i);
+      dd.setAttribute('aria-label', `${t[k]} de 10`);
+      d.append(el('dt', '', n), dd);
+      dl.append(d);
+    }
+    const nome = el('b', '', t.nome);
+    const topo = el('div', 'nome');
+    topo.append(nome, etiqueta(t.r));
+    const im = retratoTaco(t);
+    im.classList.add('desenho');
+    c.append(topo, im);
+    if (t.enigma) {
+      const feito = D.enigmas.includes(t.id);
+      const q = el('div', 'charada');
+      q.append(el('p', '', `“${t.enigma}”`));
+      if (feito) q.append(el('span', 'feito', 'Enigma resolvido'));
+      else {
+        const dica = el('details');
+        dica.append(el('summary', '', 'Ver dica'), el('span', '', t.dica));
+        q.append(dica);
+      }
+      c.append(q);
+    }
+    if (t.conto) c.append(el('p', 'conto', t.conto));
+    const tem = D.tacos.includes(t.id);
+    let acao;
+    if (D.taco === t.id) acao = el('span', 'uso', 'Em uso');
+    else {
+      acao = el('button', tem ? 'bt claro' : 'bt');
+      if (tem) acao.textContent = 'Usar';
+      else acao.append(el('i', 'ficha'), ' ' + num(t.preco));
+      acao.setAttribute('aria-label', tem ? `Usar ${t.nome}` : `Comprar ${t.nome} por ${num(t.preco)} moedas`);
+      acao.disabled = !tem && D.moedas < t.preco;
+      acao.addEventListener('click', () => {
+        if (!tem) {
+          D.moedas -= t.preco;
+          D.tacos.push(t.id);
+          CP.som.moeda();
+        } else CP.som.toque();
+        D.taco = t.id;
+        CP.cofre.salvar();
+        saldo();
+        const y = $('loja').scrollTop;
+        loja();
+        $('loja').scrollTop = y;
+      });
+    }
+    acao.classList.add('acao');
+    c.append(dl, acao);
+    return c;
+  }
+  const FILTROS = { todos: () => true, enigmas: (t) => !!t.enigma, meus: (t) => D.tacos.includes(t.id) };
+  function loja() {
+    olheiro.disconnect();
+    const rodando = vitrine.length > 0 && cena === 'loja' && loja.ativa;
+    vitrine = [];
+    const lista = CP.TACOS.filter(FILTROS[filtro]).sort((a, b) => ORDEM.indexOf(a.r) - ORDEM.indexOf(b.r) || !!a.enigma - !!b.enigma || a.preco - b.preco);
+    $('lista-tacos').replaceChildren(...lista.map(cartao));
+    todos('#filtros button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.f === filtro));
+    $('n-enigmas').textContent = `${D.enigmas.length} de ${CP.enigmas.IDS.length}`;
+    loja.ativa = vitrine.length > 0;
+    if (vitrine.length && !rodando) requestAnimationFrame(animarLoja);
+  }
+  todos('#filtros button').forEach((b) =>
+    b.addEventListener('click', () => {
+      CP.som.toque();
+      filtro = b.dataset.f;
+      loja();
+      $('loja').scrollTop = 0;
+    })
+  );
 
   // ---------- começar ----------
   const voce = () => ({ nome: D.nome, cara: D.cara, voce: true, ia: null, taco: D.taco });
   let ultimo = null;
   function valendo(sala, mesmo) {
-    if (D.moedas < sala.entrada) return ir('salas');
+    if (D.moedas < sala.entrada) return escolher(null)();
     let id = mesmo;
     if (!id) {
       const op = sala.rivais.filter((r) => r !== D.cara && (!ultimo || r !== ultimo.id));
@@ -171,7 +250,7 @@
     D.partidas++;
     CP.cofre.salvar();
     const tacos = ['peroba', 'azulejo', 'cordel', 'jacaranda'];
-    const rival = { nome: p.nome, cara: p.id, id: p.id, voce: false, ia: p.nivel, taco: tacos[p.nivel] };
+    const rival = { nome: p.nome, cara: p.id, id: p.id, voce: false, ia: p.nivel, taco: p.taco || tacos[p.nivel] };
     const comeca = Math.random() < 0.5 ? 0 : 1;
     const js = [voce(), rival];
     ir('duelo');
@@ -206,26 +285,30 @@
   function retomar(s) {
     J.fase = 'mirar';
     preparar(s.modo);
+    if (s.modo === 'dois') mesaDois = CP.SALAS.find((q) => q.id === s.sala) || CP.SALA_LIVRE;
     if (s.modo === 'ia') ultimo = { sala: CP.SALAS.find((q) => q.id === s.sala), id: s.jogadores[1].id };
     J.retomar(s);
     ir('partida');
   }
-  const doisJogadores = () => {
+  let mesaDois = CP.SALA_LIVRE;
+  const doisJogadores = (sala) => {
+    mesaDois = sala;
     const outra = CP.GENTE.find((q) => q.id !== D.cara && q.id === 'lia') || CP.GENTE[0];
     comecar({
-      modo: 'dois', sala: CP.SALA_LIVRE, comeca: Math.random() < 0.5 ? 0 : 1,
+      modo: 'dois', sala, comeca: Math.random() < 0.5 ? 0 : 1,
       jogadores: [
         { nome: D.nome === 'Você' ? 'Jogador 1' : D.nome, cara: D.cara, ia: null, taco: D.taco },
         { nome: 'Jogador 2', cara: outra.id, ia: null, taco: D.taco },
       ],
     });
   };
-  const treinar = () => comecar({ modo: 'treino', sala: CP.SALA_LIVRE, comeca: 0, jogadores: [voce(), voce()] });
+  const treinar = (sala) => comecar({ modo: 'treino', sala, comeca: 0, jogadores: [voce(), voce()] });
 
-  clique('bt-jogar', () => ir('salas'));
+  const escolher = (modo) => () => ((livre = modo), ir('salas'));
+  clique('bt-jogar', escolher(null));
   clique('bt-tacos', () => ir('loja'));
-  clique('bt-dois', doisJogadores);
-  clique('bt-treino', treinar);
+  clique('bt-dois', escolher('dois'));
+  clique('bt-treino', escolher('treino'));
   clique('bt-continuar', () => retomar(CP.cofre.aberta()));
   todos('.voltar').forEach((b) => b.addEventListener('click', () => (CP.som.toque(), ir('menu'))));
 
@@ -292,6 +375,31 @@
     setTimeout(() => b.remove(), 2800);
   };
 
+  // Enigmas resolvidos na tacada: o taco passa a ser do jogador.
+  let achados = [];
+  let ta = 0;
+  J.ui.enigmas = (ids) => {
+    achados = ids.map(CP.taco);
+    if (!ids.length) return;
+    for (const t of achados) {
+      D.enigmas.push(t.id);
+      t.ja = D.tacos.includes(t.id);
+      if (t.ja) D.moedas += Math.round(t.preco / 5);
+      else D.tacos.push(t.id);
+    }
+    CP.cofre.salvar();
+    if (J.fase === 'fim') return; // sai no resumo da partida
+    const t = achados[achados.length - 1];
+    const a = $('achado');
+    a.replaceChildren(el('small', '', achados.length > 1 ? `${achados.length} enigmas resolvidos` : 'Enigma resolvido'), CP.mesa.taco(t, 6), el('b', '', premioDe(t)));
+    a.style.setProperty('--r', CP.RARIDADES[t.r].cor);
+    a.classList.add('ve');
+    CP.som.vitoria();
+    clearTimeout(ta);
+    ta = setTimeout(() => a.classList.remove('ve'), 3800);
+  };
+  const premioDe = (t) => (t.ja ? `${t.nome}: +${num(Math.round(t.preco / 5))} moedas` : `${t.nome} agora é seu`);
+
   // ---------- controles ----------
   const tela = $('tela');
   tela.addEventListener('pointerdown', (e) => {
@@ -332,7 +440,8 @@
     const x = c.getContext('2d');
     x.translate(c.width, 0);
     x.rotate(Math.PI / 2);
-    x.drawImage(im, 0, 0, c.height * 1.5, c.width);
+    const grosso = (c.width * im.esp) / 4;
+    x.drawImage(im, 0, (c.width - grosso) / 2, c.height * 1.5, grosso);
   }
   let puxa = null;
   forca.addEventListener('pointerdown', (e) => {
@@ -547,6 +656,7 @@
         D.moedas += bonus;
         premio.append(el('br'), `Nível ${agora}! Bônus de ${num(bonus)} moedas`);
       }
+      for (const t of motivo === 'desistiu' ? [] : achados) premio.append(el('br'), `Enigma resolvido! ${premioDe(t)}`);
       CP.cofre.salvar();
     }
     setTimeout(() => {
@@ -559,7 +669,7 @@
   clique('fim-menu', () => ($('dl-fim').close(), sair()));
   clique('fim-revanche', () => {
     $('dl-fim').close();
-    if (J.modo === 'dois') return doisJogadores();
+    if (J.modo === 'dois') return doisJogadores(mesaDois);
     const { sala, id } = ultimo;
     J.irMenu();
     valendo(sala, id);
