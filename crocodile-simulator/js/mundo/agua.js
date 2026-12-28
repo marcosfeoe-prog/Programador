@@ -109,7 +109,7 @@ export class Agua {
             vec2 io = vec2(gx, gz) / (2.0 * uOndaPx * uOnda.z) * 0.85; n -= io / (1.0 + length(io) * 1.4); espuma = c.b; lodo = c.a; } }
           vec3 N = normalize(vec3(n.x, 1.0, n.y));
           if (uSubmerso > 0.5) {                                          // vista por baixo: fora da janela de Snell a superfície vira espelho do fundo
-            vec3 I = -V, Nd = normalize(vec3(-n.x * 1.4, -1.0, -n.y * 1.4)); vec3 T = refract(I, Nd, 1.333); vec3 c; vec3 fundo = uAguaCor * 0.85;
+            vec3 I = -V, Nd = normalize(vec3(-n.x * 1.4, -1.0, -n.y * 1.4)); vec3 T = refract(I, Nd, 1.333); vec3 c; vec3 fundo = uAguaCor * (0.85 + clamp((n.x * 0.8 + n.y) * 1.3, -0.30, 0.55) + 0.30 * clamp(causticas(p * 0.9) - 0.25, 0.0, 0.6));
             if (dot(T, T) < 0.01) c = fundo; else { float k = 1.0 - pow(1.0 - max(dot(I, vec3(0.0, 1.0, 0.0)), 0.0), 4.0); vec3 sky = corCeu(normalize(vec3(T.x, max(T.y, 0.02), T.z))); sky = mix(vec3(0.05, 0.07, 0.03) * uDia, sky, smoothstep(0.10, 0.50, T.y + (texture2D(uRuido, p * 0.09).r - 0.5) * 0.35)); float s = max(dot(T, uSol), 0.0); c = mix(fundo, sky * 0.75 + uCorSol * (pow(s, 60.0) * 0.9 + pow(s, 8.0) * 0.12), k); }
             c += (espuma + crista * vMar.y) * vec3(0.25, 0.27, 0.24) * uDia; c = mix(c, vec3(0.10, 0.075, 0.04) * uDia, lodo * 0.6);
             gl_FragColor = vec4(aplicaAr(c, vec3(p.x, -0.002, p.y)), 1.0);

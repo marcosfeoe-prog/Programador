@@ -2,7 +2,7 @@
 // Todos os materiais do mundo passam por `atmosfera(material)`, então a transição
 // ar/água é única e contínua para terreno, plantas e crocodilo.
 import * as THREE from 'three';
-import { GLSL_UV } from '../mundo/relevo.js';
+import { GLSL_UV, VULCAO } from '../mundo/relevo.js';
 
 export const U = {
   uTempo: { value: 0 },
@@ -49,6 +49,8 @@ vec4 nevoaAr(vec3 wp){
   float f = 1.0 - exp(-uNevoa * d * mix(0.55, 1.0, alt) * (1.0 + 0.6 * s * s));
   return vec4(c, clamp(f, 0.0, 0.97));
 }
+/** Gargântula é visto do mapa inteiro: a montanha e o que cresce nela recebem menos névoa */
+void nevoaVulcao(vec3 w){ float gv = smoothstep(${VULCAO.r + 30}.0, ${VULCAO.r - 40}.0, distance(w.xz, vec2(${VULCAO.x}.0, ${VULCAO.z}.0))) * smoothstep(120.0, 420.0, distance(w, cameraPosition)); vNevoa.a = mix(vNevoa.a, 1.0 - pow(1.0 - vNevoa.a, mix(0.40, 0.16, smoothstep(6.0, 90.0, w.y))), gv); }
 uniform float uSubmerso, uEspelho;
 /** posição aparente: a luz dobra ao sair da água e o fundo parece mais raso (n = 1,333; no olhar rasante, mais ainda) */
 vec3 aparente(vec3 w){ if (w.y >= 0.0 || uSubmerso > 0.5 || uEspelho > 0.5 || cameraPosition.y <= 0.0) return w; vec3 v = cameraPosition - w; float c = clamp(cameraPosition.y / max(length(v.xz) * 0.8 + cameraPosition.y, 0.01), 0.0, 1.0); w.y *= mix(0.60, 0.752, c); return w; }`;

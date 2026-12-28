@@ -12,7 +12,7 @@ import { Tempo } from './mundo/tempo.js';
 import { VisaoNoturna } from './graficos/visao_noturna.js';
 import { Pos } from './graficos/pos.js';
 import { Terreno, texturaAltura, texturaBiomas } from './mundo/terreno.js';
-import { geraRelevo, alturaEm, margemEm, praiaEm, mataEm, cerradoEm, mangueEm, amazoniaEm, caatingaEm, litoralEm, marEm, costaEm, biomaEm } from './mundo/relevo.js';
+import { VULCAO, geraRelevo, alturaEm, margemEm, praiaEm, mataEm, cerradoEm, mangueEm, amazoniaEm, caatingaEm, litoralEm, marEm, serraEm, vulcanicoEm, biomaEm } from './mundo/relevo.js';
 import { Vegetacao } from './mundo/vegetacao.js';
 import { Agua } from './mundo/agua.js';
 import { MAR, ondaEm } from './mundo/ondas.js';
@@ -156,6 +156,14 @@ function ligaJogo() { // vida, missões e notícias da fauna
     grupo: (c, g) => { if (jog_d(c) < 40) ui.aviso(`${c.nome} entrou em um grupo`, 2.6); },
     invasao: (a, b) => { if (Math.min(jog_d(a), jog_d(b)) < 70) ui.aviso(`Disputa de território: ${a.nome} avança sobre ${b.territorio?.nome ?? 'o vizinho'}`, 3.6); },
   };
+  clima.eventos = {
+    mudou: (t, d) => { if (jogo.estado === 'jogando') ui.tempo(clima); },
+    raio: (x, z, d) => { if (jogo.estado !== 'jogando') return; audio.trovao(d); if (d < 170) { setTimeout(() => cam.treme(1.6 * (1 - d / 200)), d / 0.34); vibra([30, 40, 20]); } },
+  };
+  vulcao.eventos = {
+    tremor: () => { ui.premio('O chão tremeu', `${VULCAO.nome} vai entrar em erupção hoje. Fique longe da ilha do vulcão.`, 0, 6.5); vibra([80, 60, 120, 60, 160]); },
+    erupcao: (sim) => { if (sim) { ui.premio(`${VULCAO.nome} em erupção`, 'Lava até o mar e pedras em brasa caindo do céu', 0, 6.5); vibra([200, 80, 300]); } else ui.aviso(`${VULCAO.nome} se acalmou. A lava ainda está quente.`, 5); },
+  };
   mis.eventos = {
     lugar: (T) => ui.premio(T.nome, 'Água reconhecida', 0, 2.6), bioma: (b, novo) => { if (novo) ui.premio(b, { 'Floresta Amazônica': 'Mata alta e água preta: território das onças', 'Caatinga': 'Chão seco, lajedos e açudes', 'Litoral': 'Dunas, coqueiros e mar aberto', 'Cerrado': 'Chapadas, veredas e terra vermelha', 'Manguezal': 'Canais de maré e raízes na lama', 'Pantanal': 'Rios, lagoas e campos alagados' }[b], 0, 4); else ui.aviso(b, 2.6); }, mudou: () => ui.moedas(est.moedas),
     concluida: (m, todas) => { audio.missao(); vibra([20, 40, 20, 40, 60]); ui.premio(m.nome, todas ? 'Todas as missões iniciais concluídas' : 'Missão concluída', m.moedas, 5); ui.moedas(est.moedas, true); },
@@ -256,7 +264,7 @@ function passo(dt, primeira) {
 function fixa() { const [x, y, z, yaw, pit, fov] = jogo.camFixa, c = cam.cam; c.fov = fov; c.updateProjectionMatrix(); c.position.set(x, y, z); cam.pos.set(x, y, z); c.lookAt(x + Math.sin(yaw) * Math.cos(pit), y + Math.sin(pit), z + Math.cos(yaw) * Math.cos(pit)); c.updateMatrixWorld(); cam.submersa = y < 0; }
 
 let tH = 0;
-function hudJogo(dt) { ui.vida(jog); ui.placas(fauna.placas); tH -= dt; if (tH > 0) return; tH = 0.12; ui.corpo(jog, tempo); ui.acao(fam.acao(), !!oQueComer() || !!jog.boca.prato); { const q = fam.rumo(); if (q) return ui.missao({ nome: q.titulo, meta: 1, texto: '' }, 0, q, anguloCurto(cam.yawS - Math.atan2(q.x - ctl.e.x, q.z - ctl.e.z))); } if (mapa.marca) { const q = mapa.marca, d = Math.hypot(q.x - ctl.e.x, q.z - ctl.e.z); if (d < 7) { mapa.marca = null; ui.aviso('Você chegou ao marcador', 2.4); } else return ui.missao({ nome: 'Marcador do mapa', meta: 1, texto: '' }, 0, { ...q, d }, anguloCurto(cam.yawS - Math.atan2(q.x - ctl.e.x, q.z - ctl.e.z))); } const m = mis.atual, a = m && mis.rumo(jog, fauna); ui.missao(m, m ? mis.prog(m.id) : 0, a, a ? anguloCurto(cam.yawS - Math.atan2(a.x - ctl.e.x, a.z - ctl.e.z)) : 0); }
+function hudJogo(dt) { ui.vida(jog); ui.placas(fauna.placas); tH -= dt; if (tH > 0) return; tH = 0.12; ui.corpo(jog, tempo); ui.tempo(clima); ui.acao(fam.acao(), !!oQueComer() || !!jog.boca.prato); { const q = fam.rumo(); if (q) return ui.missao({ nome: q.titulo, meta: 1, texto: '' }, 0, q, anguloCurto(cam.yawS - Math.atan2(q.x - ctl.e.x, q.z - ctl.e.z))); } if (mapa.marca) { const q = mapa.marca, d = Math.hypot(q.x - ctl.e.x, q.z - ctl.e.z); if (d < 7) { mapa.marca = null; ui.aviso('Você chegou ao marcador', 2.4); } else return ui.missao({ nome: 'Marcador do mapa', meta: 1, texto: '' }, 0, { ...q, d }, anguloCurto(cam.yawS - Math.atan2(q.x - ctl.e.x, q.z - ctl.e.z))); } const m = mis.atual, a = m && mis.rumo(jog, fauna); ui.missao(m, m ? mis.prog(m.id) : 0, a, a ? anguloCurto(cam.yawS - Math.atan2(a.x - ctl.e.x, a.z - ctl.e.z)) : 0); }
 
 const pts = [['focinho', 0.12, 0.05, 0.25], ['cabeca', 0.22, 0.09, 0.42], ['peito', 0.32, 0.10, 0.5], ['meio', 0.36, 0.10, 0.55], ['quadril', 0.32, 0.09, 0.5], ['caudaMeio', 0.18, 0.10, 0.34], ['ponta', 0.13, 0.09, 0.26]]; let tBolha = 3;
 function efeitos(dt) {
@@ -265,16 +273,18 @@ function efeitos(dt) {
   }
   if (e.nadar > 0.5 && e.submerso < 0.4 && e.vel > 2.4) { const p = T.peito; if (Math.random() < dt * 22 * (e.vel / 5)) for (const l of [-1, 1]) part.borrifo(p.x + Math.cos(e.rumo) * 0.32 * l * S, p.z - Math.sin(e.rumo) * 0.32 * l * S, e.vx * 0.5 + Math.cos(e.rumo) * l, e.vz * 0.5 - Math.sin(e.rumo) * l, 0.5); if (T.caudaMeio.y > -0.35 && Math.random() < dt * 14) part.borrifo(T.caudaMeio.x, T.caudaMeio.z, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, 0.7); }
   if (e.submerso > 0.5) { tBolha -= dt * (1 + e.vel * 0.3); if (tBolha < 0) { tBolha = 2 + Math.random() * 3; part.bolhas(T.focinho.x, T.focinho.y, T.focinho.z, 5 + Math.random() * 9, 0.07); if (Math.random() < 0.6) audio.bolhas(3); } if (e.vel > 2.2 && Math.random() < dt * 16) part.bolhas(T.meio.x, T.meio.y + 0.1, T.meio.z, 1, 0.3); const g = alturaEm(T.caudaMeio.x, T.caudaMeio.z); if (T.caudaMeio.y - g < 0.55 && e.vel > 0.7 && Math.random() < dt * 7) part.lodo(T.caudaMeio.x, g, T.caudaMeio.z, 3); }
-  precip.atualiza(dt, clima, cam.pos, cam.submersa); part.atualiza(dt, cam.submersa, -cam.pos.y, qual.alt); audio.atualiza(dt, { submersa: cam.submersa, distAgua: Math.max(0, margemEm(cam.pos.x, cam.pos.z)), mata: mataEm(cam.pos.x, cam.pos.z), vel: e.vel, nadar: e.nadar, faseNado: anim.faseNado, escuro: tempo.escuro, h: tempo.h, calor: tempo.calor, litoral: Math.max(0, 1 - Math.abs(costaEm(cam.pos.z) - cam.pos.x) / 95) * litoralEm(Math.min(cam.pos.x, 330), cam.pos.z), cerrado: cerradoEm(cam.pos.x, cam.pos.z), mangue: mangueEm(cam.pos.x, cam.pos.z) });
+  precip.atualiza(dt, clima, cam.pos, cam.submersa); part.atualiza(dt, cam.submersa, -cam.pos.y, qual.alt); audio.atualiza(dt, { submersa: cam.submersa, distAgua: Math.max(0, margemEm(cam.pos.x, cam.pos.z)), mata: mataEm(cam.pos.x, cam.pos.z), vel: e.vel, nadar: e.nadar, faseNado: anim.faseNado, escuro: tempo.escuro, h: tempo.h, calor: tempo.calor, mar: pertoDoMar(cam.pos), ondas: MAR.a, chuva: clima.v.chuva, vento: clima.v.vento, neve: clima.v.neve, cerrado: cerradoEm(cam.pos.x, cam.pos.z), mangue: mangueEm(cam.pos.x, cam.pos.z) });
 }
 
+/** 0…1: o quanto se ouve o mar daqui (costa do continente e ilhas) */
+const pertoDoMar = (p) => { let m = marEm(p.x, p.z); if (m < 0.95) for (const [a, b] of [[32, 0], [-32, 0], [0, 32], [0, -32], [70, 0], [0, 70], [0, -70]]) m = Math.max(m, marEm(p.x + a, p.z + b) * (Math.abs(a + b) > 40 ? 0.35 : 0.75)); return m * Math.exp(-Math.max(0, p.y - 2) * 0.05); };
 const AR = { cor: new THREE.Color(0.052, 0.058, 0.026), ext: new THREE.Vector3(1.05, 0.80, 1.25) }, SUB = { cor: new THREE.Color(0.205, 0.232, 0.092), ext: new THREE.Vector3(0.150, 0.108, 0.215) }; let nq = 0;
 /** cor da água e do ar conforme o bioma em que a câmera está: água preta na Amazônia, barrenta na Caatinga, clara no mar */
-const bioCam = { am: 0, ca: 0, li: 0, ok: false }, TOM = { am: { cor: [0.42, 0.20, 0.08], ext: [1.45, 2.2, 2.0] }, ca: { cor: [2.0, 1.45, 1.5], ext: [1.25, 1.4, 1.15] }, li: { cor: [0.42, 1.75, 4.2], ext: [0.46, 0.22, 0.13] } }, corA = new THREE.Color(), extA = new THREE.Vector3();
+const bioCam = { am: 0, ca: 0, li: 0, se: 0, vu: 0, ok: false }, TOM = { am: { cor: [0.42, 0.20, 0.08], ext: [1.45, 2.2, 2.0] }, ca: { cor: [2.0, 1.45, 1.5], ext: [1.25, 1.4, 1.15] }, li: { cor: [0.42, 1.75, 4.2], ext: [0.46, 0.22, 0.13] }, se: { cor: [0.62, 1.05, 1.9], ext: [0.80, 0.62, 0.50] }, vu: { cor: [1.5, 3.1, 5.2], ext: [1.3, 1.0, 0.9] } }, corA = new THREE.Color(), extA = new THREE.Vector3();
 function aguaDoLugar(base, dt) {
-  const p = cam.pos, f = bioCam.ok ? 1 - Math.exp(-0.9 * dt) : 1; bioCam.ok = true; bioCam.am = lerp(bioCam.am, amazoniaEm(p.x, p.z), f); bioCam.ca = lerp(bioCam.ca, caatingaEm(p.x, p.z), f); bioCam.li = lerp(bioCam.li, Math.max(litoralEm(p.x, p.z), marEm(p.x, p.z)), f); jogo.bioCam = bioCam;
-  corA.copy(base.cor); extA.copy(base.ext); for (const k of ['am', 'ca', 'li']) { const w = bioCam[k], t = TOM[k]; if (w < 0.004) continue; corA.r *= lerp(1, t.cor[0], w); corA.g *= lerp(1, t.cor[1], w); corA.b *= lerp(1, t.cor[2], w); extA.x *= lerp(1, t.ext[0], w); extA.y *= lerp(1, t.ext[1], w); extA.z *= lerp(1, t.ext[2], w); }
-  U.uAguaCor.value.copy(corA).multiply(U.uDia.value); U.uAguaExt.value.copy(extA); U.kNevoa.value = 1 + 0.35 * bioCam.am - 0.34 * bioCam.ca - 0.30 * bioCam.li;
+  const p = cam.pos, f = bioCam.ok ? 1 - Math.exp(-0.9 * dt) : 1; bioCam.ok = true; bioCam.am = lerp(bioCam.am, amazoniaEm(p.x, p.z), f); bioCam.ca = lerp(bioCam.ca, caatingaEm(p.x, p.z), f); bioCam.li = lerp(bioCam.li, Math.max(litoralEm(p.x, p.z), marEm(p.x, p.z)), f); bioCam.se = lerp(bioCam.se, serraEm(p.x, p.z) * (1 - marEm(p.x, p.z)), f); bioCam.vu = lerp(bioCam.vu, vulcanicoEm(p.x, p.z) * (1 - marEm(p.x, p.z)), f); jogo.bioCam = bioCam;
+  corA.copy(base.cor); extA.copy(base.ext); for (const k of ['am', 'ca', 'li', 'se', 'vu']) { const w = bioCam[k], t = TOM[k]; if (w < 0.004) continue; corA.r *= lerp(1, t.cor[0], w); corA.g *= lerp(1, t.cor[1], w); corA.b *= lerp(1, t.cor[2], w); extA.x *= lerp(1, t.ext[0], w); extA.y *= lerp(1, t.ext[1], w); extA.z *= lerp(1, t.ext[2], w); }
+  U.uAguaCor.value.copy(corA).multiply(U.uDia.value); { const tb = clima ? clima.v.chuva * (1 - 0.75 * bioCam.li) : 0; extA.multiplyScalar(1 + 0.8 * tb); corA.r *= 1 + 0.9 * tb; corA.g *= 1 + 0.45 * tb; } U.uAguaExt.value.copy(extA); U.kNevoa.value = 1 + 0.35 * bioCam.am - 0.34 * bioCam.ca - 0.30 * bioCam.li;
 }
 function renderiza(dt) {
   renderer.info.reset(); const sub = cam.submersa && !diag?.ativo; if (sub !== jogo.sub) { jogo.sub = sub; U.uSubmerso.value = sub ? 1 : 0; ui.submerso(sub); }

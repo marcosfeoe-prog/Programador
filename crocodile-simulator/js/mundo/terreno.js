@@ -54,6 +54,13 @@ vec3 calha(vec2 p){ vec2 d = p - vec2(${VULCAO.x}.0, ${VULCAO.z}.0); float r = l
 vec3 corLava(float q){ return vec3(2.30, 0.42, 0.030) * smoothstep(0.16, 0.80, q) + vec3(1.70, 0.95, 0.16) * smoothstep(0.74, 1.10, q) + vec3(0.42, 0.022, 0.0) * smoothstep(0.02, 0.32, q); }
 `;
 
+const GLSL_FINO = /* glsl */`
+float lumi(vec3 c){ return dot(c, vec3(0.3, 0.6, 0.1)); }
+float hf(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+/** seixos: um por célula, com forma, cor e inclinação próprias; xy inclinação, z tom, w luz (0 = sem pedra) */
+vec4 seixos(vec2 g, float qt){ vec2 id = floor(g), f = fract(g) - 0.5; float a = hf(id); if (a > qt * 0.55) return vec4(0.0); f -= (vec2(hf(id + 1.7), hf(id + 4.3)) - 0.5) * 0.44; float an = a * 97.0, cs = cos(an), sn = sin(an); vec2 q = vec2(cs * f.x + sn * f.y, -sn * f.x + cs * f.y); float R = 0.10 + 0.14 * hf(id + 9.1); q /= vec2(R, R * (0.55 + 0.35 * hf(id + 6.2))); float r = dot(q, q); if (r > 1.0) return vec4(0.0); return vec4(normalize(f + 1e-4) * r * r * 0.9, hf(id + 2.9), 0.55 + 0.5 * sqrt(1.0 - r)); }
+`;
+
 export class Terreno {
   constructor(tex, q) {
     this.grupo = new THREE.Group(); this.grupo.name = 'terreno'; this.blocos = [];
@@ -111,16 +118,17 @@ export class Terreno {
     this.anel = new THREE.Mesh(g, this.material); this.anel.matrixAutoUpdate = false; this.grupo.add(this.anel);
   }
   aplicaQualidade(q) {
-    this.lod = q.terreno; const t = this.tex, std = q.padrao;
+    this.lod = q.terreno; const t = this.tex, std = q.padrao, hd = !!q.detalheChao;
     const m = std ? new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, envMapIntensity: 1.2 }) : new THREE.MeshLambertMaterial();
     const u = { tCtl: { value: this.controle }, tG: { value: t.grama }, tF: { value: t.folhas }, tA: { value: t.areia }, tL: { value: t.lama }, tP: { value: t.pedra }, tGn: { value: t.grama_n }, tFn: { value: t.folhas_n }, tLn: { value: t.lama_n }, uSombraTex: U.uSombraTex, uFoco: U.uFoco, uBio: U.uBio, uBio2: U.uBio2, uClima: U.uClima, uLava: U.uLava, uTerra: U.uTerra };
     atmosfera(m, (s) => {
       Object.assign(s.uniforms, u);
       s.vertexShader = 'uniform float uTerra; varying vec3 vNM;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.y += uTerra; vNM = normal;')
-        .replace('/*@fim*/', `{ float gv = smoothstep(${VULCAO.r + 30}.0, ${VULCAO.r - 40}.0, distance(vMundo.xz, vec2(${VULCAO.x}.0, ${VULCAO.z}.0))) * smoothstep(120.0, 420.0, distance(vMundo, cameraPosition)); vNevoa.a = mix(vNevoa.a, 1.0 - pow(1.0 - vNevoa.a, mix(0.40, 0.16, smoothstep(6.0, 90.0, vMundo.y))), gv); }`);
+        .replace('/*@fim*/', 'nevoaVulcao(vMundo);');
       s.fragmentShader = s.fragmentShader.replace('void main() {', /* glsl */`
         uniform sampler2D tCtl, tG, tF, tA, tL, tP, tGn, tFn, tLn, uSombraTex, uBio, uBio2; uniform vec4 uFoco; uniform float uTerra; varying vec3 vNM;
-        vec4 gPeso; float gUmido, gNeve, gPoca, gRocha; vec2 gLuz; vec3 gEmite;
+        vec4 gPeso; float gUmido, gNeve, gPoca, gRocha, gSeixo; vec2 gLuz, gFino; vec3 gEmite;
+        ${hd ? GLSL_FINO : ''}
         ${GLSL_TEMPO} ${GLSL_LAVA}
         void main() {`)
         .replace('#include <map_fragment>', /* glsl */`
@@ -141,6 +149,9 @@ export class Terreno {
         if (vul + ser > 0.01) { gRocha = smoothstep(0.17, 0.36, incl + (r2.r - 0.5) * 0.22) * max(vul * 0.85, ser);
           if (gRocha > 0.01) { vec3 an = abs(nM); vec2 ul = an.x > an.z ? vMundo.zy : vMundo.xy; vec3 cr = mix(texture2D(tP, ul * vec2(0.13, 0.17)).rgb, texture2D(tP, sp * 0.14).rgb, smoothstep(0.62, 0.86, an.y)); float ve = texture2D(uRuido, vec2(vMundo.y * 0.11, (ul.x) * 0.012)).r; cr *= mix(0.72, 1.18, ve); cr = mix(cr * vec3(0.86, 0.84, 0.80), vec3(dot(cr, vec3(0.33))) * mix(vec3(0.40, 0.37, 0.37), vec3(0.78, 0.44, 0.33), smoothstep(0.5, 0.75, r1.g)), vul); c = mix(c, cr, gRocha); } }
         c *= mix(0.74, 1.24, r1.r * 0.6 + r2.r * 0.4) * mix(0.9, 1.1, r2.b);
+        gFino = vec2(0.0); gSeixo = 0.0; ${hd ? `{ float dc = length(vMundo - cameraPosition), kd = 1.0 - smoothstep(${(q.detalheChao * 0.35).toFixed(1)}, ${q.detalheChao.toFixed(1)}, dc); if (kd > 0.0) { // de perto: grão, folhas e seixos em escala real
+          float lf = w.r * lumi(texture2D(tG, sp.yx * 1.37 + 0.31).rgb) * 11.0 + w.g * lumi(texture2D(tF, sp.yx * 1.51 + 0.17).rgb) * 15.0 + w.b * lumi(texture2D(tA, sp.yx * 1.13 + 0.43).rgb) * 3.6 + w.a * lumi(texture2D(tL, sp.yx * 1.23 + 0.29).rgb) * 9.0; c *= mix(1.0, clamp(0.42 + 0.58 * lf, 0.45, 1.75), kd * (1.0 - 0.8 * gRocha));
+          float ms = smoothstep(0.50, 0.66, r2.g * 0.6 + r1.r * 0.4) * (w.b * 0.9 + w.a * 0.7) * (1.0 - uClima.y) * kd * smoothstep(9.0, 4.0, dc * 0.45); if (ms > 0.02) { vec4 a = seixos(sp * 4.7, ms), b = seixos(sp.yx * 9.3 + 3.7, ms); vec4 s = a.w > 0.0 ? a : b; if (s.w > 0.0) { c = mix(c, s.w * mix(vec3(0.21, 0.19, 0.16), vec3(0.36, 0.30, 0.23), s.z), 0.88); gFino = s.xy * 0.9; gSeixo = 1.0; } } } }` : ''}
         float yT = vMundo.y - uTerra; if (uTerra > 0.05 && vMundo.y > 0.0 && yT < 0.12) { // leito exposto pela seca: lama rachada
           float ex = smoothstep(0.12, -0.10, yT) * smoothstep(0.02, 0.16, vMundo.y); vec3 cl = texture2D(tL, sp * 0.115).rgb; c = mix(c, cl * mix(vec3(1.85, 1.62, 1.32), vec3(0.7), vul) * mix(0.75, 1.1, r2.r), ex * 0.85 * (1.0 - max(bio.b, bio.a) * 0.8)); }
         gUmido = 1.0 - smoothstep(0.03, 0.30 + 0.34 * (r2.r - 0.35), vMundo.y - 0.34 * mng * r1.g - 0.16 * bio.r * r1.g);
@@ -154,7 +165,8 @@ export class Terreno {
         if (vul > 0.05) { vec3 cl = calha(sq); if (cl.x > 0.0) { float n1 = texture2D(uRuido, vec2(cl.z * 0.085, cl.y * 6.0 - uLava.z * 0.55)).r, n2 = texture2D(uRuido, vec2(cl.z * 0.19 + 0.3, cl.y * 13.0 - uLava.z * 0.9)).g, bo = smoothstep(0.0, 0.42, cl.x + (n1 - 0.5) * 0.35); float fr = smoothstep(uLava.x + 0.015, uLava.x - 0.05, cl.y + (n1 - 0.5) * 0.05); c = mix(c, vec3(0.022, 0.019, 0.019) * (0.6 + 1.4 * n1), bo * max(fr, 0.55)); float ver = texture2D(uRuido, vec2(cl.z * 0.040 + 0.6, cl.y * 9.0 - uLava.z * 0.40)).g; float q = bo * fr * uLava.y * clamp(0.98 - uLava.w * 0.85 + 0.75 * (n2 - 0.35) - 0.55 * (1.0 - cl.x) - (0.34 + 0.40 * uLava.w) * smoothstep(0.62, 0.46, n1) - 0.30 * smoothstep(0.42, 0.24, ver), 0.0, 1.10); gEmite += corLava(q); } }
         diffuseColor.rgb = c;
         { vec2 uvS = UV_SOM(sq); vec4 sh = texture2D(uSombraTex, uvS); gLuz = sh.rg;
-          float longe = smoothstep(uFoco.w * 0.72, uFoco.w * 0.98, distance(sq, uFoco.xz)); gLuz.x = mix(1.0, gLuz.x, longe); }
+          float longe = smoothstep(uFoco.w * 0.72, uFoco.w * 0.98, distance(sq, uFoco.xz)); gLuz.x = mix(1.0, gLuz.x, longe);
+          ${q.padrao ? 'gLuz.x *= 1.0 - 0.55 * smoothstep(0.47, 0.62, texture2D(uRuido, sq * 0.0017 + uTempo * vec2(0.0016, -0.0007)).r); /* sombra das nuvens que passam */' : ''} }
         `)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.97, 0.52 + 0.25 * r2.b, gUmido * step(0.0, vMundo.y)); roughnessFactor = mix(roughnessFactor, 0.05, gPoca * (1.0 - gNeve)); roughnessFactor = mix(roughnessFactor, 0.55, gNeve);')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += gEmite;')
@@ -165,6 +177,7 @@ export class Terreno {
             if (gPeso.r > 0.05) nn += gPeso.r * (textureGrad(tGn, sp * 0.31, dx * 0.31, dy * 0.31).rg * 2.0 - 1.0) * 0.8;
             if (gPeso.g > 0.05) nn += gPeso.g * (textureGrad(tFn, sp * 0.36, dx * 0.36, dy * 0.36).rg * 2.0 - 1.0);
             if (gPeso.a + gPeso.b > 0.05) nn += (gPeso.a * 0.9 + gPeso.b * 0.35) * (textureGrad(tLn, sp * 0.24, dx * 0.24, dy * 0.24).rg * 2.0 - 1.0);
+            ${hd ? `{ float kd = 1.0 - smoothstep(${(q.detalheChao * 0.3).toFixed(1)}, ${(q.detalheChao * 0.8).toFixed(1)}, length(vMundo - cameraPosition)); if (kd > 0.0) { nn = gSeixo > 0.5 ? gFino * 1.8 : nn + kd * (gPeso.r * 0.55 * (texture2D(tGn, sp.yx * 1.37 + 0.31).gr * 2.0 - 1.0) + gPeso.g * 0.75 * (texture2D(tFn, sp.yx * 1.51 + 0.17).gr * 2.0 - 1.0) + (gPeso.a * 0.75 + gPeso.b * 0.55) * (texture2D(tLn, sp.yx * 1.23 + 0.29).gr * 2.0 - 1.0)); } }` : ''}
             nn *= perto * (1.0 - 0.6 * gUmido) * (1.0 - gPoca) * (1.0 - 0.75 * gNeve);
             normal = normalize(normal + (viewMatrix * vec4(nn.x, 0.0, -nn.y, 0.0)).xyz);
           } }`);
