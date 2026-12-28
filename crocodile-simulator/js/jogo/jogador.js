@@ -12,6 +12,7 @@ export class Jogador {
   get fase() { return this.alvo_.fase; } get faseNome() { return FASES[this.fase].nome; } get progresso() { return progresso(this.v.pts); }
   get dominante() { return this.fase === 5; } get alfa() { return !!this.grupo && this.grupo.membros.length > 0; }
   get dano() { return danoDe(this.m.cfg, this.S, this.dominante) * (this.v.fome < 0.12 ? 0.8 : 1); } get comprimento() { return this.m.cfg.comprimento * this.S; }
+  get sexo() { return 'M'; } get mob() { return false; }
   get estado() { return this.combate > 0 && this.ultimo?.vivo ? 'luta' : ''; } get alvo() { return this.ultimo; }
   /** porte na tela (loja e diagnóstico mostram o adulto) */
   mostra(p) { this.vitrine = p; this.#porte(true); }
@@ -24,7 +25,7 @@ export class Jogador {
   cheio() { return this.v.fome > 0.985; }
   /** a presa pequena ficou entre os dentes: engole em seguida, a não ser que haja um filhote ou um ninho para alimentar */
   capturou(b) { this.combate = 0; this.guarda = !!this.j.familia?.temQuemAlimentar(); this.eventos.capturou?.(b, this.guarda); }
-  restaura() { this.vivo = true; this.hp = this.hpMax; this.tHit = 99; this.combate = 0; this.submisso = 0; this.m.uFerida.value = 0; this.m.murcha = 0; this.e.morto = 0; }
+  restaura() { this.vivo = true; this.sangra = null; this.hp = this.hpMax; this.tHit = 99; this.combate = 0; this.submisso = 0; this.m.uFerida.value = 0; this.m.murcha = 0; this.e.morto = 0; }
   /** depois de uma derrota: perde o que juntou na fase atual e recomeça com fome moderada */
   recomeca() { const v = this.v; v.pts = FASES[this.fase].pts; v.fome = Math.max(v.fome, 0.45); v.calor = Math.max(v.calor, 0.55); this.#porte(true); this.salva(); }
   novaVida() { this.est.vidas[this.m.id] = { pts: 0, fome: 0.70, calor: 0.62, dias: 0 }; this.#porte(true); this.hp = this.hpMax; this.salva(); }
@@ -42,8 +43,10 @@ export class Jogador {
   /** 0 visível … 1 quase invisível: parado, submerso ou no meio das plantas */
   get escondido() { const e = this.e; return clamp((e.submerso > 0.5 ? 0.5 : 0) + 0.35 * (1 - suave(0.1, 1.2, Math.abs(e.vel))) + 0.25 * (1 - suave(0.3, 0.8, this.S)) + 0.25 * (this.j.tempo?.escuro ?? 0), 0, 0.9); }
 
+  /** sangramento de um golpe de garra */
+  #sangra(dt) { const g = this.sangra; if (!g || this.imune) return; this.hp -= g.d * dt; if ((g.t -= dt) <= 0) this.sangra = null; if (this.hp < 1) { this.hp = 1; this.sangra = null; this.fere(2, g.de, 1); } }
   atualiza(dt, ctl, tempo, jogando) {
-    this._dt = dt; this.tHit += dt; this.combate = Math.max(0, this.combate - dt); if (!this.vivo) return; if (!this.vitrine) this.#porte(false); const v = this.v, e = this.e;
+    this._dt = dt; this.tHit += dt; this.combate = Math.max(0, this.combate - dt); if (!this.vivo) return; this.#sangra(dt); if (!this.vivo) return; if (!this.vitrine) this.#porte(false); const v = this.v, e = this.e;
     if (jogando && !this.imune) {
       const corre = Math.abs(e.vel) > this.anim.vCorre * 0.6; v.fome = Math.max(0, v.fome - dt / 560 * (corre ? 1.7 : 1) * (this.anim.deitar > 0.7 ? 0.7 : 1));
       // calor do corpo: sol aquece em terra; água e noite esfriam

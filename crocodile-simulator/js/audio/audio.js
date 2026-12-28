@@ -47,6 +47,7 @@ export class Audio {
   pega(v = 1) { if (!this.ok) return; this.#ruido('lowpass', 540, 150, 1, 0.42 * v, 0.14, 0.003); this.#tom('triangle', 128, 60, 0.26 * v, 0.12, 0.002); }
   rasga(v = 1) { if (!this.ok) return; for (let i = 0; i < 5; i++) this.#ruido('bandpass', 1500 - i * 190 + Math.random() * 200, 520, 1.1, (0.16 + 0.05 * i) * v, 0.09, 0.006, this.fx, i * 0.045); this.#ruido('lowpass', 420, 120, 1, 0.34 * v, 0.22, 0.01, this.fx, 0.16); }
   engole(v = 1) { if (!this.ok) return; this.#tom('sine', 210, 88, 0.30 * v, 0.20, 0.02); this.#ruido('lowpass', 380, 130, 2.2, 0.28 * v, 0.24, 0.03, this.fx, 0.03); this.#tom('sine', 118, 64, 0.20 * v, 0.22, 0.02, this.fx, 0.17); }
+  garra(v = 1) { if (!this.ok) return; this.#ruido('bandpass', 900, 2600, 0.8, 0.30 * v, 0.16, 0.05); for (let i = 0; i < 3; i++) this.#ruido('bandpass', 2300 - i * 260, 900, 1.6, 0.15 * v, 0.10, 0.004, this.fx, 0.13 + i * 0.022); }
   cava(v = 1) { if (!this.ok) return; this.#ruido('bandpass', 700 + Math.random() * 300, 320, 0.8, 0.22 * v, 0.30, 0.06); this.#ruido('lowpass', 260, 120, 1, 0.20 * v, 0.24, 0.04, this.fx, 0.05, this.marrom); }
   ovo(v = 1) { if (!this.ok) return; for (let i = 0; i < 4; i++) this.#ruido('bandpass', 3000 + Math.random() * 1600, 1700, 3, 0.16 * v, 0.03, 0.001, this.fx, i * 0.11 + Math.random() * 0.05); }
   dor() { if (!this.ok) return; this.#tom('sawtooth', 120, 62, 0.16, 0.34, 0.02); this.#ruido('bandpass', 520, 210, 1.2, 0.35, 0.35, 0.02, this.fx, 0, this.marrom); }

@@ -17,6 +17,8 @@ export class Navegacao {
     // corpos d'água com fundura para o peixe
     let id = 0; this.tam = []; for (let s = 0; s < N * N; s++) { if (this.alt[s] > -1.75 || this.corpo[s] >= 0) continue; const f = [s]; this.corpo[s] = id; let n = 0; while (f.length) { const k = f.pop(); n++; const x = k % N, y = (k / N) | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = x + a, v = y + b; if (u < 0 || v < 0 || u >= N || v >= N) continue; const q = v * N + u; if (this.alt[q] <= -1.75 && this.corpo[q] < 0) { this.corpo[q] = id; f.push(q); } } } this.tam.push(n); id++; }
     this.fundos = []; for (let k = 0; k < N * N; k++) if (this.alt[k] < -2.3 && this.tam[this.corpo[k]] > 14) this.fundos.push(k);
+    // toda água em que um crocodilo consegue nadar e mergulhar: lagoas rasas, braços de rio e igarapés também são lar
+    this.aguas = []; for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const k = j * N + i; if (this.alt[k] < -0.95 && this.alt[k - 1] < -0.7 && this.alt[k + 1] < -0.7 && this.alt[k - N] < -0.7 && this.alt[k + N] < -0.7 && !this.pedra[k]) this.aguas.push(k); }
     // praias boas para tomar sol: baixas, pouco inclinadas, livres e perto da água
     this.praias = []; for (let t = 0; t < 24000 && this.praias.length < 380; t++) {
       const x = (r() - 0.5) * 2 * (LIMITE - 8), z = (r() - 0.5) * 2 * (LIMITE - 8), h = alturaEm(x, z), mg = margemEm(x, z); if (h < 0.32 || h > 1.0 || mg < 2.4 || mg > 6.5 || praiaEm(x, z) < 0.25) continue;
@@ -28,6 +30,15 @@ export class Navegacao {
   corpoEm(x, z) { return this.corpo[i_(z) * N + i_(x)]; }
   /** ponto fundo aleatório, opcionalmente dentro de um círculo ou no mesmo corpo d'água */
   fundo(sorte, { x, z, r, corpo } = {}) { for (let t = 0; t < 60; t++) { const k = this.fundos[Math.floor(sorte() * this.fundos.length)], px = c_(k % N), pz = c_((k / N) | 0); if (r && Math.hypot(px - x, pz - z) > r * (1 + t * 0.012)) continue; if (corpo !== undefined && corpo >= 0 && this.corpo[k] !== corpo) continue; return { x: px + (sorte() - 0.5) * 2, z: pz + (sorte() - 0.5) * 2 }; } return null; }
+  /** ponto de água para nadar dentro de um círculo; vale para águas rasas onde não há poço fundo */
+  agua(sorte, { x, z, r } = {}) {
+    const A = this.aguas; let k = -1, n = 0; if (!r) k = A[Math.floor(sorte() * A.length)]; else for (const f of [1, 1.7]) { const R = r * r * f * f; for (const q of A) { const a = c_(q % N) - x, b = c_((q / N) | 0) - z; if (a * a + b * b < R && sorte() * ++n < 1) k = q; } if (k >= 0) break; }
+    return k < 0 ? null : { x: c_(k % N) + (sorte() - 0.5) * 1.6, z: c_((k / N) | 0) + (sorte() - 0.5) * 1.6 };
+  }
+  /** o ponto de água mais afastado dos lares já ocupados; `base` limita a busca a um círculo e `nota` dá preferências */
+  lar(sorte, lares, base = null, nota = null) {
+    let m = null; const passo = base ? 1 : 3; for (let i = Math.floor(sorte() * passo); i < this.aguas.length; i += passo) { const k = this.aguas[i], x = c_(k % N), z = c_((k / N) | 0); if (base && (x - base.x) ** 2 + (z - base.z) ** 2 > base.r ** 2) continue; let n = 6400; for (const q of lares) { const d = ((q.x - x) ** 2 + (q.z - z) ** 2) * (q.peso ?? 1); if (d < n) n = d; if (m && n < m.min) break; } n = Math.sqrt(n) * (0.88 + 0.24 * sorte()); if (nota) n += nota(x, z, this.alt[k]); if (!m || n > m.n) m = { x, z, n, min: (n * 0.75) ** 2 * (nota ? 0 : 1) }; } return m;
+  }
   praia(x, z, r, sorte, quem) { let m = null; for (const p of this.praias) { if (p.dono && p.dono !== quem) continue; const d = Math.hypot(p.x - x, p.z - z); if (d > r) continue; const n = d * (0.7 + sorte() * 0.6); if (!m || n < m.n) m = { p, n }; } return m?.p ?? null; }
   /** segmento livre de terra (ou, para `terra`, livre de obstáculos) */
   reta(ax, az, bx, bz, max = -0.5) { const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 1.5); for (let i = 1; i < n; i++) if (alturaEm(ax + (bx - ax) * i / n, az + (bz - az) * i / n) > max) return false; return true; }

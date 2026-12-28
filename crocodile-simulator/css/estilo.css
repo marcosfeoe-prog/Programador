@@ -52,6 +52,8 @@ svg { width: 1.5em; height: 1.5em; fill: none; stroke: currentColor; stroke-widt
 .botao-acao { position: absolute; pointer-events: auto; touch-action: none; width: var(--t); height: var(--t); border-radius: 50%; border: 1.5px solid rgba(236, 231, 214, .34); background: rgba(14, 18, 12, .36); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0; text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
 .botao-acao span { font-size: clamp(10px, 2.7vmin, 12.5px); line-height: 1; }
 .botao-acao svg { width: 40%; height: 40%; }
+.b-garra { right: calc(52px + var(--d) + var(--t) * 3.28); bottom: calc(26px + var(--b) + var(--t) * .52); width: calc(var(--t) * .92); height: calc(var(--t) * .92); }
+#l-lista li.especial b { color: var(--ambar); }
 .b-acao { left: 50%; bottom: calc(64px + var(--b)); width: auto; height: 48px; border-radius: 24px; padding: 0 20px 0 14px; flex-direction: row; gap: 9px; transform: translateX(-50%); background: rgba(38, 30, 12, .66); border-color: rgba(217, 164, 65, .85); }
 .b-acao span { font-size: 15px; font-weight: 600; white-space: nowrap; }
 .b-acao svg { width: 24px; height: 24px; color: var(--ambar); }
