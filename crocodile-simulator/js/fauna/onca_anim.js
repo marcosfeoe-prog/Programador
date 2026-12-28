@@ -1,4 +1,5 @@
-// Animação procedural da onça-pintada: passo, trote e galope com as patas presas ao chão, espreita, mordida, pulo com garra,
+// Animação procedural da onça-pintada: passo, trote e galope com as patas presas ao chão (no trote as patas andam em pares diagonais, com
+// um instante de suspensão entre um par e outro), espreita, mordida, pulo com garra,
 // refeição, descanso, banho de língua, nado e reação a golpes. Nenhum clipe gravado: tudo sai do esqueleto e do terreno.
 import * as THREE from 'three';
 import { clamp, lerp, suave, amortece, Mola, ruido, fract, anguloCurto } from '../nucleo/util.js';
@@ -40,25 +41,25 @@ export class AnimadorOnca {
     this.golpeT += dt; const gq = this.golpeF * this.golpeL * Math.exp(-4.5 * this.golpeT) * Math.sin(Math.min(this.golpeT, 1) * 13);
 
     // ---- ritmo das patas
-    const lam = lerp(lerp(lerp(0.70, 1.02, suave(0.3, 1.2, v)), 1.72, wt), lerp(2.6, 3.7, suave(5, 10, v)), wg) * S * (1 - 0.22 * ag * (1 - wg)), mov = suave(0.05, 0.20, v + Math.abs(e.giro) * 0.22) * (1 - ar) * (1 - na) * (de > 0.25 ? 0 : 1), f = Math.max(v / lam, Math.abs(e.giro) * 0.30), duty = lerp(lerp(lerp(0.66, 0.74, ag), 0.47, wt), 0.24, wg), T = 1 / Math.max(f, 0.35), Tst = T * duty; if (mov > 0.02) this.fase = (this.fase + f * dt) % 1000; const g = this.fase * PI2;
+    const lam = lerp(lerp(lerp(0.70, 1.02, suave(0.3, 1.2, v)), 1.72, wt), lerp(2.6, 3.7, suave(5, 10, v)), wg) * S * (1 - 0.22 * ag * (1 - wg)), mov = suave(0.05, 0.20, v + Math.abs(e.giro) * 0.22) * (1 - ar) * (1 - na) * (de > 0.25 ? 0 : 1), f = Math.max(v / lam, Math.abs(e.giro) * 0.30), duty = lerp(lerp(lerp(0.66, 0.74, ag), 0.415, wt), 0.24, wg), tr = wt * (1 - wg) * (1 - ar) * (1 - na), T = 1 / Math.max(f, 0.35), Tst = T * duty; if (mov > 0.02) this.fase = (this.fase + f * dt) % 1000; const g = this.fase * PI2;
     const des = [0, lerp(lerp(0.22, 0.5, wt), 0.47, wg), lerp(0.5, 0.11, wg), lerp(lerp(0.72, 1, wt), 0.60, wg)];
 
     // ---- altura e inclinação do corpo conforme o chão sob o peito e sob o quadril
     const zF = this.patas[1].junta.z * S, zT = this.patas[0].junta.z * S, solo = (x, z) => (na > 0.5 ? -99 : chao(x, z)), hF = na > 0.4 || u > 0 ? e.y : solo(e.x + sn * zF, e.z + cs * zF), hT = na > 0.4 || u > 0 ? e.y : solo(e.x + sn * zT, e.z + cs * zT), base = e.y;
     const mt = this.tM >= 0 ? this.tM : 9, bote = suave(0.12, 0.24, mt) * (1 - suave(0.34, 0.60, mt)), arma = suave(0, 0.12, mt) * (1 - suave(0.12, 0.22, mt)), prep = (e.prep ?? 0);
-    const cai = 0.030 + 0.03 * wt * (1 - wg) + 0.055 * wg, bob = 0.012 * Math.cos(2 * g + 0.6) * mov * (1 - wt) + 0.020 * Math.cos(2 * g) * wt * (1 - wg) + 0.045 * Math.cos(g - 5.6) * wg, resp = Math.sin(t * lerp(1.7, 7.5, this.arfa)) * (1 - this.sono * 0.3);
+    const cai = 0.030 + 0.03 * wt * (1 - wg) + 0.055 * wg, bob = 0.012 * Math.cos(2 * g + 0.6) * mov * (1 - wt) - (0.030 * Math.cos(2 * g - PI2 * 0.415) + 0.007 * Math.cos(4 * g - PI2 * 0.83)) * tr + 0.045 * Math.cos(g - 5.6) * wg, resp = Math.sin(t * lerp(1.7, 7.5, this.arfa)) * (1 - this.sono * 0.3);
     const dF = cai + 0.20 * ag + 0.392 * de + 0.17 * co * (1 - de) + 0.05 * am - 0.05 * arma + 0.07 * bote + 0.05 * prep, dT = cai + 0.185 * ag + 0.392 * de + 0.03 * co * (1 - de) + 0.16 * prep - 0.02 * bote; const yT = (hT - base) / S - dT + bob, yF = (hF - base) / S - dF + bob;
-    const pk = this.pit.passo(Math.atan2(yF - yT, 0.86) * (1 - ar) + ar * lerp(0.50, -0.34, suave(0.05, 0.85, u)) + na * 0.16, dt, 14) + wg * 0.085 * Math.sin(g + 0.5);
+    const pk = this.pit.passo(Math.atan2(yF - yT, 0.86) * (1 - ar) + ar * lerp(0.50, -0.34, suave(0.05, 0.85, u)) + na * 0.16, dt, 14) + wg * 0.085 * Math.sin(g + 0.5) + 0.016 * tr * Math.sin(2 * g - 1.0);
     R.position.set(e.x, e.y, e.z); R.rotation.set(0, e.rumo, 0); R.scale.setScalar(S * (this.m.kCarne ?? 1)); const vira = this.vira.passo(clamp(e.giro * lerp(0.26, 0.15, wg), -0.55, 0.55), dt), bal = (1 - wg) * mov, trem = prep * 0.05 * Math.sin(t * 21);
     o.quadril.position.set(this.q0.x + 0.012 * Math.sin(g) * bal, this.q0.y + yT * (1 - ar * 0.6), this.q0.z + 0.13 * bote - 0.05 * arma - 0.05 * prep);
     const arco = wg * 0.34 * Math.cos(g + 0.25) + 0.05 * wt - ar * lerp(0.42, -0.35, suave(0.25, 0.9, u)) + 0.16 * prep + 0.05 * de;
-    o.quadril.rotation.set(-pk - arco * 0.55, 0.055 * Math.sin(g) * bal - vira * 0.32 + trem, 0.045 * Math.sin(g + 0.8) * bal - clamp(e.giro * v * 0.018, -0.16, 0.16) + gq * 0.10 + de * 0.10 * (this.ladoD ?? 1));
+    o.quadril.rotation.set(-pk - arco * 0.55, 0.055 * Math.sin(g) * bal * (1 - 0.35 * tr) - vira * 0.32 + trem, (0.045 + 0.022 * tr) * Math.sin(g + 0.8 - 0.35 * tr) * bal - clamp(e.giro * v * 0.018, -0.16, 0.16) + gq * 0.10 + de * 0.10 * (this.ladoD ?? 1));
     o.lombar.rotation.set(arco * 0.60, vira * 0.40 - 0.035 * Math.sin(g) * bal + gq * 0.10, -0.03 * Math.sin(g + 0.8) * bal); o.torax.rotation.set(arco * 0.48, vira * 0.42 - 0.045 * Math.sin(g + 0.4) * bal + gq * 0.08, 0); o.peito.rotation.set(-arco * 0.22, vira * 0.32, 0);
     const c1 = 1 + (0.018 + 0.03 * this.arfa) * resp; o.caixa_toracica.scale.set(c1, c1, 1);
 
     // ---- pescoço, cabeça e olhar
     let oy = 0, op = 0; if (e.olha && de < 2) { const dx = e.olha.x - e.x, dz = e.olha.z - e.z, d = Math.hypot(dx, dz); oy = clamp(anguloCurto(Math.atan2(dx, dz) - e.rumo), -1.25, 1.25); if (Math.abs(anguloCurto(Math.atan2(dx, dz) - e.rumo)) > 2.3) oy = 0; op = clamp(-Math.atan2((e.olha.y ?? 0) + 0.2 - (e.y + 0.62 * S), Math.max(d, 0.6)), -0.5, 0.7); } else { const q = suave(0.2, 0.6, ruido(t * 0.17, 3.7)) * (1 - this.sono); oy = 0.75 * ruido(t * 0.21, 9.1) * q * (1 - 0.7 * wg); op = 0.12 * ruido(t * 0.3, 5.5) * q; }
-    const iy = this.olhaY.passo(oy * (1 - co), dt), ip = this.olhaP.passo(op * (1 - co), dt); let p1 = 0.10 + 0.05 * wt - 0.02 * wg + 0.20 * ag + 0.05 * am - 0.10 * de * (1 - this.sono) - 0.46 * na + 0.29 * this.sono * de, p2 = 0.02 + 0.08 * ag - 0.10 * na + 0.28 * this.sono * de, alvo = 0.02 + ip + 0.10 * am - 0.12 * na + 0.34 * this.sono * de; // `alvo` é a inclinação final da cabeça em relação ao horizonte
+    const iy = this.olhaY.passo(oy * (1 - co), dt), ip = this.olhaP.passo(op * (1 - co), dt); let p1 = 0.10 + 0.05 * wt + tr * bob * 1.5 - 0.02 * wg + 0.20 * ag + 0.05 * am - 0.10 * de * (1 - this.sono) - 0.46 * na + 0.29 * this.sono * de, p2 = 0.02 + 0.08 * ag - 0.10 * na + 0.28 * this.sono * de, alvo = 0.02 + ip + 0.10 * am - 0.12 * na + 0.34 * this.sono * de; // `alvo` é a inclinação final da cabeça em relação ao horizonte
     // mordida: recua, estica o pescoço e fecha a boca; pulo: cabeça à frente
     p1 += -0.22 * arma + 0.16 * bote - 0.12 * ar; p2 += -0.12 * arma + 0.10 * bote; alvo += -0.32 * arma + 0.16 * bote - 0.05 * ar; let torce = 0, ab = FECHA + 0.05 * am, ma = 0;
     if (this.tM >= 0) { this.tM += dt / Math.max(0.8, Math.sqrt(S)); ab = lerp(FECHA, 0.50, suave(0.02, 0.17, mt)) * 1 - suave(0.21, 0.27, mt) * 0.72; torce = 0.20 * Math.sin(mt * 34) * suave(0.27, 0.32, mt) * (1 - suave(0.44, 0.58, mt)); if (mt > 0.235 && !this._mordeu) { this._mordeu = true; this.eventos.mordida?.(); } if (this.tM > 0.62) this.tM = -1; }
@@ -76,23 +77,23 @@ export class AnimadorOnca {
     const at = Math.max(am, bote, arma, ar * 0.8); this.orelha = amortece(this.orelha, at, 9, dt); for (const [k, l] of [['E', 1], ['D', -1]]) { const tq = Math.max(0, Math.sin(t * 0.9 + l * 1.3) - 0.93) * 6; o['orelha_' + k].rotation.set(-0.62 * this.orelha, l * (0.25 * this.orelha + 0.30 * tq * Math.sin(t * 40)), l * -0.28 * this.orelha); }
 
     // ---- cauda: contrapeso na corrida, rente ao chão na espreita, ponta inquieta
-    const ner = Math.max(am, ag * 0.8, prep), ch = Math.max(0, Math.sin(t * 0.7 + 1)) ** 3; for (let i = 0; i < NC; i++) { const q = i / (NC - 1), c = this.cauda[i]; c.rotation.x = (i === 0 ? 0.10 + 0.42 * wg + 0.20 * wt + 0.50 * de + 0.30 * na + 0.30 * ar - 0.12 * ag : 0.03 * wg * Math.sin(g - i * 0.6)) + (i > 0 && i < 4 ? 0.06 * de - 0.05 * wg : 0) + 0.05 * Math.sin(t * 1.1 - i * 0.5) * (1 - de); c.rotation.y = (0.045 + 0.05 * bal) * Math.sin(t * 1.25 - i * 0.55) + 0.05 * Math.sin(g - i * 0.4) * mov - vira * (0.20 + 0.25 * wg) + (ner * 0.30 * Math.sin(t * 6.3 - i * 0.4) + 0.42 * ch * Math.sin(t * 4.2)) * q * q * (1 - wg) + de * 0.24 * (this.ladoD ?? 1) * (i > 0 ? 1 : 0.5) + gq * 0.1; c.rotation.z = 0; }
+    const ner = Math.max(am, ag * 0.8, prep), ch = Math.max(0, Math.sin(t * 0.7 + 1)) ** 3; for (let i = 0; i < NC; i++) { const q = i / (NC - 1), c = this.cauda[i]; c.rotation.x = 0.030 * tr * Math.sin(2 * g - i * 0.7) + (i === 0 ? 0.10 + 0.42 * wg + 0.12 * wt + 0.50 * de + 0.30 * na + 0.30 * ar - 0.12 * ag : 0.03 * wg * Math.sin(g - i * 0.6)) + (i > 0 && i < 4 ? 0.06 * de - 0.05 * wg : 0) + 0.05 * Math.sin(t * 1.1 - i * 0.5) * (1 - de); c.rotation.y = (0.045 + 0.05 * bal) * Math.sin(t * 1.25 - i * 0.55) + 0.05 * Math.sin(g - i * 0.4) * mov - vira * (0.20 + 0.25 * wg) + (ner * 0.30 * Math.sin(t * 6.3 - i * 0.4) + 0.42 * ch * Math.sin(t * 4.2)) * q * q * (1 - wg) + de * 0.24 * (this.ladoD ?? 1) * (i > 0 ? 1 : 0.5) + gq * 0.1; c.rotation.z = 0; }
 
     // ---- escápulas: sobem com o peso, a marca do andar da onça
-    for (let i = 1; i < 4; i += 2) { const l = this.patas[i], k = l.lado > 0 ? 'E' : 'D', b = this.esc0[k], ps = fract(this.fase + des[i]), ap = ps < duty ? Math.sin(Math.PI * ps / duty) : 0; l.esc.position.set(b.x, b.y + (0.012 + 0.020 * ag) * ap * mov * (1 - wg) + 0.018 * ag + 0.025 * de, b.z); }
+    for (let i = 1; i < 4; i += 2) { const l = this.patas[i], k = l.lado > 0 ? 'E' : 'D', b = this.esc0[k], ps = fract(this.fase + des[i]), ap = ps < duty ? Math.sin(Math.PI * ps / duty) : 0; l.esc.position.set(b.x, b.y + (0.012 + 0.020 * ag + 0.010 * tr) * ap * mov * (1 - wg) + 0.018 * ag + 0.025 * de, b.z); }
     R.updateMatrixWorld(true); _qi.copy(R.quaternion);
 
     // ---- patas
     const frente = _a.set(sn, 0, cs).clone(), lat = V().set(cs, 0, -sn), vx = sn * e.vel, vz = cs * e.vel, livre = Math.max(ar, na, suave(0.05, 0.6, de));
     for (let i = 0; i < 4; i++) {
-      const l = this.patas[i], larg = lerp(1, 0.62, Math.max(wg, 0.5 * wt)), cx = l.casa.x * larg * S, cz = (l.casa.z + (l.tras ? -0.01 : 0.055 * mov) - 0.03 * ag) * S, nx = e.x + cs * cx + sn * cz, nz = e.z - sn * cx + cs * cz; let ps = fract(this.fase + des[i]), psi, teta = 0;
+      const l = this.patas[i], larg = lerp(1, 0.62, Math.max(wg, 0.72 * wt)), cx = l.casa.x * larg * S, cz = (l.casa.z + (l.tras ? -0.01 + 0.075 * tr : 0.055 * mov) - 0.03 * ag) * S, /* no trote, a pata de trás cai no rastro da pata da frente */ nx = e.x + cs * cx + sn * cz, nz = e.z - sn * cx + cs * cz; let ps = fract(this.fase + des[i]), psi, teta = 0;
       if (this.reinicia || Math.hypot(l.p.x - nx, l.p.z - nz) > 1.5 * S) { l.p.set(nx, chao(nx, nz), nz); l.no = true; l.passo = 0; l.ini.copy(l.p); }
       if (mov > 0.12) {
         l.passo = 0; if (ps < duty) { const s = ps / duty; if (!l.no) { l.no = true; l.p.y = chao(l.p.x, l.p.z); if (i % 2 === 0 || wg < 0.5) this.eventos.pisa?.(l.p, v); } psi = l.tras ? lerp(0.62, -0.30, suave(0.15, 1, s)) : lerp(0.50, -0.62, suave(0.35, 1, s)); teta = 0; }
         else { // no ar: sai de onde estava e pousa onde o corpo vai estar
           if (l.no) { l.no = false; l.ini.copy(l.p); } const s = (ps - duty) / (1 - duty), rest = (1 - s) * (1 - duty) * T, gr = e.rumo + e.giro * (rest + Tst * 0.3), s2 = Math.sin(gr), c2 = Math.cos(gr), lx = e.x + vx * (rest + Tst * 0.5) + c2 * cx + s2 * cz, lz = e.z + vz * (rest + Tst * 0.5) - s2 * cx + c2 * cz, k = suave(0.02, 0.96, s); l.alvo.set(lx, chao(lx, lz), lz);
-          const alto = lerp(lerp(lerp(0.075, 0.055, ag), 0.13, wt), l.tras ? 0.20 : 0.24, wg) * S; l.p.lerpVectors(l.ini, l.alvo, k); l.p.y = Math.max(lerp(l.ini.y, l.alvo.y, k), chao(l.p.x, l.p.z)) + alto * Math.sin(Math.PI * Math.pow(s, 0.85));
-          const dobra = lerp(lerp(0.95, 1.25, wt), 1.7, wg); psi = s < 0.45 ? lerp(l.tras ? -0.30 : -0.62, l.tras ? -0.75 * dobra * 0.8 : -1.05 * dobra, suave(0, 0.45, s)) : lerp(l.tras ? -0.75 * dobra * 0.8 : -1.05 * dobra, l.tras ? 0.62 : 0.55, suave(0.45, 0.97, s)); teta = clamp(psi * 0.75 - 0.15, -1.6, 0.2) * Math.sin(Math.PI * s); }
+          const alto = lerp(lerp(lerp(0.075, 0.055, ag), l.tras ? 0.115 : 0.165, wt), l.tras ? 0.20 : 0.24, wg) * S; l.p.lerpVectors(l.ini, l.alvo, k); l.p.y = Math.max(lerp(l.ini.y, l.alvo.y, k), chao(l.p.x, l.p.z)) + alto * Math.sin(Math.PI * Math.pow(s, 0.85));
+          const dobra = lerp(lerp(0.95, l.tras ? 1.30 : 1.48, wt), 1.7, wg); psi = s < 0.45 ? lerp(l.tras ? -0.30 : -0.62, l.tras ? -0.75 * dobra * 0.8 : -1.05 * dobra, suave(0, 0.45, s)) : lerp(l.tras ? -0.75 * dobra * 0.8 : -1.05 * dobra, l.tras ? 0.62 : 0.55, suave(0.45, 0.97, s)); teta = clamp(psi * 0.75 - 0.15, -1.6, 0.2) * Math.sin(Math.PI * s); }
       } else { // parada: ajusta uma pata de cada vez
         const d = Math.hypot(l.p.x - nx, l.p.z - nz); if (l.passo <= 0 && (d > 0.10 * S || !l.no) && !this.patas.some((q) => q !== l && q.passo > 0)) { l.passo = 1; l.ini.copy(l.p); l.no = true; } if (l.passo > 0) { l.passo = Math.max(0, l.passo - dt / 0.30); const s = 1 - l.passo; l.p.set(lerp(l.ini.x, nx, suave(0, 1, s)), 0, lerp(l.ini.z, nz, suave(0, 1, s))); l.p.y = chao(l.p.x, l.p.z) + 0.05 * S * Math.sin(Math.PI * s); } else l.p.y = chao(l.p.x, l.p.z); psi = l.tras ? 0.46 : 0.40; teta = 0;
       }

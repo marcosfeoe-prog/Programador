@@ -108,19 +108,19 @@ export const TEXTURAS = {
 // alturaMax: linhas de render máximas; escala: densidade máxima de pixels
 export const QUALIDADES = {
   baixa: {
-    nome: 'Baixa', crocs: 97, maxVis: 9, oncas: 3, peixes: 10, kalawis: 34, dangions: 6, mar: 0.8, lambaris: 30, bichos: 9, distAnimais: 62, detalheAnimais: 9, jogador: 'medio',
+    nome: 'Baixa', crocs: 97, maxVis: 9, oncas: 5, peixes: 10, kalawis: 34, dangions: 6, mar: 0.8, lambaris: 30, bichos: 9, distAnimais: 62, detalheAnimais: 9, jogador: 'medio',
     alturaMax: 540, minEscala: 0.62, sombra: 512, alcanceSombra: 17, sombraCada: 2,
     padrao: false, relevoNormais: false, grama: 1300, areaGrama: 30, reflexo: 0, ondas: 160, ondasArea: 22, ondasFontes: 14, gradeAgua: [72, 18, 9, 1.10], aguaDetalhe: 1, marcha: 8,
     lod0: 13, lod1: 34, arbustos: 34, terreno: [30, 75], particulas: 0.5, chuva: 520, fumaca: 46, raios: false, antialias: false, receberSombra: false, aniso: 1,
   },
   media: {
-    nome: 'Média', crocs: 107, maxVis: 14, oncas: 4, peixes: 14, kalawis: 48, dangions: 8, mar: 1.1, lambaris: 45, bichos: 14, distAnimais: 85, detalheAnimais: 15, jogador: 'medio',
+    nome: 'Média', crocs: 107, maxVis: 14, oncas: 6, peixes: 14, kalawis: 48, dangions: 8, mar: 1.1, lambaris: 45, bichos: 14, distAnimais: 85, detalheAnimais: 15, jogador: 'medio',
     alturaMax: 720, minEscala: 0.6, sombra: 1024, alcanceSombra: 22, sombraCada: 1,
     padrao: true, relevoNormais: true, grama: 3200, areaGrama: 40, reflexo: 0.28, ondas: 224, ondasArea: 26, ondasFontes: 20, gradeAgua: [112, 40, 10, 1.07], aguaDetalhe: 1, marcha: 0,
     lod0: 20, lod1: 48, arbustos: 50, terreno: [42, 95], particulas: 0.8, chuva: 1300, fumaca: 90, raios: true, antialias: false, receberSombra: true, aniso: 2,
   },
   alta: {
-    nome: 'Alta', crocs: 119, maxVis: 24, oncas: 6, peixes: 19, kalawis: 66, dangions: 11, mar: 1.8, lambaris: 70, bichos: 22, distAnimais: 130, detalheAnimais: 30, jogador: 'malha',
+    nome: 'Alta', crocs: 119, maxVis: 24, oncas: 8, peixes: 19, kalawis: 66, dangions: 11, mar: 1.8, lambaris: 70, bichos: 22, distAnimais: 130, detalheAnimais: 30, jogador: 'malha',
     alturaMax: 1440, minEscala: 0.6, sombra: 2048, alcanceSombra: 30, sombraCada: 1,
     padrao: true, relevoNormais: true, grama: 8000, areaGrama: 54, reflexo: 0.6, ondas: 384, ondasArea: 34, ondasFontes: 30, gradeAgua: [176, 64, 12, 1.055], aguaDetalhe: 2, marcha: 0,
     lod0: 32, lod1: 75, arbustos: 78, terreno: [65, 130], particulas: 1, chuva: 3400, fumaca: 190, raios: true, antialias: true, receberSombra: true, aniso: 8, hdr: true, detalheChao: 26,

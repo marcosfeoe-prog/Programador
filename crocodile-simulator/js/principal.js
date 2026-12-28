@@ -134,6 +134,9 @@ function ligaJogo() { // vida, missões e notícias da fauna
       if (g.especie === 'tubarao') { est.moedas += 1000; ui.moedas(est.moedas, true); audio.missao(); setTimeout(() => audio.moeda(12), 500); vibra([80, 40, 80, 40, 80, 40, 260]); ui.premio('Tubarão-amarelo derrotado!', 'Você venceu o senhor do mar', 1000, 9); mis.soma('tubarao', 1); salva(); }
       else { ui.premio('Dangion abatido', 'Carne para vários dias: chegue perto e use Comer', 0, 5); mis.soma('dangion', 1); } },
     oncaEspreita: (o, d) => { if (jogo._oe > fauna.t) return; jogo._oe = fauna.t + 45; ui.aviso('Algo se move na mata… você está sendo observado', 4); vibra(30); },
+    casalOnca: (a) => { if (jog_d(a) < 60) ui.aviso('Duas onças-pintadas formaram um casal', 3.4); },
+    tocaNova: (t) => { if (jog_d(t) < 80) ui.aviso('Um casal de onças fez uma toca por perto', 3.6); },
+    nasceuOnca: (t, o) => { if (t.meu) return; if (jog_d(o) < 60) ui.premio('Nasceu um filhote de onça', 'A mãe cuida dele e o pai sai para caçar', 0, 4.5); },
     oncaAtaca: () => { ui.aviso('Onça-pintada! Corra para a água funda', 3.2); vibra([40, 30, 60]); audio.preparaMordida(); },
     oncaAbatida: (o, de) => { if (de === jog) { ui.premio('Onça-pintada abatida', 'O corpo serve de alimento: chegue perto e use Comer', 0, 5); mis.soma('onca', 1); } else if (jog_d(o) < 45 && de) ui.aviso(`${comArtigo(de)} abateu uma onça-pintada`, 3); },
     protegeu: (b, de, n) => { ui.premio(n > 1 ? `${n} ${b.nome}s vieram proteger você` : `${comArtigo(b)} veio proteger você`, `Eles avançam sobre ${comArtigo(de).replace(/^U/, 'u')}`, 0, 4); },
