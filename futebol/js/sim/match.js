@@ -158,6 +158,13 @@ export class Match {
       if (p.stun > 0) p.stun -= DT;
       if (p.cd > 0) p.cd -= DT;
       if (p.act) runAct(this, p);
+      if (this.pens && p !== this.restart.taker && !p.gk) {
+        // Nos pênaltis, quem não cobra espera parado no meio-campo.
+        p.dx = p.dz = p.sp = 0;
+        p.look = Math.atan2(this.ball.x - p.x, this.ball.z - p.z);
+        movePlayer(this, p);
+        continue;
+      }
       const isUser = this.user.team === p.team && this.user.sel === p && inp;
       if (this.phase === 'play') {
         if (p.gk && !(isUser && this.ctrl === p)) keeperThink(this, p, inp);

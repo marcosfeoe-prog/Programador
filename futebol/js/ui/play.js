@@ -42,6 +42,7 @@ export class Play {
     }
     app.sound.scene(this.m.env, this.fill);
     this.build();
+    if (this.mode !== 'jogo') this.v.camFree();
     if (this.mode === 'jogo') this.intro();
     else if (this.mode === 'penaltis') {
       this.m.phase = 'break';
@@ -113,7 +114,7 @@ export class Play {
       <div class="vs">${m.teams.map((T) => `<div class="vs-t">${crest(T.club, 54)}<h2>${esc(T.club.name)}</h2><span>${T.form}</span></div>`).join('<i>×</i>')}</div>
       <p class="cond">${icon(w.icon, 18)} ${w.name}, ${Math.round(e.temp)} °C, vento ${Math.round(e.wind * 3.6)} km/h <span>${esc(S)}, ${hourName(e.hour)}</span></p>
       <div class="xis">${m.teams.map(line).join('')}</div>
-      <button class="btn pri big" data-a="go">Começar</button>
+      <div class="stk"><button class="btn pri big" data-a="go">Começar</button></div>
     </div>`);
   }
   go() {
@@ -615,8 +616,10 @@ export class Play {
       if (!ok) return;
     }
     this.app.sound.sleep(false);
+    const res = this.o.onQuit && this.mode === 'jogo' ? this.result() : null;
     this.close();
-    (this.o.onQuit || this.o.onEnd)(null);
+    if (this.o.onQuit) this.o.onQuit(res, this.m.min);
+    else this.o.onEnd(null);
   }
   nextCam() {
     const i = CAMS.indexOf(this.v.mode);
