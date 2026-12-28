@@ -28,7 +28,7 @@ export class CameraJogo {
     this.yaw -= ent.dx; this.pitch = clamp(this.pitch + ent.dy, -0.62, 1.35); if (mexeu) this.livre = 1.6; else this.livre = Math.max(0, this.livre - dt); if (ent.zoom) this.dist = clamp(this.dist * Math.exp(ent.zoom * 0.35), 2.2, 16);
     // volta suave para trás do animal quando ele avança
     if (!d.cinema && this.livre <= 0 && e.vel > 0.3) { const alvo = d.frente ? e.rumo + Math.PI + 0.35 : e.rumo, er = anguloCurto(alvo - this.yaw), k = d.frente ? 1.6 : lerp(0.35, 1.05, suave(0.4, 3.2, e.vel)) * (Math.abs(er) > 2.4 ? 0.25 : 1); this.yaw += er * (1 - Math.exp(-k * dt)); if (!d.frente) this.pitch = amortece(this.pitch, d.incl + clamp(-e.vy * 0.16, -0.2, 0.25) * e.submerso, 0.45, dt); }
-    let dist = this.dist * escala, yaw = this.yaw, pit = this.pitch, alto = d.alto, fovA = d.fov, foco = 0;
+    let dist = this.dist * escala * (d.cinema ? 1 : lerp(1, ctl.a.S * (ctl.m.cfg.comprimento ?? 4.5) / 4.5, 0.7)), yaw = this.yaw, pit = this.pitch, alto = d.alto, fovA = d.fov, foco = 0;
     if (d.cinema) { // planos automáticos, como em um documentário
       this.tPlano -= dt; if (mexeu) { this.tPlano = Math.max(this.tPlano, 4); this.offY = (this.offY ?? 0) - ent.dx; } if (this.tPlano <= 0) { this.plano = (this.plano + 1) % 5; this.tPlano = 9 + 4 * Math.abs(ruido(this.tempo, 3)); this.lado = -this.lado; this.t0 = this.tempo; this.offY = 0; this.pronta = false; }
       const q = this.tempo - (this.t0 ?? 0), L = this.lado; const P = [[e.rumo + Math.PI * 0.80 * L + q * 0.022 * L, 0.10, 4.6, 34, 0.7], [e.rumo + Math.PI * 0.5 * L + q * 0.030, 0.05, 6.4, 32, 0], [e.rumo + 0.45 * L - q * 0.02 * L, 0.20, 7.5, 40, 0], [e.rumo + Math.PI * 0.93 * L, 0.03, 3.6 + q * 0.08, 30, 0.9], [e.rumo + Math.PI * 0.6 * L + q * 0.045, 0.52, 11, 36, 0]][this.plano];
@@ -47,7 +47,7 @@ export class CameraJogo {
     const agua = alturaEm(x, z) < 0.05, quer = e.submerso > 0.55 ? y < 0.10 : false; const m = 0.17; if (agua && y < m && y > -m * 1.6) { const sub = quer && alturaEm(x, z) < -0.7; this.lamina = amortece(this.lamina ?? y, sub ? -m * 1.6 : m, 12, dt); if (Math.abs(this.lamina) < 0.10) this.lamina = sub ? -0.10 : 0.10; y = this.lamina; } else { if (agua && y <= -m && !quer) y = m; this.lamina = y; }
     if (quer && y < 0 && alturaEm(x, z) > -0.5) y = Math.max(y, m);
     this.trem = Math.max(0, this.trem - dt * 1.8); const tr = this.trem * this.trem * 0.05, vt = this.tempo * 34;
-    this.pos.set(x + ruido(vt, 1) * tr, y + ruido(vt, 5) * tr, z + ruido(vt, 9) * tr); const C = this.cam; C.position.copy(this.pos); C.lookAt(A.x, A.y + this.sobe.v * 0.25, A.z);
+    this.pos.set(x + ruido(vt, 1) * tr, y + ruido(vt, 5) * tr, z + ruido(vt, 9) * tr); const C = this.cam; if (this.lateral) { const rx = Math.cos(this.yawS) * this.lateral, rz = -Math.sin(this.yawS) * this.lateral; this.pos.x += rx; this.pos.z += rz; C.position.copy(this.pos); C.lookAt(A.x + rx, A.y + this.sobe.v * 0.25, A.z + rz); } else { C.position.copy(this.pos); C.lookAt(A.x, A.y + this.sobe.v * 0.25, A.z); }
     this.fov = amortece(this.fov, fovA + (d.cinema ? 0 : 8 * suave(1.6, 5, e.vel)), 3, dt); if (Math.abs(C.fov - this.fov) > 0.02) { C.fov = this.fov; C.updateProjectionMatrix(); } C.updateMatrixWorld();
     this.submersa = this.pos.y < 0;
   }

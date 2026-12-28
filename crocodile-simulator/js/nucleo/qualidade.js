@@ -20,8 +20,8 @@ export class Qualidade {
   /** chamado a cada quadro com o intervalo real; ajusta a resolução para manter a fluidez */
   mede(dt) {
     this.t += dt; this.n++; if (this.t < 0.5) return false; const f = this.n / this.t; this.fps = f; this.ms = 1000 / f; this.hist.push(f); if (this.hist.length > 120) this.hist.shift(); const T = this.t; this.t = this.n = 0; if (!this.auto) return true; if (this.aquec > 0) { this.aquec -= T; return true; }
-    const q = this.q, piso = this.alvo + 4; if (f < piso) { this.ruim += T; this.boa = 0; } else if (f > this.alvo + 20) { this.boa += T; this.ruim = 0; } else { this.ruim = Math.max(0, this.ruim - T); this.boa = 0; }
+    const q = this.q, piso = this.alvo + 4; if (f < piso) { this.ruim += T; this.boa = 0; } else if (f > this.alvo + 11) { this.boa += T; this.ruim = 0; } else { this.ruim = Math.max(0, this.ruim - T); this.boa = 0; }
     if (this.ruim >= 1.5) { this.ruim = 0; if (this.escala > q.minEscala + 0.01) { this.escala = clamp(this.escala * clamp(Math.sqrt(f / (piso + 4)), 0.80, 0.94), q.minEscala, 1); this.dimensiona(); this.aquec = 0.6; } else if (f < this.alvo - 2 && this.id !== 'baixa') { this.baixou = (this.baixou ?? 0) + T; this.aoRebaixar?.(this.id === 'alta' ? 'media' : 'baixa'); } }
-    if (this.boa >= 6 && this.escala < 1) { this.boa = 0; this.escala = Math.min(1, this.escala * 1.07); this.dimensiona(); this.aquec = 0.6; } return true;
+    if (this.boa >= 5 && this.escala < 1) { this.boa = 0; this.escala = Math.min(1, this.escala * 1.07); this.dimensiona(); this.aquec = 0.6; } return true;
   }
 }

@@ -1,54 +1,83 @@
-// Modelo do crocodilo: liga o GLB preparado (malha original + esqueleto próprio de 45 ossos) aos materiais do jogo.
+// Modelos dos animais: liga o GLB preparado (malha original + esqueleto próprio) aos materiais do jogo.
+// Cada exemplar tem o próprio esqueleto, porte e umidade da pele; malha, texturas e programas são compartilhados.
 import * as THREE from 'three';
 import { carregaModelo } from '../nucleo/carregador.js';
 import { atmosfera } from '../graficos/atmosfera.js';
-import { MODELOS } from '../config.js';
+import { MODELOS, PEIXES } from '../config.js';
 
-export const uMolhado = { value: 0 }, uLinha = { value: -99 }, uCalor = { value: -1 };
+export const uLinha = { value: -99 }, uCalor = { value: -1 };
 
 export const NOMES_OSSOS = {
   quadril: 'Quadril', lombar: 'Coluna lombar', torax_1: 'Coluna torácica 1', torax_2: 'Coluna torácica 2', peito: 'Cintura escapular', caixa_toracica: 'Caixa torácica (respiração)',
   pescoco_1: 'Pescoço 1', pescoco_2: 'Pescoço 2', cabeca: 'Cabeça', mandibula: 'Mandíbula inferior', garganta: 'Garganta',
   braco: 'Ombro / braço', antebraco: 'Cotovelo / antebraço', mao: 'Punho / mão', dedos_mao: 'Dedos da mão', coxa: 'Quadril / coxa', perna: 'Joelho / perna', pe: 'Tornozelo / pé', dedos_pe: 'Dedos do pé',
+  corpo: 'Corpo', branquias: 'Brânquias', dorsal_1: '1ª nadadeira dorsal', dorsal_2: '2ª nadadeira dorsal', peitoral: 'Nadadeira peitoral', pelvica: 'Nadadeira pélvica', anal: 'Nadadeira anal',
 };
-export function nomeOsso(n) { const m = n.match(/^(.*)_([ED])$/); if (n.startsWith('cauda_')) return `Cauda ${+n.slice(6)}`; return m ? `${NOMES_OSSOS[m[1]]} (${m[2] === 'E' ? 'esq.' : 'dir.'})` : NOMES_OSSOS[n] ?? n; }
+export function nomeOsso(n) { if (n.startsWith('meia_')) return nomeOsso(n.slice(5)) + ' · dobra'; const m = n.match(/^(.*)_([ED])$/); if (n.startsWith('cauda_')) return `Cauda ${+n.slice(6)}`; return m ? `${NOMES_OSSOS[m[1]]} (${m[2] === 'E' ? 'esq.' : 'dir.'})` : NOMES_OSSOS[n] ?? n; }
+
+const defs = (id) => MODELOS[id] ?? PEIXES[id];
+/** copia uma cena com esqueleto próprio, compartilhando geometria */
+function clonaPele(cena) {
+  const c = cena.clone(true), os = {}, orig = []; cena.traverse((o) => o.isSkinnedMesh && orig.push(o)); c.traverse((o) => { if (o.isBone) os[o.name] = o; }); let i = 0, sk = null;
+  c.traverse((o) => { if (o.isSkinnedMesh) { const a = orig[i++]; sk ??= new THREE.Skeleton(a.skeleton.bones.map((b) => os[b.name]), a.skeleton.boneInverses); o.bind(sk, a.bindMatrix); } }); return c;
+}
 
 export class Modelo {
-  static async carrega(id, prog, aniso = 1) { return new Modelo(id, await carregaModelo(id, prog), aniso); }
-  constructor(id, cena, aniso) {
-    this.id = id; this.cfg = MODELOS[id]; this.raiz = new THREE.Group(); this.raiz.name = 'crocodilo'; this.raiz.rotation.order = 'YXZ'; this.raiz.add(cena);
-    this.ossos = {}; this.malhas = [];
-    cena.traverse((o) => { if (o.isBone) this.ossos[o.name] = o; if (o.isSkinnedMesh) this.malhas.push(o); });
-    this.info = this.ossos.quadril.userData; const rv = this.info.raio_ventral; for (const k in rv) rv[k] = Math.abs(rv[k]);
-    this.esqueleto = this.malhas[0].skeleton;
-    for (const m of this.malhas) {
-      m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.layers.enable(2);
-      const mt = m.material, pele = mt.name === 'pele';
-      if (pele) { mt.map.colorSpace = THREE.SRGBColorSpace; mt.map.anisotropy = mt.normalMap.anisotropy = aniso; mt.normalScale.set(1.15, 1.15); mt.envMapIntensity = 1.15; mt.metalnessMap = null; } else mt.envMapIntensity = 1.1;
-      mt.shadowSide = THREE.FrontSide;
-      atmosfera(mt, (s) => {
-        Object.assign(s.uniforms, { uMolhado, uLinha, uCalor });
-        const idx = s.vertexShader.replace('#include <skinbase_vertex>', '#include <skinbase_vertex>\n vCalor = 0.0; if (uCalor > -0.5) for (int i = 0; i < 4; i++) if (abs(skinIndex[i] - uCalor) < 0.5) vCalor += skinWeight[i];');
-        s.vertexShader = 'uniform float uCalor; varying float vCalor;\n' + idx;
-        s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uMolhado, uLinha, uCalor; varying float vCalor; float gM;\nvoid main() {')
-          .replace('#include <roughnessmap_fragment>', /* glsl */`
-            #include <roughnessmap_fragment>
-            { float n = texture2D(uRuido, vMundo.xz * 0.9 + vMundo.y).b * 0.55 + ${pele ? 'texture2D(uRuido, vMapUv * 5.0).r' : '0.5'} * 0.45;
-              gM = smoothstep(n * 0.75, n * 0.75 + 0.35, uMolhado * 1.12);
-              gM = max(gM, 1.0 - smoothstep(uLinha, uLinha + 0.035 + 0.03 * n, vMundo.y));
-              float sub = smoothstep(0.03, -0.02, vMundo.y);
-              ${pele ? 'diffuseColor.rgb = pow(diffuseColor.rgb, vec3(mix(1.0, 1.16, gM))) * mix(vec3(1.02), vec3(0.62, 0.64, 0.62), gM);' : 'diffuseColor.rgb *= mix(0.9, 0.75, gM);'}
-              roughnessFactor = mix(max(roughnessFactor, 0.52), ${pele ? '0.20 + 0.22 * n' : '0.22'}, gM * 0.92);
-              roughnessFactor = mix(roughnessFactor, 0.85, sub);
-            }`)
-          .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse *= vec3(1.42, 1.22, 0.98);')
-          .replace('#include <opaque_fragment>', /* glsl */`
-            if (uCalor > -0.5) { float q = vCalor; vec3 cq = mix(vec3(0.02, 0.05, 0.16), vec3(0.0, 0.45, 0.55), smoothstep(0.0, 0.35, q)); cq = mix(cq, vec3(0.95, 0.75, 0.10), smoothstep(0.3, 0.7, q)); cq = mix(cq, vec3(1.0, 0.16, 0.05), smoothstep(0.7, 1.0, q)); outgoingLight = cq * (0.35 + 0.65 * max(dot(normal, normalize(vec3(0.3, 0.8, 0.5))), 0.0)); }
-            #include <opaque_fragment>`);
-      }, 'croc' + (pele ? 'P' : 'B'));
-    }
+  /** modelo completo (animal do jogador e diagnóstico) */
+  static async carrega(id, prog, aniso = 1, opt = {}) { return new Modelo(id, await carregaModelo(defs(id).arquivo, prog), { aniso, ...opt }); }
+
+  constructor(id, cena, { aniso = 1, escala = 1, robusto = 0, compartilha = false } = {}) {
+    this.id = id; this.cfg = defs(id); this.escala = escala; this.robusto = 1 + robusto; this.compartilha = compartilha; this.uMolhado = { value: 0 }; this.uRobusto = { value: robusto }; this.uFerida = { value: 0 };
+    this.raiz = new THREE.Group(); this.raiz.name = 'animal'; this.raiz.rotation.order = 'YXZ'; this.raiz.scale.setScalar(escala); this.raiz.add(cena); this.ossos = {}; const todas = [];
+    cena.traverse((o) => { if (o.isBone) this.ossos[o.name] = o; if (o.isSkinnedMesh) todas.push(o); }); this.esqueleto = todas[0].skeleton;
+    this.info = (this.ossos.quadril ?? this.ossos.corpo).userData; const rv = this.info.raio_ventral ?? {}; for (const k in rv) rv[k] = Math.abs(rv[k]);
+    const nivel = (o) => { for (let p = o; p; p = p.parent) if (/^(malha|medio|sombra|nivel1|nivel2)$/.test(p.name)) return p.name; return 'malha'; }; this.niveis = { }; for (const m of todas) (this.niveis[nivel(m)] ??= []).push(m);
+    this.aux = this.niveis.sombra ?? null; delete this.niveis.sombra;
+    if (!this.aux) this.aux = [this.niveis.nivel2 ?? this.niveis.nivel1 ?? this.niveis.malha].map((l) => { const a = new THREE.SkinnedMesh(l[0].geometry, l[0].material); a.bind(l[0].skeleton, l[0].bindMatrix); a.name = 'aux'; cena.add(a); return a; });
+    const uPata = { value: this.esqueleto.bones.findIndex((b) => b.name === 'braco_E') }, uEixo = { value: this.info.altura_eixo }, feitos = new Map();
+    const material = (mt) => {
+      if (feitos.has(mt)) return feitos.get(mt); const n = compartilha ? mt.clone() : mt, pele = mt.name === 'pele'; feitos.set(mt, n);
+      if (pele) { n.map.colorSpace = THREE.SRGBColorSpace; n.map.anisotropy = n.normalMap.anisotropy = aniso; n.normalScale.set(1.15, 1.15); n.envMapIntensity = 1.15; n.metalnessMap = null; } else n.envMapIntensity = 1.1; n.shadowSide = THREE.FrontSide;
+      return atmosfera(n, (s) => this.#pele(s, pele, uPata, uEixo), 'croc' + (pele ? 'P' : 'B'));
+    };
+    for (const l of [...Object.values(this.niveis), this.aux]) for (const m of l) { m.material = material(m.material); m.frustumCulled = false; m.receiveShadow = true; m.castShadow = false; }
+    for (const m of this.aux) { m.layers.set(1); m.layers.enable(2); m.castShadow = true; } // só no passe de sombra e no reflexo
+    this.detalhe(this.niveis.malha ? 'malha' : 'nivel1');
   }
+
+  #pele(s, pele, uPata, uEixo) {
+    Object.assign(s.uniforms, { uMolhado: this.uMolhado, uLinha, uCalor, uRobusto: this.uRobusto, uFerida: this.uFerida, uPata, uEixo });
+    s.vertexShader = 'uniform float uCalor, uRobusto, uPata, uEixo; varying float vCalor;\n' + s.vertexShader
+      .replace('#include <begin_vertex>', /* glsl */`#include <begin_vertex>
+        if (uRobusto != 0.0) { float pt = 0.0; if (uPata > 0.0) for (int i = 0; i < 4; i++) if (skinIndex[i] > uPata - 0.5) pt += skinWeight[i]; float g = uRobusto * (1.0 - pt); transformed.x *= 1.0 + g; transformed.y = uEixo + (transformed.y - uEixo) * (1.0 + g * 0.62); }`)
+      .replace('#include <skinbase_vertex>', '#include <skinbase_vertex>\n vCalor = 0.0; if (uCalor > -0.5) for (int i = 0; i < 4; i++) if (abs(skinIndex[i] - uCalor) < 0.5) vCalor += skinWeight[i];');
+    s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uMolhado, uLinha, uCalor, uFerida; varying float vCalor; float gM;\nvoid main() {')
+      .replace('#include <roughnessmap_fragment>', /* glsl */`
+        #include <roughnessmap_fragment>
+        { float n = texture2D(uRuido, vMundo.xz * 0.9 + vMundo.y).b * 0.55 + ${pele ? 'texture2D(uRuido, vMapUv * 5.0).r' : '0.5'} * 0.45;
+          gM = smoothstep(n * 0.75, n * 0.75 + 0.35, uMolhado * 1.12);
+          gM = max(gM, 1.0 - smoothstep(uLinha, uLinha + 0.035 + 0.03 * n, vMundo.y));
+          float sub = smoothstep(0.03, -0.02, vMundo.y);
+          ${pele ? `diffuseColor.rgb = pow(diffuseColor.rgb, vec3(mix(1.0, 1.16, gM))) * mix(vec3(1.02), vec3(0.62, 0.64, 0.62), gM);
+          if (uFerida > 0.0) { float w = texture2D(uRuido, vMapUv * 2.3 + 0.31).r * 0.6 + texture2D(uRuido, vMapUv * 9.0).b * 0.4; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.15, 0.035, 0.025), smoothstep(1.0 - uFerida * 0.42, 1.04 - uFerida * 0.36, w + 0.18) * 0.52); }` : 'diffuseColor.rgb *= mix(0.9, 0.75, gM);'}
+          roughnessFactor = mix(max(roughnessFactor, 0.52), ${pele ? '0.20 + 0.22 * n' : '0.22'}, gM * 0.92);
+          roughnessFactor = mix(roughnessFactor, 0.85, sub);
+        }`)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse *= vec3(1.42, 1.22, 0.98);')
+      .replace('#include <opaque_fragment>', /* glsl */`
+        if (uCalor > -0.5) { float q = vCalor; vec3 cq = mix(vec3(0.02, 0.05, 0.16), vec3(0.0, 0.45, 0.55), smoothstep(0.0, 0.35, q)); cq = mix(cq, vec3(0.95, 0.75, 0.10), smoothstep(0.3, 0.7, q)); cq = mix(cq, vec3(1.0, 0.16, 0.05), smoothstep(0.7, 1.0, q)); outgoingLight = cq * (0.35 + 0.65 * max(dot(normal, normalize(vec3(0.3, 0.8, 0.5))), 0.0)); }
+        #include <opaque_fragment>`);
+  }
+
+  /** escolhe o nível de detalhe visível: 'malha' | 'medio' | 'nivel1' | 'nivel2' */
+  detalhe(n) { if (!this.niveis[n]) n = Object.keys(this.niveis)[0]; if (n === this.nivelAtual) return; this.nivelAtual = n; for (const k in this.niveis) for (const m of this.niveis[k]) m.visible = k === n; this.malhas = this.niveis[n]; }
   indiceOsso(nome) { return this.esqueleto.bones.findIndex((b) => b.name === nome); }
   triangulos() { return this.malhas.reduce((a, m) => a + m.geometry.index.count / 3, 0); }
-  descarta() { for (const m of this.malhas) { m.geometry.dispose(); for (const k of ['map', 'normalMap', 'roughnessMap']) m.material[k]?.dispose(); m.material.dispose(); } this.esqueleto.dispose(); this.raiz.removeFromParent(); }
+  descarta() { this.raiz.removeFromParent(); this.esqueleto.dispose(); const mats = new Set(); for (const l of [...Object.values(this.niveis), this.aux]) for (const m of l) { mats.add(m.material); if (!this.compartilha) m.geometry.dispose(); } for (const m of mats) { if (!this.compartilha) for (const k of ['map', 'normalMap', 'roughnessMap']) m[k]?.dispose(); m.dispose(); } }
+}
+
+/** molde leve: um download, vários exemplares */
+export class Molde {
+  static async carrega(id, prog) { const m = new Molde(); m.id = id; m.cena = await carregaModelo(defs(id).leve, prog); return m; }
+  cria(opt = {}) { return new Modelo(this.id, clonaPele(this.cena), { ...opt, compartilha: true }); }
 }

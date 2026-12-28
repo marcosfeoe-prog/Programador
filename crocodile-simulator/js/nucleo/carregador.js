@@ -1,7 +1,7 @@
 // Carregamento com progresso real (bytes recebidos) — funciona por HTTP e também na versão de arquivo único.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MODELOS, TEXTURAS } from '../config.js';
+import { TEXTURAS } from '../config.js';
 
 const memoria = new Map();
 function base64(b) { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
@@ -36,8 +36,8 @@ export async function carregaTexturas(aoProgredir) {
   return saida;
 }
 
-export async function carregaModelo(id, aoProgredir = () => {}) {
-  const m = MODELOS[id], dados = await baixa(m.arquivo, aoProgredir);
+export async function carregaModelo(arquivo, aoProgredir = () => {}) {
+  const dados = await baixa(arquivo, aoProgredir);
   const l = new GLTFLoader();
   // substitui o leitor padrão de texturas WebP: decodifica direto do buffer do GLB
   l.register((parser) => ({

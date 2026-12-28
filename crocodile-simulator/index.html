@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Crocodile Simulator · ALPHA 0.1</title>
+<title>Crocodile Simulator · ALPHA 0.2</title>
 <meta name="claude:search" content="Simulador 3D experimental de crocodilo em terceira pessoa: pantanal procedural, natação, mergulho e animação procedural no navegador.">
 <meta name="description" content="Simulação experimental de crocodilo em terceira pessoa, no navegador.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -16,6 +16,7 @@
 <body>
 <canvas id="tela" aria-label="Mundo do jogo"></canvas>
 <div id="veu" aria-hidden="true"></div>
+<div id="dor" aria-hidden="true"></div>
 
 <div id="hud" class="oculto">
   <div class="hud-topo">
@@ -23,9 +24,13 @@
     <div class="medidor" id="h-prof-cx"><b id="h-prof">0,0</b><span>m prof.</span></div>
     <div class="meio" id="h-meio">Terra firme</div>
   </div>
-  <div class="hud-dir"><span id="h-fps">-- FPS</span><button id="b-config" class="redondo" aria-label="Configurações"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button><button id="b-pausa" class="redondo" aria-label="Pausar"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button></div>
+  <div class="hud-dir"><span id="h-moedas" class="moedas" aria-label="Moedas"><svg class="moeda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7.5 13.2c2.6-2.6 6.4-2.6 9 0M8.6 10.4l1.2 1.5M12 9.8v1.8M15.4 10.4l-1.2 1.5"/></svg><b>0</b></span><span id="h-fps">-- FPS</span><button id="b-config" class="redondo" aria-label="Configurações"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button><button id="b-pausa" class="redondo" aria-label="Pausar"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button></div>
+  <div id="vida" role="meter" aria-label="Pontos de vida"><span>HP</span><i><s></s><em></em></i><b id="h-hp">0</b></div>
   <div id="oxigenio" role="meter" aria-label="Oxigênio"><span>Oxigênio</span><i><em></em></i></div>
+  <button id="missao" aria-label="Abrir missões"><svg id="mi-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l6 16-6-4-6 4z"/></svg><span class="mi-txt"><b id="mi-nome"></b><small id="mi-prog"></small></span><i><em></em></i></button>
+  <div id="placas" aria-hidden="true"></div>
   <div id="aviso" role="status"></div>
+  <div id="premio" role="status"></div>
   <div id="dica"></div>
   <div id="controles">
     <div id="analogico"><i></i></div>
@@ -39,21 +44,21 @@
 <button id="b-voltaui" class="redondo oculto" aria-label="Mostrar interface"><svg viewBox="0 0 24 24"><path d="M2 12c5-8 15-8 20 0-5 8-15 8-20 0z"/><circle cx="12" cy="12" r="3"/></svg></button>
 
 <section id="carregando" class="cheia">
-  <div class="marca"><small>Simulação experimental</small><h1>Crocodile<br>Simulator</h1><p class="versao">ALPHA 0.1</p></div>
+  <div class="marca"><small>Simulação experimental</small><h1>Crocodile<br>Simulator</h1><p class="versao">ALPHA 0.2</p></div>
   <div class="progresso"><div class="trilho"><i id="p-barra"></i></div><div class="linha"><span id="p-texto">Preparando…</span><b id="p-num">0%</b></div></div>
   <div id="p-erro" class="erro oculto"></div>
 </section>
 
 <section id="menu" class="cheia oculto">
-  <div class="marca"><small>Simulação experimental</small><h1>Crocodile<br>Simulator</h1><p class="versao">ALPHA 0.1</p></div>
+  <div class="marca"><small>Simulação experimental</small><h1>Crocodile<br>Simulator</h1><p class="versao">ALPHA 0.2</p></div>
   <div class="menu-corpo">
     <fieldset class="escolha" id="m-animal"><legend>Animal</legend></fieldset>
     <fieldset class="escolha" id="m-qualidade"><legend>Gráficos</legend></fieldset>
-    <div class="acoes"><button id="b-jogar" class="principal">Entrar no pantanal</button><button id="b-controles">Controles</button><button id="b-diag">Diagnóstico</button></div>
+    <div class="acoes"><button id="b-jogar" class="principal">Entrar no pantanal</button><button id="b-missoes">Missões <span class="moedas"><svg class="moeda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7.5 13.2c2.6-2.6 6.4-2.6 9 0M8.6 10.4l1.2 1.5M12 9.8v1.8M15.4 10.4l-1.2 1.5"/></svg><b class="m-total">0</b></span></button><button id="b-controles">Controles</button><button id="b-diag">Diagnóstico</button></div>
   </div>
 </section>
 
-<div id="pausa" class="modal oculto" role="dialog" aria-label="Jogo pausado"><div class="painel estreito"><h2>Pausado</h2><button class="principal" data-a="continuar">Continuar</button><button data-a="config">Configurações</button><button data-a="controles">Controles</button><button data-a="ocultar">Ocultar interface</button><button data-a="reposicionar">Voltar à margem inicial</button><button data-a="diag">Modo diagnóstico</button><button data-a="menu">Menu principal</button></div></div>
+<div id="pausa" class="modal oculto" role="dialog" aria-label="Jogo pausado"><div class="painel estreito"><h2>Pausado</h2><button class="principal" data-a="continuar">Continuar</button><button data-a="missoes">Missões</button><button data-a="config">Configurações</button><button data-a="controles">Controles</button><button data-a="ocultar">Ocultar interface</button><button data-a="reposicionar">Voltar à margem inicial</button><button data-a="diag">Modo diagnóstico</button><button data-a="menu">Menu principal</button></div></div>
 
 <div id="config" class="modal oculto" role="dialog" aria-label="Configurações"><div class="painel"><h2>Configurações</h2><div class="corpo-painel">
   <fieldset class="escolha" id="c-qualidade"><legend>Qualidade gráfica</legend></fieldset>
@@ -66,9 +71,13 @@
   <label class="chave"><span>Contador de FPS</span><input type="checkbox" id="c-fps"></label>
   <p class="info" id="c-info"></p></div><button class="principal" data-fecha>Pronto</button></div></div>
 
+<div id="missoes" class="modal oculto" role="dialog" aria-label="Missões"><div class="painel"><h2>Missões <span class="moedas"><svg class="moeda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7.5 13.2c2.6-2.6 6.4-2.6 9 0M8.6 10.4l1.2 1.5M12 9.8v1.8M15.4 10.4l-1.2 1.5"/></svg><b class="m-total">0</b></span></h2><ol class="corpo-painel" id="m-lista"></ol><button class="principal" data-fecha>Fechar</button></div></div>
+
+<div id="derrota" class="modal oculto" role="dialog" aria-label="Você foi derrotado"><div class="painel estreito"><h2>Você foi derrotado</h2><p class="info" id="d-quem"></p><button class="principal" data-d="renascer">Voltar à margem</button><button data-d="menu">Menu principal</button></div></div>
+
 <div id="ajuda" class="modal oculto" role="dialog" aria-label="Controles"><div class="painel"><h2>Controles</h2><div class="corpo-painel duas">
-  <div><h3>Celular</h3><dl><dt>Analógico esquerdo</dt><dd>Andar e nadar</dd><dt>Arrastar à direita</dt><dd>Girar a câmera</dd><dt>Pinça com dois dedos</dt><dd>Zoom</dd><dt>Morder</dt><dd>Bote e fechamento da boca</dd><dt>Correr / Impulso</dt><dd>Segure para acelerar</dd><dt>Mergulhar</dt><dd>Toque desce, segure para ir ao fundo</dd><dt>Superfície</dt><dd>Volta para respirar</dd><dt>Câmera</dt><dd>Cinco enquadramentos</dd></dl></div>
-  <div><h3>Computador</h3><dl><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Movimento</dd><dt><kbd>Shift</kbd></dt><dd>Correr / acelerar</dd><dt>Mouse · roda</dt><dd>Câmera · zoom</dd><dt>Clique esquerdo</dt><dd>Morder</dd><dt><kbd>Ctrl</kbd> ou <kbd>Q</kbd></dt><dd>Mergulhar</dd><dt><kbd>Espaço</kbd></dt><dd>Subir</dd><dt><kbd>C</kbd></dt><dd>Alternar câmera</dd><dt><kbd>H</kbd></dt><dd>Ocultar interface</dd><dt><kbd>Esc</kbd></dt><dd>Pausar</dd></dl><p class="info">Alguns navegadores fecham a aba com Ctrl+W. Um toque em Ctrl já inicia o mergulho; para segurar, prefira a tecla Q.</p></div>
+  <div><h3>Celular</h3><dl><dt>Analógico esquerdo</dt><dd>Andar e nadar</dd><dt>Arrastar à direita</dt><dd>Girar a câmera</dd><dt>Pinça com dois dedos</dt><dd>Zoom</dd><dt>Morder</dt><dd>Bote: fere, abate e come</dd><dt>Correr / Impulso</dt><dd>Segure para acelerar</dd><dt>Mergulhar</dt><dd>Toque desce, segure para ir ao fundo</dd><dt>Superfície</dt><dd>Volta para respirar</dd><dt>Câmera</dt><dd>Cinco enquadramentos</dd></dl></div>
+  <div><h3>Computador</h3><dl><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Movimento</dd><dt><kbd>Shift</kbd></dt><dd>Correr / acelerar</dd><dt>Mouse · roda</dt><dd>Câmera · zoom</dd><dt>Clique esquerdo</dt><dd>Morder e comer</dd><dt><kbd>Ctrl</kbd> ou <kbd>Q</kbd></dt><dd>Mergulhar</dd><dt><kbd>Espaço</kbd></dt><dd>Subir</dd><dt><kbd>C</kbd></dt><dd>Alternar câmera</dd><dt><kbd>M</kbd></dt><dd>Missões</dd><dt><kbd>H</kbd></dt><dd>Ocultar interface</dd><dt><kbd>Esc</kbd></dt><dd>Pausar</dd></dl><p class="info">Alguns navegadores fecham a aba com Ctrl+W. Um toque em Ctrl já inicia o mergulho; para segurar, prefira a tecla Q.</p></div>
 </div><button class="principal" data-fecha>Entendi</button></div></div>
 
 <div id="diagnostico" class="oculto"></div>

@@ -1,4 +1,4 @@
-// CROCODILE SIMULATOR ALPHA 0.1 — ponto de entrada: carga, laço principal e ligação entre os sistemas.
+// CROCODILE SIMULATOR ALPHA 0.2 — ponto de entrada: carga, laço principal e ligação entre os sistemas.
 import * as THREE from 'three';
 import { MODELOS, TEXTURAS, QUALIDADES, VERSAO } from './config.js';
 import { clamp, lerp, suave, pausa, anguloCurto } from './nucleo/util.js';
@@ -19,6 +19,9 @@ import { Controlador } from './crocodilo/controlador.js';
 import { Audio } from './audio/audio.js';
 import { Interface } from './interface/interface.js';
 import { Diagnostico } from './diagnostico/diagnostico.js';
+import { Fauna } from './fauna/fauna.js';
+import { Jogador } from './jogo/jogador.js';
+import { Missoes, MISSOES } from './jogo/missoes.js';
 
 const CHAVE = 'crocsim.alpha01', ui = new Interface(), audio = new Audio();
 const est = { animal: 'sentinel', qualidade: null, auto: true, vol: 0.8, amb: 1, sens: 1, inv: false, fps: true };
@@ -27,7 +30,7 @@ const salva = () => { try { localStorage.setItem(CHAVE, JSON.stringify(est)); } 
 
 const jogo = (globalThis.__jogo = { estado: 'carregando', manual: false, THREE, U, est, ui, audio, erros: [] });
 addEventListener('error', (e) => jogo.erros.push(String(e.message))); addEventListener('unhandledrejection', (e) => jogo.erros.push(String(e.reason?.message ?? e.reason)));
-let renderer, cena, qual, ceu, terreno, veg, agua, part, modelo, anim, ctl, cam, ent, diag, inicio;
+let renderer, cena, qual, ceu, terreno, veg, agua, part, modelo, anim, ctl, cam, ent, diag, inicio, fauna, jog, mis;
 
 async function inicia() {
   const tela = document.querySelector('#tela'); ui.progresso(0.01, 'Iniciando gráficos…'); instalaTom();
@@ -42,8 +45,8 @@ async function inicia() {
   qual = jogo.qual = new Qualidade(renderer); qual.id = est.qualidade; qual.auto = est.auto;
 
   // ---- arquivos (progresso real em bytes) ----
-  const total = Object.values(TEXTURAS).reduce((a, b) => a + b, 0) + MODELOS[est.animal].bytes, rec = [0, 0], prog = () => ui.progresso(0.02 + 0.60 * Math.min(1, (rec[0] + rec[1]) / total), `Baixando modelo e texturas… ${((rec[0] + rec[1]) / 1048576).toFixed(1).replace('.', ',')} de ${(total / 1048576).toFixed(1).replace('.', ',')} MB`);
-  const [tex, mod] = await Promise.all([carregaTexturas((b) => { rec[0] = b; prog(); }), Modelo.carrega(est.animal, (b) => { rec[1] = b; prog(); }, QUALIDADES[est.qualidade].aniso)]); jogo.tex = tex; modelo = mod;
+  const total = Object.values(TEXTURAS).reduce((a, b) => a + b, 0) + MODELOS[est.animal].bytes + Fauna.bytes(), rec = [0, 0, 0], soma = () => rec[0] + rec[1] + rec[2], prog = () => ui.progresso(0.02 + 0.60 * Math.min(1, soma() / total), `Baixando animais e texturas… ${(soma() / 1048576).toFixed(1).replace('.', ',')} de ${(total / 1048576).toFixed(1).replace('.', ',')} MB`);
+  fauna = jogo.fauna = new Fauna(jogo); const [tex, mod] = await Promise.all([carregaTexturas((b) => { rec[0] = b; prog(); }), Modelo.carrega(est.animal, (b) => { rec[1] = b; prog(); }, QUALIDADES[est.qualidade].aniso), fauna.carrega((b) => { rec[2] = b; prog(); })]); jogo.tex = tex; modelo = mod;
   const etapa = async (f, t, fn) => { ui.progresso(f, t); await pausa(); return fn(); };
   U.uRuido.value = tex.ruido; for (const k of ['grama', 'folhas', 'areia', 'lama', 'pedra', 'grama_n', 'folhas_n', 'lama_n']) tex[k].anisotropy = QUALIDADES[est.qualidade].aniso;
   cena = jogo.cena = new THREE.Scene(); cena.matrixWorldAutoUpdate = true;
@@ -53,7 +56,8 @@ async function inicia() {
   inicio = escolheInicio(); veg = jogo.veg = new Vegetacao(renderer, tex, qual.q); veg.controle = terreno.controle;
   await etapa(0.78, 'Plantando a mata…', () => veg.planta(inicio)); await etapa(0.83, 'Crescendo árvores…', () => veg.constroi()); await etapa(0.87, 'Preparando o horizonte…', () => veg.assa()); await etapa(0.90, 'Projetando sombras…', () => veg.sombraBase(U.uSol.value));
   await etapa(0.92, 'Enchendo o pantanal…', () => { cena.add(veg.grupo); agua = jogo.agua = new Agua(renderer, tex, tex.ceu); cena.add(agua.malha); part = jogo.part = new Particulas(qual.q); cena.add(part.grupo); });
-  await etapa(0.94, 'Acordando o crocodilo…', () => { cena.add(modelo.raiz); anim = new Animador(modelo); ctl = new Controlador(modelo, anim, alturaEm); ctl.poe(inicio.x, inicio.z, inicio.rumo); cam = jogo.cam = new CameraJogo(innerWidth / innerHeight); cam.alinha(inicio.rumo + 2.45); jogo.ctl = ctl; jogo.anim = anim; jogo.modelo = modelo; ligaEventos(); });
+  await etapa(0.94, 'Acordando o crocodilo…', () => { cena.add(modelo.raiz); anim = new Animador(modelo); ctl = new Controlador(modelo, anim, alturaEm); ctl.poe(inicio.x, inicio.z, inicio.rumo); cam = jogo.cam = new CameraJogo(innerWidth / innerHeight); cam.alinha(inicio.rumo + 2.45); jogo.ctl = ctl; jogo.anim = anim; jogo.modelo = modelo; jog = jogo.jogador = new Jogador(jogo); mis = jogo.missoes = new Missoes(est, salva); ligaEventos(); });
+  await etapa(0.948, 'Povoando rio e lagoas…', () => { fauna.prepara(jog); cena.add(fauna.grupo); });
   qual.aoMudar = (W, H, w, h) => { cam.cam.aspect = W / H; cam.cam.updateProjectionMatrix(); agua.aplicaQualidade(qual.q, w, h); };
   await etapa(0.955, 'Compilando materiais…', () => aplicaQualidade(est.qualidade)); await pausa();
   passo(1 / 60, true); try { await Promise.race([renderer.compileAsync(cena, cam.cam), new Promise((r) => setTimeout(r, 12000))]); } catch {} ui.progresso(0.985, 'Aquecendo o motor gráfico…'); await pausa();
@@ -68,21 +72,44 @@ async function inicia() {
 function escolheInicio() { let m = null; for (let z = -80; z < 40; z += 2) for (let x = -40; x < 110; x += 2) { const h = alturaEm(x, z), mg = margemEm(x, z); if (h < 0.35 || h > 0.75 || mg < 3 || mg > 9 || praiaEm(x, z) < 0.6) continue; const gx = margemEm(x + 3, z) - margemEm(x - 3, z), gz = margemEm(x, z + 3) - margemEm(x, z - 3), r = Math.atan2(-gx, -gz), f = alturaEm(x + Math.sin(r) * 14, z + Math.cos(r) * 14), s = praiaEm(x, z) * 2 - Math.hypot(x - 30, z + 18) * 0.03 - Math.max(0, f + 2.5) - mataEm(x, z); if (!m || s > m.s) m = { x, z, rumo: r + 0.35, s }; } return m ?? { x: 0, z: 0, rumo: 0 }; }
 
 function aplicaQualidade(id) {
-  const q = QUALIDADES[id]; est.qualidade = id; qual.id = id; renderer.shadowMap.type = id === 'alta' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; ceu.configuraSombra(q); terreno.aplicaQualidade(q); veg.aplicaQualidade(q); part.aplicaQualidade(q); qual.define(id); agua.aplicaQualidade(q, qual.larg, qual.alt); veg.ultima.x = 1e9; jogo.sombraForcada = true;
+  const q = QUALIDADES[id]; est.qualidade = id; qual.id = id; renderer.shadowMap.type = id === 'alta' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; ceu.configuraSombra(q); terreno.aplicaQualidade(q); veg.aplicaQualidade(q); part.aplicaQualidade(q); modelo.detalhe(q.jogador); fauna.aplicaQualidade(q); qual.define(id); agua.aplicaQualidade(q, qual.larg, qual.alt); veg.ultima.x = 1e9; jogo.sombraForcada = true;
 }
 
 async function trocaAnimal(id) {
   if (modelo.id === id || jogo.trocando) return; jogo.trocando = true; ui.aviso(`Carregando ${MODELOS[id].nome}…`, 30);
-  try { const n = await Modelo.carrega(id, undefined, qual.q.aniso); modelo.raiz.removeFromParent(); const velho = modelo; modelo = jogo.modelo = n; cena.add(n.raiz); anim = jogo.anim = new Animador(n); ctl.troca(n, anim); ctl.poe(ctl.e.x, ctl.e.z, ctl.e.rumo); ligaAnim(); velho.descarta(); est.animal = id; ui.marcaAnimal?.(id); salva(); ui.aviso(MODELOS[id].nome); cam.pronta = false; diag?.trocouModelo(); } catch (e) { ui.aviso(e.message, 5); ui.marcaAnimal?.(modelo.id); } finally { jogo.trocando = false; }
+  try { const n = await Modelo.carrega(id, undefined, qual.q.aniso); n.detalhe(qual.q.jogador); modelo.raiz.removeFromParent(); const velho = modelo; modelo = jogo.modelo = n; cena.add(n.raiz); anim = jogo.anim = new Animador(n); ctl.troca(n, anim); ctl.poe(ctl.e.x, ctl.e.z, ctl.e.rumo); ligaAnim(); velho.descarta(); jog.trocou(); est.animal = id; ui.marcaAnimal?.(id); salva(); ui.aviso(MODELOS[id].nome); cam.pronta = false; diag?.trocouModelo(); } catch (e) { ui.aviso(e.message, 5); ui.marcaAnimal?.(modelo.id); } finally { jogo.trocando = false; }
 }
 
 // ------------------------------------------------------------------ eventos → som, partículas e ondas
 function solo(x, z) { const h = alturaEm(x, z); if (h < 0.02) return 'agua'; if (h < 0.35) return praiaEm(x, z) > 0.5 ? 'areia' : 'lama'; return 'capim'; }
 function ligaAnim() {
   anim.eventos.pisar = (l, x, z, f) => { const s = diag?.ativo ? 'areia' : solo(x, z); if (ctl.e.submerso > 0.5) { part.lodo(x, alturaEm(x, z), z, 3); return; } audio.passo(s, f); if (s === 'agua') { const p = -alturaEm(x, z); if (p < 0.6) { agua.ondas?.gota(x, z, 0.16, -0.05 - 0.05 * f, 0.10 * f); for (let i = 0; i < 3 + 8 * f; i++) part.borrifo(x, z, ctl.e.vx * 0.5, ctl.e.vz * 0.5, 0.5 + f * 0.5); } } if (f > 0.8 && s !== 'agua') cam.treme(0.35); };
-  anim.eventos.estalo = () => { const T = anim.tresPontos.focinho, ag = T.y < 0.12 && ctl.meio !== 'terra' && !diag?.ativo; audio.mordida(ag && ctl.e.submerso < 0.5); cam.treme(1); if (ag) { if (ctl.e.submerso > 0.5) part.bolhas(T.x, T.y, T.z, 26, 0.2); else { part.respingo(T.x, T.z, 0.35); agua.ondas?.gota(T.x, T.z, 0.3, 0.16, 0.5); } } };
+  anim.eventos.estalo = () => { const T = anim.tresPontos.focinho, ag = T.y < 0.12 && ctl.meio !== 'terra' && !diag?.ativo; audio.mordida(ag && ctl.e.submerso < 0.5); cam.treme(1); if (ag) { if (ctl.e.submerso > 0.5) part.bolhas(T.x, T.y, T.z, 26, 0.2); else { part.respingo(T.x, T.z, 0.35); agua.ondas?.gota(T.x, T.z, 0.3, 0.16, 0.5); } } if (!diag?.ativo && jogo.estado === 'jogando') { const m = fauna.morde(jog); if (m) { cam.treme(1.3); vibra(25); } } };
   anim.eventos.respirar = (f) => { if (ctl.meio !== 'mergulho' && jogo.estado !== 'menu') audio.respira(f); };
 }
+const vibra = (n) => { if (ent?.toque) try { navigator.vibrate?.(n); } catch {} };
+const comArtigo = (c) => `Um ${c.nome}${c.dominante ? ' dominante' : ''}`;
+function ligaJogo() { // vida, missões e notícias da fauna
+  jog.eventos = {
+    ferido: (d, de) => { ui.dor(); audio.dor(); cam.treme(1.5); vibra([40, 30, 40]); },
+    comeu: (p, h) => { ui.aviso(p.fora ? 'Refeição completa' : `Comendo o Mawsonia${h > 1 ? ` · +${Math.round(h)} HP` : ''}`, 1.6); if (mis.prog('caca') >= 1) mis.soma('caca', 1); },
+    derrota: (de) => { ctl.e.morto = 1; audio.derrota(); ent.solta(); jogo.tDerrota = 2.4; jogo.algoz = de; },
+  };
+  fauna.eventos = {
+    ameaca: (c, a) => { if (a === jog) ui.aviso(c.dominante ? `${comArtigo(c)} defende este território` : `${comArtigo(c)} está ameaçando você`, 3.4); },
+    abate: (p, at) => { if (at === jog) { ui.aviso('Mawsonia abatido · morda de novo para comer', 3.4); mis.soma('caca', 1, true); } },
+    derrota: (c, de, morte) => { if (de === jog) { ui.premio(morte ? `${c.nome} derrotado` : `${c.nome} recuou`, c.dominante ? 'O dominante perdeu o território' : 'Você venceu a disputa', 0, 3); if (c.dominante) mis.soma('duelo', 1); } else if (de && Math.min(jog_d(c), jog_d(de)) < 45) ui.aviso(`${de.nome}${de.dominante ? ' dominante' : ''} venceu a disputa por território`, 3); },
+    grupo: (c, g) => { if (jog_d(c) < 40) ui.aviso(`${c.nome} entrou em um grupo`, 2.6); },
+    invasao: (a, b) => { if (Math.min(jog_d(a), jog_d(b)) < 70) ui.aviso(`Disputa de território: ${a.nome} avança sobre ${b.territorio?.nome ?? 'o vizinho'}`, 3.6); },
+  };
+  mis.eventos = {
+    lugar: (T) => ui.premio(T.nome, 'Água reconhecida', 0, 2.6), mudou: () => ui.moedas(est.moedas),
+    concluida: (m, todas) => { audio.missao(); vibra([20, 40, 20, 40, 60]); ui.premio(m.nome, todas ? 'Todas as missões iniciais concluídas' : 'Missão concluída', m.moedas, 5); ui.moedas(est.moedas, true); },
+  }; ui.moedas(est.moedas);
+}
+const jog_d = (c) => Math.hypot(c.e.x - ctl.e.x, c.e.z - ctl.e.z);
+function renasce() { ui.mostra('derrota', false); ctl.poe(inicio.x, inicio.z, inicio.rumo); ctl.oxigenio = 1; ctl.exausto = false; jog.restaura(); anim.mo = 0; cam.muda(0, inicio.rumo); cam.alinha(inicio.rumo); jogo.tDerrota = 0; jog.submisso = 12; for (const c of fauna.npcs) if (c.alvo === jog) c.muda('patrulha'); jogo.estado = 'jogando'; ent.ativo = true; audio.pausa(false); }
+function abreMissoes() { const foi = jogo.estado === 'jogando'; if (foi) { jogo.soConfig = true; pausaJogo(false); } const mostra = () => ui.listaMissoes(MISSOES, mis, (id) => { mis.segue(id); mostra(); }); mostra(); ui.abre('missoes'); }
 function ligaEventos() {
   ligaAnim(); ctl.eventos = {
     aviso: (t) => ui.aviso(t), batida: (f) => { audio.batida(f); cam.treme(0.8); },
@@ -95,39 +122,44 @@ function ligaEventos() {
 // ------------------------------------------------------------------ interface
 function ligaInterface(det) {
   ui.escolhas(est, { animal: trocaAnimal, qualidade: (id) => { ui.aviso('Aplicando qualidade…', 1.5); setTimeout(() => { aplicaQualidade(id); salva(); info(); }, 30); }, ajuste: (k, v) => { est[k] = v; if (k === 'auto') { qual.auto = v; if (!v) qual.define(qual.id); } else if (k === 'vol') audio.volume(v); else if (k === 'amb') audio.volumeAmbiente(v); else if (k === 'sens') ent.sens = v; else if (k === 'inv') ent.inverterY = v; salva(); } });
-  const info = () => ui.info(`${VERSAO} · ${det.nome || 'GPU não informada'} · ${qual.larg}×${qual.alt} px`); info();
+  ligaJogo(); const info = () => ui.info(`${VERSAO} · ${det.nome || 'GPU não informada'} · ${qual.larg}×${qual.alt} px`); info();
   qual.aoRebaixar = (id) => { aplicaQualidade(id); ui.marcaQualidade(id); ui.aviso(`Qualidade ajustada para ${QUALIDADES[id].nome} para manter a fluidez`, 4); salva(); };
   Object.assign(ui.cb, {
-    jogar: joga, pausa: pausaJogo, continuar: retoma, config: () => { if (jogo.estado === 'jogando') { jogo.soConfig = true; pausaJogo(false); } info(); ui.abre('config'); }, controles: () => ui.abre('ajuda'), menu: () => { ui.fecha('pausa'); vaiMenu(); }, diag: () => { ui.fecha('pausa'); entraDiag(); }, interface: () => { ui.alternaUI(); if (ui.visivel && cam.def.cinema) { cam.muda(0, ctl.e.rumo); jogo.uiCinema = false; } }, ocultar: () => { retoma(); if (ui.visivel) ui.alternaUI(); },
+    jogar: joga, missoes: abreMissoes, renascer: renasce, pausa: pausaJogo, continuar: retoma, config: () => { if (jogo.estado === 'jogando') { jogo.soConfig = true; pausaJogo(false); } info(); ui.abre('config'); }, controles: () => ui.abre('ajuda'), menu: () => { ui.mostra('derrota', false); ui.fecha('pausa'); vaiMenu(); }, diag: () => { ui.fecha('pausa'); entraDiag(); }, interface: () => { ui.alternaUI(); if (ui.visivel && cam.def.cinema) { cam.muda(0, ctl.e.rumo); jogo.uiCinema = false; } }, ocultar: () => { retoma(); if (ui.visivel) ui.alternaUI(); },
     reposicionar: () => { ctl.poe(inicio.x, inicio.z, inicio.rumo); ctl.oxigenio = 1; cam.muda(0, inicio.rumo); cam.alinha(inicio.rumo); retoma(); },
-    fechou: () => { if (jogo.soConfig && !ui.aberto().length) { jogo.soConfig = false; retoma(); } },
+    fechou: () => { if (jogo.soConfig && !ui.aberto().length && jogo.estado === 'pausado') { jogo.soConfig = false; retoma(); } },
   });
   Object.assign(ent.acoes, {
-    morder: () => { if (ctl.morder()) audio.preparaMordida(); }, camera: () => { const d = cam.muda(undefined, ctl.e.rumo); ui.aviso(`Câmera: ${d.nome}`, 1.6); if (d.cinema && ui.visivel) { ui.alternaUI(); jogo.uiCinema = true; } else if (!d.cinema && jogo.uiCinema && !ui.visivel) { ui.alternaUI(); jogo.uiCinema = false; } }, interface: () => { ui.alternaUI(); jogo.uiCinema = false; },
+    missoes: abreMissoes, morder: () => { if (jog.vivo && ctl.morder(fauna.mira(jog))) audio.preparaMordida(); }, camera: () => { const d = cam.muda(undefined, ctl.e.rumo); ui.aviso(`Câmera: ${d.nome}`, 1.6); if (d.cinema && ui.visivel) { ui.alternaUI(); jogo.uiCinema = true; } else if (!d.cinema && jogo.uiCinema && !ui.visivel) { ui.alternaUI(); jogo.uiCinema = false; } }, interface: () => { ui.alternaUI(); jogo.uiCinema = false; },
     pausa: () => { if (diag.ativo) return diag.fecha(); const a = ui.aberto(); if (a.length && a.at(-1) !== 'pausa') return ui.fecha(a.at(-1)); if (jogo.estado === 'jogando') pausaJogo(); else if (jogo.estado === 'pausado') retoma(); }, destravou: () => { if (jogo.estado === 'jogando') pausaJogo(); },
   });
   addEventListener('beforeunload', (e) => { if (jogo.estado === 'jogando' && !det.movel) e.preventDefault(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (jogo.estado === 'jogando') pausaJogo(); audio.pausa(true); } else audio.pausa(jogo.estado === 'pausado'); });
 }
 async function telaCheia() { if (!matchMedia('(pointer: coarse)').matches) return; try { await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); } catch {} try { await screen.orientation?.lock?.('landscape'); } catch {} try { jogo.wl = await navigator.wakeLock?.request('screen'); } catch {} }
-function joga() { audio.inicia(); telaCheia(); ui.mostra('menu', false); ui.mostra('hud', true); jogo.estado = 'jogando'; ent.ativo = true; cam.muda(0, ctl.e.rumo); cam.pitch = 0.24; ui.orientacao(true); if (!jogo.dica1) { jogo.dica1 = true; ui.dica(ent.toque ? 'Analógico para andar, arraste à direita para olhar' : 'WASD para andar, mouse para olhar, clique para morder', 7); } }
+function joga() { audio.inicia(); telaCheia(); ui.mostra('menu', false); ui.mostra('hud', true); jogo.estado = 'jogando'; jog.imune = false; jog.submisso = 6; ent.ativo = true; cam.lateral = 0; cam.muda(0, ctl.e.rumo); cam.pitch = 0.24; ui.orientacao(true); if (!jogo.dica1) { jogo.dica1 = true; ui.dica(ent.toque ? 'Analógico para andar, arraste à direita para olhar' : 'WASD para andar, mouse para olhar, clique para morder', 7); } }
 function pausaJogo(janela = true) { if (jogo.estado !== 'jogando') return; jogo.estado = 'pausado'; ent.ativo = false; ent.solta(); if (document.pointerLockElement) document.exitPointerLock(); audio.pausa(true); if (janela !== false) ui.abre('pausa'); }
 function retoma() { document.querySelectorAll('.modal').forEach((m) => m.classList.add('oculto')); jogo.soConfig = false; if (jogo.estado === 'pausado') { jogo.estado = 'jogando'; ent.ativo = true; audio.pausa(false); } }
-function vaiMenu() { jogo.estado = 'menu'; ent.ativo = false; ent.solta(); if (!ui.visivel) ui.alternaUI(); ui.mostra('hud', false); ui.mostra('menu', true); ui.orientacao(false); audio.pausa(false); ctl.poe(inicio.x, inicio.z, inicio.rumo); cam.modo = 0; cam.alinha(ctl.e.rumo + 2.5); cam.pitch = 0.09; cam.dist = 5.2; jogo.giroMenu = 0; }
-function entraDiag() { audio.inicia(); jogo.estado = 'diagnostico'; ui.mostra('menu', false); ui.mostra('hud', false); ui.orientacao(true); ent.ativo = true; diag.abre(); }
-jogo.acoes = { joga, pausaJogo, retoma, vaiMenu, entraDiag, trocaAnimal, aplicaQualidade };
+function vaiMenu() { jogo.estado = 'menu'; ent.ativo = false; ent.solta(); if (!ui.visivel) ui.alternaUI(); ui.mostra('hud', false); ui.mostra('menu', true); ui.orientacao(false); audio.pausa(false); ctl.poe(inicio.x, inicio.z, inicio.rumo); jog.restaura(); jog.imune = true; jogo.tDerrota = 0; anim.mo = 0; ui.moedas(est.moedas); cam.modo = 0; cam.alinha(ctl.e.rumo + 2.5); cam.pitch = 0.09; cam.dist = 5.2; cam.lateral = innerWidth > innerHeight ? 1.25 : 0; jogo.giroMenu = 0; }
+function entraDiag() { cam.lateral = 0; audio.inicia(); jogo.estado = 'diagnostico'; ui.mostra('menu', false); ui.mostra('hud', false); ui.orientacao(true); ent.ativo = true; diag.abre(); }
+jogo.acoes = { renasce, abreMissoes, joga, pausaJogo, retoma, vaiMenu, entraDiag, trocaAnimal, aplicaQualidade };
 
 // ------------------------------------------------------------------ laço principal
 const vazio = { mx: 0, my: 0, correr: false, mergulhar: false, subir: false, dx: 0, dy: 0, zoom: 0 }, dirC = new THREE.Vector3();
 function quadro(dt) { qual.mede(dt); passo(dt); }
 function passo(dt, primeira) {
-  const es = jogo.estado; if (es === 'pausado') { renderiza(0); return; } const E = jogo.entradaTeste ? { ...vazio, ...jogo.entradaTeste } : ent?.ativo ? ent.le() : { ...vazio };
+  const es = jogo.estado; if (es === 'pausado' || es === 'derrota') { renderiza(0); return; } const E = jogo.entradaTeste ? { ...vazio, ...jogo.entradaTeste } : ent?.ativo ? ent.le() : { ...vazio };
   U.uTempo.value += dt; if (diag?.ativo) { diag.atualiza(dt, E); renderiza(dt); return; }
+  if (!jog.vivo) { Object.assign(E, vazio, { dx: E.dx, dy: E.dy }); ctl.e.morto = 1; if (jogo.tDerrota > 0 && (jogo.tDerrota -= dt) <= 0) { const q = jogo.algoz; jogo.estado = 'derrota'; ent.ativo = false; if (document.pointerLockElement) document.exitPointerLock(); ui.derrota(q ? `${comArtigo(q)} de ${q.comprimento.toFixed(1).replace('.', ',')} m foi mais forte. Suas moedas e missões continuam salvas.` : ''); } }
   if (es === 'menu' || primeira) { E.mx = E.my = 0; cam.livre = 9; E.dx = -dt * 0.05; }
   // física em passos ≤ 1/30 s para manter estabilidade em quadros lentos
   const n = Math.max(1, Math.ceil(dt / 0.034)), h = dt / n, def = cam.def; const ref = def.frente || def.cinema ? ctl.e.rumo : cam.yaw; for (let i = 0; i < n; i++) ctl.atualiza(h, E, ref, cam.pitch - 0.24);
-  cam.atualiza(dt, ctl, E, innerWidth < innerHeight ? 1.45 : 1); efeitos(dt); renderiza(dt); ui.hud(dt, ctl, qual.fps, est.fps);
+  cam.atualiza(dt, ctl, E, innerWidth < innerHeight ? 1.45 : 1); jog.atualiza(dt); jog.submisso = Math.max(0, jog.submisso - dt); if (es !== 'derrota' && jogo.fauna_ !== false) fauna.atualiza(dt, cam.cam, cam.submersa); if (es === 'jogando') mis.atualiza(dt, jog, ctl, fauna);
+  efeitos(dt); renderiza(dt); ui.hud(dt, ctl, qual.fps, est.fps); if (es === 'jogando') hudJogo(dt);
 }
+
+let tH = 0;
+function hudJogo(dt) { ui.vida(jog); ui.placas(fauna.placas); tH -= dt; if (tH > 0) return; tH = 0.12; const m = mis.atual, a = m && mis.rumo(jog, fauna); ui.missao(m, m ? mis.prog(m.id) : 0, a, a ? anguloCurto(cam.yawS - Math.atan2(a.x - ctl.e.x, a.z - ctl.e.z)) : 0); }
 
 const pts = [['focinho', 0.12, 0.05, 0.25], ['cabeca', 0.22, 0.09, 0.42], ['peito', 0.32, 0.10, 0.5], ['meio', 0.36, 0.10, 0.55], ['quadril', 0.32, 0.09, 0.5], ['caudaMeio', 0.18, 0.10, 0.34], ['ponta', 0.13, 0.09, 0.26]]; let tBolha = 3;
 function efeitos(dt) {
@@ -146,6 +178,6 @@ function renderiza(dt) {
   ceu.segue(jogo._foco ?? cam.alvo); cena.updateMatrixWorld(); cena.matrixWorldAutoUpdate = false; const q = qual.q; if (!diag?.ativo && q.reflexo && !sub) agua.reflete(cena, cam.cam); else agua.u.uTemRefl.value = 0;
   renderer.shadowMap.needsUpdate = nq++ % q.sombraCada === 0 || jogo.sombraForcada; jogo.sombraForcada = false; renderer.render(cena, cam.cam); cena.matrixWorldAutoUpdate = true;
 }
-jogo.passo = (dt = 1 / 30) => passo(dt); jogo.estat = () => ({ chamadas: renderer.info.render.calls, triangulos: renderer.info.render.triangles, programas: renderer.info.programs.length, geometrias: renderer.info.memory.geometries, texturas: renderer.info.memory.textures, res: [qual.larg, qual.alt], fps: qual.fps, ...veg.estat });
+jogo.__alt = alturaEm; jogo.passo = (dt = 1 / 30) => passo(dt); jogo.estat = () => ({ chamadas: renderer.info.render.calls, triangulos: renderer.info.render.triangles, programas: renderer.info.programs.length, geometrias: renderer.info.memory.geometries, texturas: renderer.info.memory.textures, res: [qual.larg, qual.alt], fps: qual.fps, ...veg.estat });
 
 inicia().catch((e) => { console.error(e); jogo.erros.push(String(e.message)); ui.erro(`${e.message} — verifique a conexão e recarregue a página. Se abriu o arquivo direto do aparelho, use a versão "arquivo único" ou o servidor local descritos no LEIA-ME.`); });

@@ -82,7 +82,6 @@ export function atmosfera(mat, extra, chave = '') {
       #endif
       vMundo = (modelMatrix * w4).xyz; vNevoa = nevoaAr(vMundo); }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_FRAG + (ambiente ? '\nuniform vec3 uAmbCeu, uAmbChao;' : ''))
-      .replace('#include <clipping_planes_fragment>', 'if (uEspelho > 0.5 && vMundo.y < -0.02) discard;\n#include <clipping_planes_fragment>')
       .replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = aplicaAr(gl_FragColor.rgb, vMundo);\n#include <tonemapping_fragment>');
     if (ambiente) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', /* glsl */`
       #include <lights_fragment_begin>

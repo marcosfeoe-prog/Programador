@@ -114,6 +114,9 @@ export class Agua {
   reflete(cena, cam) {
     this.u.uTemRefl.value = 0; if (!this.refl || cam.position.y <= 0.02) return; const c = this.camR, p = cam.position; c.fov = cam.fov; c.aspect = cam.aspect; c.near = 0.15; c.far = 420; c.updateProjectionMatrix(); const f = this._f ??= new THREE.Vector3(); cam.getWorldDirection(f);
     c.position.set(p.x, -p.y, p.z); c.up.set(0, 1, 0); c.lookAt(p.x + f.x, -p.y - f.y, p.z + f.z); c.updateMatrixWorld(); this.mR.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
+    { // plano próximo oblíquo: corta o que está abaixo da água sem usar discard nos materiais
+      const pl = (this._pl ??= new THREE.Plane()).set(this._n ??= new THREE.Vector3(0, 1, 0), 0.02); pl.normal.set(0, 1, 0); pl.constant = 0.02; pl.applyMatrix4(c.matrixWorldInverse); const E = c.projectionMatrix.elements, cl = (this._cl ??= new THREE.Vector4()).set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant), q = (this._q4 ??= new THREE.Vector4()).set((Math.sign(cl.x) + E[8]) / E[0], (Math.sign(cl.y) + E[9]) / E[5], -1, (1 + E[10]) / E[14]); cl.multiplyScalar(2 / cl.dot(q)); E[2] = cl.x; E[6] = cl.y; E[10] = cl.z + 1; E[14] = cl.w; c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
+    }
     const r = this.r, rt = r.getRenderTarget(), cor = this._c ??= new THREE.Color(), al = r.getClearAlpha(); r.getClearColor(cor); r.setClearColor(0, 0); U.uEspelho.value = 1; r.setRenderTarget(this.refl); r.clear(); r.render(cena, c); r.setRenderTarget(rt); r.setClearColor(cor, al); U.uEspelho.value = 0; this.u.uTemRefl.value = 1;
   }
   atualiza(dt, foco, cam) { this.u.uCentro.value.set(cam.y < 0 || foco.distanceTo(cam) < 30 ? foco.x : cam.x, cam.y < 0 || foco.distanceTo(cam) < 30 ? foco.z : cam.z); if (this.ondas) { this.ondas.passo(dt, foco.x, foco.z); this.u.tOnda.value = this.ondas.a.texture; this.u.uOnda.value.set(this.ondas.cx, this.ondas.cz, AREA, 1); } }

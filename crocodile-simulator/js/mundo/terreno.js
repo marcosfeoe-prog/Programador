@@ -74,7 +74,7 @@ export class Terreno {
   }
   aplicaQualidade(q) {
     this.lod = q.terreno; const t = this.tex, std = q.padrao;
-    const m = std ? new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, envMapIntensity: 0.95 }) : new THREE.MeshLambertMaterial();
+    const m = std ? new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, envMapIntensity: 1.2 }) : new THREE.MeshLambertMaterial();
     const u = { tCtl: { value: this.controle }, tG: { value: t.grama }, tF: { value: t.folhas }, tA: { value: t.areia }, tL: { value: t.lama }, tGn: { value: t.grama_n }, tFn: { value: t.folhas_n }, tLn: { value: t.lama_n }, uSombraTex: U.uSombraTex, uFoco: U.uFoco };
     atmosfera(m, (s) => {
       Object.assign(s.uniforms, u);
@@ -112,6 +112,7 @@ export class Terreno {
             nn *= perto * (1.0 - 0.6 * gUmido);
             normal = normalize(normal + (viewMatrix * vec4(nn.x, 0.0, -nn.y, 0.0)).xyz);
           } }`);
+      if (!q.padrao) s.fragmentShader = s.fragmentShader.replace('vec2 sp = vMundo.xz; vec2 dx = dFdx(sp), dy = dFdy(sp);', 'vec2 sp = vMundo.xz; vec2 uG = sp * 0.31, uF = sp * 0.36, uA = sp * 0.22, uL = sp * 0.24;').replace(/textureGrad\(t(\w), sp \* [\d.]+, dx \* [\d.]+, dy \* [\d.]+\)/g, 'texture2D(t$1, u$1)'); // gradiente explícito é caro em GPUs móveis
     }, 'terreno' + (std ? 1 : 0) + (q.relevoNormais ? 1 : 0));
     this.material?.dispose(); this.material = m; for (const b of this.blocos) b.material = m; if (this.anel) this.anel.material = m;
   }

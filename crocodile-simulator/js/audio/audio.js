@@ -37,6 +37,17 @@ export class Audio {
   bufa() { if (this.ok) { this.#ruido('bandpass', 900, 300, 0.7, 0.42, 0.75, 0.05); this.#ruido('lowpass', 170, 90, 2, 0.35, 0.9, 0.1, this.fx, 0.05, this.marrom); } }
   batida(f) { if (this.ok) { this.#tom('sine', 95, 38, 0.4 * clamp(f / 3, 0.3, 1), 0.2); this.#ruido('lowpass', 700, 150, 0.8, 0.25, 0.2); } }
 
+  // ---- combate, animais próximos e recompensas ----
+  acerto(v = 1) { if (!this.ok) return; this.#ruido('lowpass', 620, 120, 1, 0.75 * v, 0.20, 0.002); this.#tom('triangle', 150, 46, 0.6 * v, 0.2, 0.002); this.#ruido('bandpass', 1500, 600, 1.4, 0.30 * v, 0.09, 0.001); }
+  rosna(v = 1) { if (!this.ok) return; const c = this.ctx, t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), o = c.createOscillator(), a = c.createGain(), d = 1.5; s.buffer = this.marrom; f.type = 'lowpass'; f.frequency.setValueAtTime(240, t); f.frequency.linearRampToValueAtTime(130, t + d); f.Q.value = 3; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.75 * v, t + 0.25); g.gain.linearRampToValueAtTime(0.0001, t + d); o.type = 'sawtooth'; o.frequency.setValueAtTime(31, t); o.frequency.linearRampToValueAtTime(22, t + d); a.gain.value = 0.55 * v; o.connect(a).connect(g.gain); s.connect(f).connect(g).connect(this.fx); s.start(t, Math.random() * 2); o.start(t); s.stop(t + d); o.stop(t + d); }
+  sibila(v = 1) { if (!this.ok) return; this.#ruido('bandpass', 2400, 1500, 0.6, 0.16 * v, 1.3, 0.35); this.#ruido('lowpass', 300, 160, 1.4, 0.25 * v, 1.2, 0.3, this.fx, 0, this.marrom); }
+  prepara(v = 1) { if (this.ok) this.#ruido('bandpass', 240, 520, 1.4, 0.24 * v, 0.30, 0.16, this.fx, 0, this.marrom); }
+  come(v = 1) { if (!this.ok) return; for (let i = 0; i < 3; i++) { this.#ruido('bandpass', 900 - i * 120, 300, 1.6, 0.30 * v, 0.12, 0.01, this.fx, i * 0.13); this.#tom('sine', 120, 60, 0.25 * v, 0.1, 0.004, this.fx, i * 0.13); } }
+  dor() { if (!this.ok) return; this.#tom('sawtooth', 120, 62, 0.16, 0.34, 0.02); this.#ruido('bandpass', 520, 210, 1.2, 0.35, 0.35, 0.02, this.fx, 0, this.marrom); }
+  moeda(n = 3) { if (!this.ok) return; for (let i = 0; i < n; i++) { this.#tom('sine', 1180 + i * 180, 1175 + i * 180, 0.09, 0.30, 0.002, this.direto, i * 0.08); this.#tom('sine', 2370 + i * 360, 2360 + i * 360, 0.035, 0.22, 0.002, this.direto, i * 0.08); } }
+  missao() { if (!this.ok) return;[392, 523.3, 659.3, 784].forEach((f, i) => { this.#tom('triangle', f, f, 0.13, 0.5, 0.01, this.direto, i * 0.12); this.#tom('sine', f * 2, f * 2, 0.04, 0.5, 0.01, this.direto, i * 0.12); }); this.moeda(4); }
+  derrota() { if (!this.ok) return;[196, 174.6, 146.8].forEach((f, i) => this.#tom('triangle', f, f * 0.98, 0.16, 0.8, 0.03, this.direto, i * 0.32)); }
+
   // ---- fauna distante (sintetizada) ----
   #ave() {
     const c = this.ctx, R = Math.random, d = this.#pan(R() * 1.8 - 0.9, this.eco), seco = this.#pan(R() * 1.6 - 0.8, this.amb), v = 0.022 + R() * 0.04, k = Math.floor(R() * 6); const n = (f0, f1, du, at, vv = v, tp = 'sine') => { this.#tom(tp, f0, f1, vv, du, du * 0.25, d, at); this.#tom(tp, f0, f1, vv * 0.35, du, du * 0.25, seco, at); };

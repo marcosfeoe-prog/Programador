@@ -1,7 +1,7 @@
 import sys
 from glb import *; from PIL import Image; import io
 from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
-for n in ['sentinel','alligator']:
+for n in ['sentinel','alligator','asiatico','mawsonia']:
     m=mesh(f'in/{n}.glb')
     for k in ['base','normal','mr']:
         im=Image.open(io.BytesIO(m[k])); print(n,k,im.size,im.mode); im.convert('RGB').save(f'in/{n}_{k}.png')

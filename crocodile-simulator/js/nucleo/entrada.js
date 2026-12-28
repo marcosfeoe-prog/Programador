@@ -14,7 +14,7 @@ export class Entrada {
       if (ev.target.matches?.('input,select,textarea') && ev.code !== 'Escape') return;
       const c = ev.code; if (this.ativo && (ev.ctrlKey || ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(c))) ev.preventDefault();
       if (ev.repeat) return; if (c === 'Escape' || c === 'KeyP') return this.#acao('pausa'); if (!this.ativo) return;
-      this.t.add(c); if (this.soCamera) return; if (c === 'KeyC') this.#acao('camera'); else if (c === 'KeyH') this.#acao('interface'); else if (c === 'KeyF') this.#acao('morder');
+      this.t.add(c); if (this.soCamera) return; if (c === 'KeyC') this.#acao('camera'); else if (c === 'KeyH') this.#acao('interface'); else if (c === 'KeyF') this.#acao('morder'); else if (c === 'KeyM') this.#acao('missoes');
     });
     addEventListener('keyup', (ev) => { this.t.delete(ev.code); if (ev.code.startsWith('Shift')) { this.t.delete('ShiftLeft'); this.t.delete('ShiftRight'); } });
   }
@@ -41,7 +41,7 @@ export class Entrada {
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', (e) => { if (e.pointerType !== 'mouse') up(e); });
     el.addEventListener('wheel', (e) => { if (this.ativo) { (e.cancelable && e.preventDefault()); this.zoom += clamp(e.deltaY, -120, 120) * 0.006; } }, { passive: false });
     document.addEventListener('pointerlockchange', () => { this._travou && !trava() && this.ativo && this.#acao('destravou'); this._travou = trava(); });
-    for (const n of ['touchstart', 'touchmove', 'gesturestart']) document.addEventListener(n, (e) => { if (this.ativo && !e.target.closest?.('.painel')) (e.cancelable && e.preventDefault()); }, { passive: false });
+    for (const n of ['touchstart', 'touchmove', 'gesturestart']) document.addEventListener(n, (e) => { if (this.ativo && !e.target.closest?.('.painel, .redondo, #missao, .modal')) (e.cancelable && e.preventDefault()); }, { passive: false });
   }
   #modo(t) { if (t !== this.toque) { this.toque = t; document.body.classList.toggle('toque', t); } }
   #pegaJoy(e) { const j = this.joy, b = this.ui.querySelector('#analogico'), r = b.getBoundingClientRect(); j.id = e.pointerId; const cx = r.left + r.width / 2, cy = r.top + r.height / 2; j.R = r.width * 0.36; const perto = Math.hypot(e.clientX - cx, e.clientY - cy) < r.width * 0.75; j.ox = perto ? cx : e.clientX; j.oy = perto ? cy : e.clientY; b.style.translate = `${j.ox - cx}px ${j.oy - cy}px`; b.classList.add('on'); this.#moveJoy(e); }

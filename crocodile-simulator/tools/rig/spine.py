@@ -1,9 +1,9 @@
 import sys
 from glb import *; from geo import *
-ends={'sentinel':(2735,4995),'alligator':(163,171)}
+ends={'sentinel':(2735,4995),'alligator':(163,171),'asiatico':(9204,91)}
 import json
 out={}
-for n in ['sentinel','alligator']:
+for n in ends:
     m=mesh(f'in/{n}.glb'); V,inv=weld(m['P']); F=inv[m['F']]; S=Surf(V,F)
     a,b=ends[n]; f=(S.geod(a)-S.geod(b)); f=(f-f.min())/(f.max()-f.min())
     C=[]

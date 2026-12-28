@@ -31,7 +31,7 @@ function materialPlanta(tex, faixa, op = {}) {
       vec4 mvPosition = viewMatrix * vec4(wP, 1.0); gl_Position = projectionMatrix * mvPosition; vMundo = wP; vNevoa = nevoaAr(vMundo);
       vOcl = aOcl; vec4 smb = texture2D(uSombraTex, (raiz.xz + 180.0) / 360.0); float dr = distance(raiz.xz, cameraPosition.xz);
       ${op.baixa ? 'vLuz = mix(0.25, 1.0, smb.r); vOcl *= mix(0.55, 1.0, smb.g);' : 'vLuz = mix(0.45, 1.0, smoothstep(0.15, 0.75, aOcl)) * mix(0.55, 1.0, max(smb.b, smoothstep(5.0, 9.0, wP.y - raiz.y)));'}
-      vDit = vec2(smoothstep(uFaixa.x, uFaixa.y, dr), 1.0 - smoothstep(uFaixa.z, uFaixa.w, dr));`);
+      vDit = vec2(smoothstep(uFaixa.x, uFaixa.y, dr), 1.0 - smoothstep(uFaixa.z, uFaixa.w, dr)); vDit.y *= mix(0.12, 1.0, smoothstep(0.9, 2.6, length(vMundo - cameraPosition)));   // abre a folhagem colada na lente`);
     s.fragmentShader = s.fragmentShader.replace('void main() {', `varying float vOcl, vLuz, vTinta; varying vec2 vDit; uniform vec3 uCorSol, uSolMundo;\nfloat ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }\nvoid main() { if (min(vDit.x, vDit.y) < 0.995) { float g = ign(gl_FragCoord.xy); if (g >= vDit.y || 1.0 - g > vDit.x) discard; }`)
       .replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= mix(vec3(0.80, 0.88, 0.74), vec3(1.10, 1.02, 0.86), vTinta) * vec3(1.06, 1.0, 0.92);')
       .replace('#include <alphatest_fragment>', 'diffuseColor.a = clamp((diffuseColor.a - alphaTest) / max(fwidth(diffuseColor.a), 0.08) + 0.5, 0.0, 1.0); if (diffuseColor.a < 0.5) discard; diffuseColor.a = 1.0;')
@@ -115,7 +115,8 @@ export class Vegetacao {
     this.geo.forEach(([g], i) => { const m = new THREE.Mesh(g, mat), d = this.dim[i], L = Math.max(d.w * 1.02, d.alto) / 2; d.L = L; cena.add(m); cam.left = -L; cam.right = L; cam.bottom = -0.5; cam.top = 2 * L - 0.5; cam.updateProjectionMatrix(); rt.viewport.set((i % col) * cel, Math.floor(i / col) * cel, cel, cel); rt.scissor.copy(rt.viewport); rt.scissorTest = true; r.setRenderTarget(rt); r.render(cena, cam); cena.remove(m); });
     rt.scissorTest = false; rt.viewport.set(0, 0, rt.width, rt.height); r.autoClear = ac; r.setRenderTarget(ant); r.setClearColor(cor, al); mat.dispose(); this.impTex = rt.texture; this.impCol = col; this.impLin = lin;
   }
-  #malha(g, mat, n, op = {}) { const m = new THREE.InstancedMesh(g, mat, n); m.count = 0; m.visible = false; m.frustumCulled = false; m.matrixAutoUpdate = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.receiveShadow = !!op.recebe; m.castShadow = !!op.lanca; if (op.camada) m.layers.set(op.camada); if (op.reflete) m.layers.enable(2); this.grupo.add(m); this.malhas.push(m); return m; }
+  #malha(g, mat, n, op = {}) { const m = new THREE.InstancedMesh(g, mat, n); m.count = 0; if (mat.alphaTest > 0) m.renderOrder = 2; // folhagem recortada depois do que é opaco
+    m.visible = false; m.frustumCulled = false; m.matrixAutoUpdate = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.receiveShadow = !!op.recebe; m.castShadow = !!op.lanca; if (op.camada) m.layers.set(op.camada); if (op.reflete) m.layers.enable(2); this.grupo.add(m); this.malhas.push(m); return m; }
 
   aplicaQualidade(q) {
     this.q = q; for (const m of this.malhas) { m.removeFromParent(); m.dispose(); } this.malhas = []; this.mats?.forEach((m) => m.dispose()); const T = this.tex.vegetacao, d0 = q.lod0, d1 = q.lod1, b0 = 2.2, b1 = 7, op = { a2c: false };
@@ -140,7 +141,7 @@ export class Vegetacao {
           vec3 lad = vec3(vDirB.z, 0.0, -vDirB.x); vec3 nW = normalize(lad * (vC.x * 2.0 - 1.0) * 0.95 + vec3(0.0, 1.0, 0.0) * (vC.y * 1.5 - 0.55) + vDirB * 0.62);
           vec3 normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz); vec3 nonPerturbedNormal = normal;`)
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n { vec3 Vw = normalize(vMundo - cameraPosition); float tr = pow(max(dot(Vw, uSolMundo), 0.0), 3.0); float b = smoothstep(0.05, 0.55, vC.y); reflectedLight.directDiffuse *= mix(0.35, 1.0, b); reflectedLight.directDiffuse += diffuseColor.rgb * uCorSol * tr * 0.10 * b; reflectedLight.indirectDiffuse *= mix(0.45, 1.0, b); }');
-    }, 'impostor'); mi.side = THREE.DoubleSide; this.mats.push(mi); const im = new THREE.Mesh(qg, mi); im.frustumCulled = false; im.matrixAutoUpdate = false; im.layers.enable(2); im.name = 'impostores'; im.isInst = true; im.dispose = () => qg.dispose(); this.imp = im; this.grupo.add(im); this.malhas.push(im);
+    }, 'impostor'); mi.side = THREE.DoubleSide; this.mats.push(mi); const im = new THREE.Mesh(qg, mi); im.frustumCulled = false; im.matrixAutoUpdate = false; im.layers.enable(2); im.name = 'impostores'; im.renderOrder = 3; im.isInst = true; im.dispose = () => qg.dispose(); this.imp = im; this.grupo.add(im); this.malhas.push(im);
     // plantas baixas, toras e pedras
     this.mP = {}; for (const k in PLANTAS) this.mP[k] = this.#malha(this.geoP[k], mp, Math.min(this.plantas[k].length, 900), { recebe: q.receberSombra, reflete: k === 'taboa' });
     const mt = materialPlanta(T, new THREE.Vector4(-2, -1, 400, 500), op); this.mats.push(mt); for (const k of ['tora', 'tora2']) { const m = this.mP[k] = this.#malha(this.geoP[k], mt, this.plantas[k].length, { recebe: true, lanca: true, reflete: true }); m.customDepthMaterial = ms; }
@@ -175,7 +176,7 @@ export class Vegetacao {
         for (int i = 0; i < 7; i++) { vec2 dv = wP.xz - uCroc[i].xz; float k = smoothstep(uCroc[i].w * 1.7, uCroc[i].w * 0.6, length(dv)) * step(abs(uCroc[i].y - hh), 1.2); wP.xz += normalize(dv + 1e-4) * k * 0.30 * position.y; wP.y -= k * position.y * 0.42 * esc; }
         vec4 mvPosition = viewMatrix * vec4(wP, 1.0); gl_Position = projectionMatrix * mvPosition; if (esc < 0.03) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vMundo = wP; vNevoa = nevoaAr(vMundo); vec4 sm = texture2D(uSombraTex, (P + 180.0) / 360.0); vL = sm.r; vT = mix(vec3(0.66, 0.80, 0.52), vec3(1.12, 1.0, 0.66), fract(rr * 3.7) * 0.6 + 0.4 * ct.b) * mix(0.62, 1.0, sm.g);`);
       s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying float vA; varying float vL; varying vec3 vT;\nvoid main() {').replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= vT * mix(0.45, 1.12, vA);').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal);').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse *= mix(0.12, 1.55, vL);').replace('#include <alphatest_fragment>', 'if (diffuseColor.a < alphaTest) discard; diffuseColor.a = 1.0;');
-    }, 'capim'); this.mats.push(m); this.capim = new THREE.Mesh(g0, m); this.capim.frustumCulled = false; this.capim.matrixAutoUpdate = false; this.capim.name = 'capim'; this.capim.dispose = () => g0.dispose(); this.grupo.add(this.capim); this.malhas.push(this.capim);
+    }, 'capim'); this.mats.push(m); this.capim = new THREE.Mesh(g0, m); this.capim.frustumCulled = false; this.capim.matrixAutoUpdate = false; this.capim.name = 'capim'; this.capim.renderOrder = 2; this.capim.dispose = () => g0.dispose(); this.grupo.add(this.capim); this.malhas.push(this.capim);
   }
 
   // ------------------------------------------------------------------ atualização por visão

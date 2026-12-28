@@ -1,7 +1,7 @@
 import sys
 import pickle,io,json,numpy as np
 from geo import *; from unpose import sstep,seg,nrm; from unroll import planform,proj; from mouth import *; from glbw import write
-from config_rig import CFG; from PIL import Image
+from solta import solta; from config_rig import CFG,JUNTAS,RAIO,BOCA_ABERTA; from PIL import Image
 from scipy.spatial import cKDTree
 class M:
     """malha soldada + atributos por canto (uv, normal) + atributos por vertice"""
@@ -47,6 +47,11 @@ def build(n):
     d=pickle.load(open(f'{n}_neutral.pkl','rb')); c=d['cfg']; inv=d['inv']; me=d['mesh']; F0=me['F']; Mr=d['M']
     Nn=nrm(np.einsum('nij,nj->ni',Mr[inv],me['N'])); C=np.concatenate([me['UV'][F0],Nn[F0]],2)
     m=M(d['V'].copy(),d['F'].copy(),C,np.c_[d['W'],d['s']]); nW=d['W'].shape[1]
+    if n in BOCA_ABERTA:
+        bo=BOCA_ABERTA[n]; hinge=np.array(bo['eixo']); V=m.V; S=Surf(m.V,m.F); th=np.degrees(np.arctan2(V[:,1]-hinge[0],V[:,2]-hinge[1])); fr=V[:,2]>bo['canto']+.03
+        one=fr&(th<bo['meio']); zero=(fr&(th>=bo['meio']))|(V[:,2]<hinge[1]-.42)|((V[:,2]<=bo['canto']+.03)&(V[:,1]>hinge[0]+.10)); fx=np.where(one|zero)[0]
+        jaw=np.clip(S.harmonic(fx,one[fx].astype(float)),0,1); jaw=jaw*jaw*(3-2*jaw)*.6+jaw*.4; print('  mandibula (boca aberta)',int(one.sum()),int(zero.sum()))
+        return esqueleto(n,m,d,c,nW,hinge,jaw,None)
     hinge=np.array(HINGE[n]); zc=hinge[1]
     if n=='sentinel': smooth_refine(m,19,.10,2,lambda a,b:(a[:,2]>4.6)|(np.abs(a[:,0])>.95))
     # ---------- corte da boca
@@ -89,6 +94,15 @@ def build(n):
     one=(vlow&~vup&inn&(V[:,2]>zcorner-.02))|((V[:,2]>zc+.12)&(V[:,1]<jl-.42*(1 if n=='sentinel' else .8))); zero=(vup&~vlow&inn&(V[:,2]>zcorner-.02))|(V[:,2]<zc-.55)|((V[:,2]<=zcorner+.05)&(V[:,1]>jl+.10))
     one&=~zero; fx=np.where(one|zero)[0]; jaw=S.harmonic(fx,one[fx].astype(float)); jaw=np.clip(jaw,0,1); jaw=jaw*jaw*(3-2*jaw)*.5+jaw*.5
     corte=dict(one=int(one.sum()),zero=int(zero.sum())); print('  mandibula',corte)
+    return esqueleto(n,m,d,c,nW,hinge,jaw,dict(g=g,pl=pl,L=L,u0=u0,u1=u1,lip=lip,zcorner=zcorner,lowtri=lowtri,cut=cut,uv=uv_,mouth_f=mouth_f))
+def esqueleto(n,m,d,c,nW,hinge,jaw,bc):
+    tx=np.asarray(Image.open(f'in/{n}_base.png').convert('RGB').resize((1024,1024),Image.LANCZOS)).astype(float); nF0=len(m.F); solto=np.zeros((4,len(m.V)),np.int8)
+    for ki,k in enumerate(('FL','FR','HL','HR')):
+        hw=np.clip(m.A[:,:nW],0,None); hw=hw/hw.sum(1,keepdims=True); own=hw[:,1+4*ki:5+4*ki].sum(1)
+        ex,lad=solta(m,JUNTAS[n][k],RAIO[n][k[0]],own,[jaw]+list(solto.astype(float)),nome=k,tex=tx)
+        jaw=ex[0]; solto=np.array(ex[1:]); solto[ki]=np.maximum(solto[ki],lad) if np.ndim(lad) else solto[ki]
+    if bc: x=len(m.F)-nF0; bc['lowtri']=np.r_[bc['lowtri'],np.zeros(x,bool)]; bc['mouth_f']=np.r_[bc['mouth_f'],np.zeros(x,bool)]
+    V=m.V; S=Surf(m.V,m.F)
     # ---------- ossos
     sh,ss,so=d['sh'],d['ss'],d['socc']; sgd,Ct=d['sg'],d['Ct']; P_=lambda s:np.array([np.interp(s,sgd,Ct[:,k]) for k in range(3)])
     D=ss-sh; E=so-ss; NT=18; tb=sh-.30
@@ -103,8 +117,11 @@ def build(n):
     for i,(nm,s_) in enumerate(tail): bone(nm,P_(s_),tail[i-1][0] if i else 'quadril')
     LN={'F':['braco','antebraco','mao','dedos_mao'],'H':['coxa','perna','pe','dedos_pe']}
     for k in ('FL','FR','HL','HR'):
-        J=d['J'][k]; sd='_E' if k[1]=='L' else '_D'
-        for q in range(4): bone(LN[k[0]][q]+sd,J[q],('peito' if k[0]=='F' else 'quadril') if q==0 else LN[k[0]][q-1]+sd)
+        J=JUNTAS[n][k]; sd='_E' if k[1]=='L' else '_D'
+        for q in range(4):
+            pa=('peito' if k[0]=='F' else 'quadril') if q==0 else LN[k[0]][q-1]+sd
+            bone(LN[k[0]][q]+sd,J[q],pa)
+            if q<3: bone('meia_'+LN[k[0]][q]+sd,J[q],pa)      # metade da rotacao da junta: evita a pele torcer
     idx={b[0]:i for i,b in enumerate(B)}; W=np.zeros((len(V),len(B))); A=m.A; hw=np.clip(A[:,:nW],0,None); hw/=hw.sum(1,keepdims=True); s=A[:,nW]
     # tronco + cauda: transicoes suaves centradas nas juntas (2 influencias por vertice)
     seq=[(nm,s_) for nm,s_ in tail[::-1]]+chain; js=np.array([x[1] for x in seq]); js[0]=0
@@ -115,18 +132,27 @@ def build(n):
     up=lambda k:sstep(bnd[k]-.5*min(ln[k-1],ln[k]),bnd[k]+.5*min(ln[k-1],ln[k]),s) if k>0 else np.ones(len(s))
     for k in range(len(seq)): T[:,k]=up(k)-(up(k+1) if k+1<len(seq) else 0)
     T=np.clip(T,0,1); trunk=hw[:,0]
-    # pe x dedos: divisao por um plano na base dos dedos, para que todos dobrem juntos
-    for ki,k in enumerate(('FL','FR','HL','HR')):
-        J=d['J'][k]; f=nrm(J[4]-J[3]); t=(V-J[3])@f; r=np.linalg.norm(J[4]-J[3]); tt=sstep(-.22*r,.30*r,t); w=hw[:,3+4*ki]+hw[:,4+4*ki]; hw[:,3+4*ki]=w*(1-tt); hw[:,4+4*ki]=w*tt
-    # sem vazamento entre patas: cada vertice pertence a no maximo uma pata
-    lw=np.stack([hw[:,1+4*k:5+4*k].sum(1) for k in range(4)],1); best=lw.argmax(1)
-    for k in range(4): hw[best!=k,1+4*k:5+4*k]=0
-    lw=np.array([hw[i,1+4*best[i]:5+4*best[i]].sum() for i in range(len(V))]); lw=np.where(lw<.04,0,lw); 
-    trunk=1-lw
+    # ---------- patas: cada junta tem uma fracao cumulativa (0 = lado do corpo, 1 = lado da ponta), suavizada na superficie
+    legs=('FL','FR','HL','HR'); lw=np.stack([hw[:,1+4*k:5+4*k].sum(1) for k in range(4)],1); best=lw.argmax(1); peso=np.zeros((len(V),0)); trunk=np.ones(len(V)); Lw=[]
+    for ki,k in enumerate(legs):
+        J=np.array(JUNTAS[n][k]); r=RAIO[n][k[0]]; own=np.where(best==ki,lw[:,ki],0); own=np.where(own<.04,0,own); lad=np.round(solto[ki]).astype(int); own=np.where(lad==1,1,np.where(lad==2,0,own))
+        calc=J[2]+(J[2]-J[3])*np.array([1,0,1])*(.30 if k[0]=='H' else .12); calc[1]=.5*(J[2][1]+J[3][1])          # calcanhar acompanha o pe
+        Ds=[seg(V,J[0],J[1])[0],seg(V,J[1],J[2])[0],np.minimum(seg(V,J[2],J[3])[0],seg(V,calc,J[3])[0]),seg(V,J[3],J[4])[0]]
+        c1=sstep(-.55*r,.55*r,Ds[0]-np.minimum(np.minimum(Ds[1],Ds[2]),Ds[3])); c2=sstep(-.40*r,.40*r,np.minimum(Ds[0],Ds[1])-np.minimum(Ds[2],Ds[3]))
+        f=nrm(J[4]-J[3]); L3=np.linalg.norm(J[4]-J[3]); c3=sstep(-.25*L3,.35*L3,(V-J[3])@f)*(Ds[3]<1.2*L3)
+        c0=np.maximum(own,np.where(own>.25,c1,0)); viz=own>.02                                                             # fora da pata: zero
+        c0=sstep(.04,.96,c0); c1=np.minimum(c1*viz,c0); c2=np.minimum(c2*viz,c1); c3=np.minimum(c3*viz,c2)
+        def liso(x,h): return np.clip(sla.splu((sp.diags(S.M)+h*h*S.L).tocsc()).solve(S.M*x),0,1)
+        c0=liso(c0,.30*r); c1=np.minimum(liso(c1,.26*r),c0); c2=np.minimum(liso(c2,.20*r),c1); c3=np.minimum(liso(c3,.10*r),c2)
+        for q in (c0,c1,c2,c3): q[q<.015]=0
+        Lw.append((c0,c1,c2,c3))
+    # um vertice so pode pertencer a uma pata
+    tot=np.stack([q[0] for q in Lw],1); dono=tot.argmax(1); Pa=lambda x:np.maximum(0,1-2*x); Me=lambda x:1-np.abs(2*x-1); Fi=lambda x:np.maximum(0,2*x-1)
+    for ki in range(4): trunk*=np.where(dono==ki,Pa(Lw[ki][0]),1)
     for k,(nm,_) in enumerate(seq): W[:,idx[nm]]+=T[:,k]*trunk
-    for ki,k in enumerate(('FL','FR','HL','HR')):
-        assert list(c['legs'])[ki]==k; sd='_E' if k[1]=='L' else '_D'; sel=(best==ki)&(lw>0)
-        for q in range(4): W[sel,idx[LN[k[0]][q]+sd]]+=hw[sel,1+4*ki+q]
+    for ki,k in enumerate(legs):
+        sd='_E' if k[1]=='L' else '_D'; N_=[x+sd for x in LN[k[0]]]; c0,c1,c2,c3=[q*(dono==ki) for q in Lw[ki]]
+        W[:,idx['meia_'+N_[0]]]+=Me(c0)*(dono==ki); r0=Fi(c0); W[:,idx[N_[0]]]+=r0*Pa(c1); W[:,idx['meia_'+N_[1]]]+=r0*Me(c1); r1=r0*Fi(c1); W[:,idx[N_[1]]]+=r1*Pa(c2); W[:,idx['meia_'+N_[2]]]+=r1*Me(c2); r2=r1*Fi(c2); W[:,idx[N_[2]]]+=r2*(1-c3); W[:,idx[N_[3]]]+=r2*c3
     hd=W[:,idx['cabeca']]+W[:,idx['pescoco_2']]+W[:,idx['pescoco_1']]; jw=jaw*np.clip(hd,0,1)
     for nm in ('cabeca','pescoco_2','pescoco_1','peito'): W[:,idx[nm]]*=(1-jaw)
     W[:,idx['mandibula']]+=jw
@@ -136,8 +162,8 @@ def build(n):
     gm=.6*np.exp(-((V[:,2]-gz[2])/.42)**2)*(1-sstep(vent+.12,vent+.55,V[:,1]))*(1-.5*jaw)*trunk; W*=(1-gm)[:,None]; W[:,idx['garganta']]+=gm
     W/=W.sum(1,keepdims=True)
     # ---------- interior da boca: maxila, mandibula, lingua e dentes
-    prim2=interior(n,g,pl,L,u0,u1,hinge,V,idx,len(B),lip,zcorner)
-    return m,W,B,idx,prim2,d,dict(lowtri=lowtri,cut=cut,lip=lip,uv=uv_,mouth_f=mouth_f)
+    prim2=interior(n,bc['g'],bc['pl'],bc['L'],bc['u0'],bc['u1'],hinge,V,idx,len(B),bc['lip'],bc['zcorner']) if bc else None
+    return m,W,B,idx,prim2,d,bc
 def interior(n,g,pl,L,u0,u1,hinge,V,idx,nb,lip,zcorner):
     from scipy.ndimage import gaussian_filter1d as gf
     big=n=='sentinel'; zt=pl[:,1].max(); zb=hinge[1]-.12; ins=.030
@@ -221,28 +247,33 @@ def top4(W):
     o=np.argsort(-W,axis=1)[:,:4]; w=np.take_along_axis(W,o,1); w[w<.012]=0; w/=w.sum(1,keepdims=True); q=np.round(w*255).astype(int); q[:,0]+=255-q.sum(1); o=np.where(q>0,o,0); return o.astype(np.uint8),q.astype(np.uint8)
 def tex(n,k,size,q):
     b=io.BytesIO(); Image.open(f'in/{n}_{k}.png').convert('RGB').resize((size,size),Image.LANCZOS).save(b,'WEBP',quality=q,method=6); return b.getvalue()
-def feet(d,m,W,idx):
-    """base de repouso de cada pata: normal da sola (menor eixo de variancia) e direcao dos dedos"""
-    o={}
-    for k in ('FL','FR','HL','HR'):
-        J=d['J'][k]; sd='_E' if k[1]=='L' else '_D'; nm=('mao' if k[0]=='F' else 'pe')+sd; dn=('dedos_mao' if k[0]=='F' else 'dedos_pe')+sd
-        q=(W[:,idx[nm]]+W[:,idx[dn]])>.8; P=m.V[q]; f=nrm(P[W[q][:,idx[dn]]>.6].mean(0)-J[2]); c=P-P.mean(0); w,v=np.linalg.eigh(c.T@c); up=v[:,0]; up*=np.sign(up@(J[1]-J[3])); mr=d['M'][np.linalg.norm(d['V']-J[3],axis=1).argsort()[:30]].mean(0); up=up if (d['name'],k)==('alligator','FL') else nrm(mr@np.array([0,1.,0])); f=nrm(f-(f@up)*up); proj_=(P-J[2])@up; o[k]=dict(up=up.round(4).tolist(),frente=f.round(4).tolist(),sola=float(np.percentile(proj_,3))); print('   pata',k,'up',up.round(2),'frente',f.round(2),'sola %.3f'%o[k]['sola'],len(P))
-    return o
+def feet(n,d,m,W,idx):
+    """orientacao plana de cada pata: o lado que ja esta apoiado (mais horizontal) serve de referencia para o outro"""
+    o={}; ang=lambda v:np.arctan2(v[1],v[2]) if abs(np.arctan2(v[1],v[2]))>np.pi/2 else np.arctan2(v[1],np.hypot(v[0],v[2]))
+    for a in 'FH':
+        J={k:np.array(JUNTAS[n][a+k]) for k in 'LR'}; fi={k:ang(J[k][3]-J[k][2]) for k in 'LR'}; ta={k:ang(J[k][4]-J[k][3]) for k in 'LR'}; ref=max('LR',key=lambda k:fi[k]); v=J[ref][4]-J[ref][2]; fora=np.arctan2(v[0]*(1 if ref=='L' else -1),v[2])
+        for k in 'LR':
+            de=fi[k]-fi[ref]; yaw=fora*(1 if k=='L' else -1)
+            if abs(de)<.5: q=J[k][4]-J[k][2]; yaw=np.arctan2(q[0],q[2])
+            R=np.array([[np.cos(yaw),0,np.sin(yaw)],[0,1,0],[-np.sin(yaw),0,np.cos(yaw)]]); up=R@np.array([0,np.cos(de),-np.sin(de)]); fr=R@np.array([0,np.sin(de),np.cos(de)])
+            sd='_E' if k=='L' else '_D'; nm=('mao' if a=='F' else 'pe')+sd; P=m.V[W[:,idx[nm]]>.5]; sola=np.percentile((P-J[k][2])@up,4); dd=(ta[k]-fi[k])-(ta[ref]-fi[ref])
+            o[a+k]=dict(up=up.round(4).tolist(),frente=fr.round(4).tolist(),sola=float(sola),dedos0=float(dd),fora=float(np.degrees(yaw)*(1 if k=='L' else -1))); print('   pata',a+k,'up',up.round(2),'frente',fr.round(2),'sola %.3f dedos0 %.0f fora %.0f'%(sola,np.degrees(dd),o[a+k]['fora']),len(P))
+    return {k:o[k] for k in ('FL','FR','HL','HR')}
 def export(n,path):
-    m,W,B,idx,I,d,_=build(n); sc=CFG[n]['scale']; ft=feet(d,m,W,idx)
+    m,W,B,idx,I,d,_=build(n); sc=CFG[n]['scale']; ft=feet(n,d,m,W,idx)
     # separa vertices por canto (uv/normal distintos)
     key=np.c_[m.F.reshape(-1,1),np.round(m.C.reshape(-1,5)*[8192,8192,200,200,200]).astype(int)]; u,first,inv=np.unique(key,axis=0,return_index=True,return_inverse=True); vi=m.F.reshape(-1)[first]; C=m.C.reshape(-1,5)[first]; idxs=inv.ravel().reshape(-1,3)
     # copia invertida das abas dos dentes (visiveis por dentro)
-    cen=m.V[m.F].mean(1); fu,_o=_['uv'](cen); flap=_['mouth_f']&~_['lowtri']&(cen[:,1]<_['lip'](fu)+.012); vi2=vi; C2=C; F=idxs
+    vi2=vi; C2=C; F=idxs
     j,w=top4(W[vi2]); N=nrm(C2[:,2:5]); 
     a1=dict(POSITION=(m.V[vi2]*sc).astype(np.float32),NORMAL=N.astype(np.float32),TEXCOORD_0=C2[:,:2].astype(np.float32),JOINTS_0=j,WEIGHTS_0=w)
-    j2,w2=top4(I['W']); a2=dict(POSITION=(I['V']*sc).astype(np.float32),NORMAL=I['N'].astype(np.float32),COLOR_0=(np.c_[np.clip(I['C'],0,1)**2.2,np.ones(len(I['V']))]*255).round().astype(np.uint8),JOINTS_0=j2,WEIGHTS_0=w2)
+    if I: j2,w2=top4(I['W']); a2=dict(POSITION=(I['V']*sc).astype(np.float32),NORMAL=I['N'].astype(np.float32),COLOR_0=(np.c_[np.clip(I['C'],0,1)**2.2,np.ones(len(I['V']))]*255).round().astype(np.uint8),JOINTS_0=j2,WEIGHTS_0=w2)
     nodes=[];ibm=[]
     for nm,p,pa in B:
         q=p-(B[idx[pa]][1] if pa else 0); nodes.append(dict(name=nm,translation=(q*sc).round(6).tolist())); I4=np.eye(4); I4[3,:3]=-p*sc; ibm.append(I4.ravel())
     for i,(nm,p,pa) in enumerate(B):
         if pa: nodes[idx[pa]].setdefault('children',[]).append(i)
-    legs={k:dict(ft[k],sola=ft[k]['sola']*sc,ponta=(d['J'][k][4]*sc).round(5).tolist()) for k in ft}
+    legs={k:dict(ft[k],sola=ft[k]['sola']*sc,ponta=(np.array(JUNTAS[n][k][4])*sc).round(5).tolist()) for k in ft}
     rg=np.random.default_rng(1); ar=np.linalg.norm(np.cross(m.V[m.F[:,1]]-m.V[m.F[:,0]],m.V[m.F[:,2]]-m.V[m.F[:,0]]),axis=1); fs=rg.choice(len(m.F),60000,p=ar/ar.sum()); bc=rg.dirichlet([1,1,1],60000); Q=(m.V[m.F[fs]]*bc[...,None]).sum(1); QW=(W[m.F[fs]]*bc[...,None]).sum(1); lim=[idx[x] for x in idx if x.endswith(('_E','_D'))]; tq=QW[:,lim].sum(1)<.05; mid_=tq&(np.abs(Q[:,2]-1.5)<.8); yb=Q[mid_&(np.abs(Q[:,0])<.25),1]
     meta=dict(nome=n,escala=sc,comprimento=float(np.ptp(m.V[:,2])*sc),patas=legs,altura_eixo=float(B[0][1][1]*sc),focinho=(np.array([0,0,m.V[:,2].max()])*sc).tolist(),ventre=float((B[0][1][1]-np.percentile(yb,2))*sc),dorso=float((np.percentile(yb,99.5)-B[0][1][1])*sc),meia_largura=float(np.percentile(np.abs(Q[mid_,0]),98)*sc))
     # raio vertical da cauda/tronco por osso (para contato com o chao)
@@ -250,13 +281,13 @@ def export(n,path):
     for nm,p,pa in B:
         q=tq&(np.abs(Q[:,2]-p[2])<.2)&(np.abs(Q[:,0])<.3)
         if q.sum()>4 and (nm.startswith(('cauda','torax','lombar','quadril','peito','pescoco'))): rb[nm]=round(float((p[1]-np.percentile(Q[q,1],3))*sc),4)
-    meta['raio_ventral']=rb; nodes[0]['extras']=meta
+    meta['raio_ventral']=rb; meta['boca_repouso']=BOCA_ABERTA[n]['abertura'] if n in BOCA_ABERTA else 0; nodes[0]['extras']=meta
     nodes.append(dict(name='malha',mesh=0,skin=0)); S=2048
     imgs=[(tex(n,'base',S,86),'image/webp','cor'),(tex(n,'normal',S,88),'image/webp','normal'),(tex(n,'mr',1024,80),'image/webp','rugosidade')]
     mats=[dict(name='pele',doubleSided=True,pbrMetallicRoughness=dict(baseColorTexture=dict(index=0),metallicRoughnessTexture=dict(index=2),metallicFactor=0,roughnessFactor=1),normalTexture=dict(index=1)),dict(name='boca',doubleSided=True,pbrMetallicRoughness=dict(metallicFactor=0,roughnessFactor=.5))]
-    write(path,[dict(attrs=a1,idx=F,material=0),dict(attrs=a2,idx=I['F'],material=1)],nodes=dict(nodes=nodes,roots=[0,len(nodes)-1]),skin=dict(joints=list(range(len(B))),ibm=np.array(ibm)),images=imgs,materials=mats)
-    import os; print(n,'OK: ossos',len(B),'verts',len(vi2),'+',len(I['V']),'tris',len(F),'+',len(I['F']),'MB %.2f'%(os.path.getsize(path)/1e6),'comprimento %.2f m'%meta['comprimento'],'texturas',[len(i[0])//1024 for i in imgs],'ventre',meta['ventre'],'dorso',meta['dorso'])
+    write(path,[dict(attrs=a1,idx=F,material=0)]+([dict(attrs=a2,idx=I['F'],material=1)] if I else []),nodes=dict(nodes=nodes,roots=[0,len(nodes)-1]),skin=dict(joints=list(range(len(B))),ibm=np.array(ibm)),images=imgs,materials=mats[:2 if I else 1])
+    import os; print(n,'OK: ossos',len(B),'verts',len(vi2),'tris',len(F),'MB %.2f'%(os.path.getsize(path)/1e6),'comprimento %.2f m'%meta['comprimento'],'texturas',[len(i[0])//1024 for i in imgs],'ventre',meta['ventre'],'dorso',meta['dorso'])
     pickle.dump(dict(W=W,B=B,idx=idx,V=m.V,F=m.F),open(f'{n}_final.pkl','wb'))
 if __name__=='__main__':
     import os; os.makedirs('out',exist_ok=True)
-    for n in sys.argv[1:] or ['sentinel','alligator']: export(n,f'out/{n}.glb')
+    for n in sys.argv[1:] or ['sentinel','alligator','asiatico']: export(n,f'out/{n}.glb')

@@ -1,0 +1,42 @@
+// Navegação dos animais: grade de 3 m com profundidade, corpos d'água ligados, rotas (A*), poços fundos e pontos de banho de sol.
+import { alturaEm, margemEm, praiaEm } from '../mundo/relevo.js';
+import { colide } from '../mundo/colisao.js';
+import { clamp, sorteador } from '../nucleo/util.js';
+import { LIMITE } from '../config.js';
+
+const C = 3, N = 96, M = N * C / 2, i_ = (x) => clamp(Math.floor((x + M) / C), 0, N - 1), c_ = (i) => i * C - M + C / 2, emp = { x: 0, z: 0 };
+export const TERRITORIOS = [
+  { nome: 'Poço da Ilha', x: 14, z: -34, r: 26 }, { nome: 'Remanso do Leste', x: 90, z: 16, r: 25 }, { nome: 'Lagoa Grande', x: -104, z: -70, r: 28 }, { nome: 'Volta do Rio', x: -78, z: 82, r: 27 }, { nome: 'Lagoa dos Ipês', x: 84, z: 96, r: 25 }, { nome: 'Lagoa Escondida', x: -34, z: -122, r: 17 },
+];
+
+export class Navegacao {
+  constructor() {
+    this.alt = new Float32Array(N * N); this.corpo = new Int16Array(N * N).fill(-1); this.pedra = new Uint8Array(N * N); const r = sorteador(77);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = c_(i), z = c_(j), k = j * N + i; this.alt[k] = Math.max(alturaEm(x, z), 0.5 * (alturaEm(x + 1, z) + alturaEm(x - 1, z)), 0.5 * (alturaEm(x, z + 1) + alturaEm(x, z - 1))); if (colide(x, z, 0.7, this.alt[k], this.alt[k] + 0.6, emp)) this.pedra[k] = 1; }
+    // corpos d'água com fundura para o peixe
+    let id = 0; this.tam = []; for (let s = 0; s < N * N; s++) { if (this.alt[s] > -1.75 || this.corpo[s] >= 0) continue; const f = [s]; this.corpo[s] = id; let n = 0; while (f.length) { const k = f.pop(); n++; const x = k % N, y = (k / N) | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = x + a, v = y + b; if (u < 0 || v < 0 || u >= N || v >= N) continue; const q = v * N + u; if (this.alt[q] <= -1.75 && this.corpo[q] < 0) { this.corpo[q] = id; f.push(q); } } } this.tam.push(n); id++; }
+    this.fundos = []; for (let k = 0; k < N * N; k++) if (this.alt[k] < -2.3 && this.tam[this.corpo[k]] > 14) this.fundos.push(k);
+    // praias boas para tomar sol: baixas, pouco inclinadas, livres e perto da água
+    this.praias = []; for (let t = 0; t < 9000 && this.praias.length < 170; t++) {
+      const x = (r() - 0.5) * 2 * (LIMITE - 8), z = (r() - 0.5) * 2 * (LIMITE - 8), h = alturaEm(x, z), mg = margemEm(x, z); if (h < 0.32 || h > 1.0 || mg < 2.4 || mg > 6.5 || praiaEm(x, z) < 0.25) continue;
+      const gx = margemEm(x + 2, z) - margemEm(x - 2, z), gz = margemEm(x, z + 2) - margemEm(x, z - 2), l = Math.hypot(gx, gz); if (l < 0.8) continue; const ag = [x - gx / l * 9, z - gz / l * 9]; if (alturaEm(ag[0], ag[1]) > -0.9) continue; if (colide(x, z, 1.5, h, h + 0.8, emp) || this.praias.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 14)) continue;
+      const lado = r() < 0.5 ? 1 : -1, ru = Math.atan2(gx, gz) + lado * (0.6 + r() * 0.8); let livre = true; for (let d = -2.6; d <= 2.6; d += 0.65) if (colide(x + Math.sin(ru) * d, z + Math.cos(ru) * d, 0.5, h - 0.2, h + 0.7, emp)) livre = false; if (livre) this.praias.push({ x, z, rumo: ru, ax: ag[0], az: ag[1], dono: null });
+    }
+  }
+  prof(x, z) { return -alturaEm(x, z); }
+  corpoEm(x, z) { return this.corpo[i_(z) * N + i_(x)]; }
+  /** ponto fundo aleatório, opcionalmente dentro de um círculo ou no mesmo corpo d'água */
+  fundo(sorte, { x, z, r, corpo } = {}) { for (let t = 0; t < 60; t++) { const k = this.fundos[Math.floor(sorte() * this.fundos.length)], px = c_(k % N), pz = c_((k / N) | 0); if (r && Math.hypot(px - x, pz - z) > r * (1 + t * 0.012)) continue; if (corpo !== undefined && corpo >= 0 && this.corpo[k] !== corpo) continue; return { x: px + (sorte() - 0.5) * 2, z: pz + (sorte() - 0.5) * 2 }; } return null; }
+  praia(x, z, r, sorte, quem) { let m = null; for (const p of this.praias) { if (p.dono && p.dono !== quem) continue; const d = Math.hypot(p.x - x, p.z - z); if (d > r) continue; const n = d * (0.7 + sorte() * 0.6); if (!m || n < m.n) m = { p, n }; } return m?.p ?? null; }
+  /** segmento livre de terra (ou, para `terra`, livre de obstáculos) */
+  reta(ax, az, bx, bz, max = -0.5) { const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 1.5); for (let i = 1; i < n; i++) if (alturaEm(ax + (bx - ax) * i / n, az + (bz - az) * i / n) > max) return false; return true; }
+  /** A* na grade; terra custa caro para crocodilos e é proibida para peixes */
+  rota(ax, az, bx, bz, peixe = false) {
+    const s = i_(az) * N + i_(ax), t = i_(bz) * N + i_(bx), lim = peixe ? -1.6 : 9; if (s === t) return [{ x: bx, z: bz }]; const g = (this._g ??= new Float32Array(N * N)).fill(1e9), de = (this._d ??= new Int32Array(N * N)).fill(-1), H = []; const tx = t % N, ty = (t / N) | 0, h = (k) => Math.hypot(k % N - tx, ((k / N) | 0) - ty);
+    const push = (k, f) => { H.push([f, k]); let i = H.length - 1; while (i) { const p = (i - 1) >> 1; if (H[p][0] <= H[i][0]) break; [H[p], H[i]] = [H[i], H[p]]; i = p; } }, pop = () => { const r = H[0], u = H.pop(); if (H.length) { H[0] = u; let i = 0; for (;;) { let m = i, a = 2 * i + 1, b = a + 1; if (a < H.length && H[a][0] < H[m][0]) m = a; if (b < H.length && H[b][0] < H[m][0]) m = b; if (m === i) break; [H[m], H[i]] = [H[i], H[m]]; i = m; } } return r; };
+    g[s] = 0; push(s, h(s)); let it = 0, ok = false; while (H.length && it++ < 4200) { const [, k] = pop(); if (k === t) { ok = true; break; } const x = k % N, y = (k / N) | 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { if (!a && !b) continue; const u = x + a, v = y + b; if (u < 0 || v < 0 || u >= N || v >= N) continue; const q = v * N + u, al = this.alt[q]; if (al > lim && q !== t) continue; let c = a && b ? 1.42 : 1; if (this.pedra[q]) c *= 4; if (al > -0.55) c *= al > 1.6 ? 9 : 4.5; const n = g[k] + c; if (n < g[q]) { g[q] = n; de[q] = k; push(q, n + h(q)); } } }
+    if (!ok) return null; const p = []; for (let k = t; k !== s && k >= 0; k = de[k]) p.push({ x: c_(k % N), z: c_((k / N) | 0) }); p.reverse(); if (p.length) p[p.length - 1] = { x: bx, z: bz };
+    // encurta os trechos em linha reta
+    const o = []; let a = { x: ax, z: az }, i = 0; while (i < p.length) { let j = Math.min(p.length - 1, i + 10); while (j > i && !this.reta(a.x, a.z, p[j].x, p[j].z, peixe ? -1.5 : -0.45)) j--; o.push(p[j]); a = p[j]; i = j + 1; } return o;
+  }
+}
