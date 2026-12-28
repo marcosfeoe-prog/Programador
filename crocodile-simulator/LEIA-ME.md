@@ -6,7 +6,7 @@ O peixe Kalawi foi modelado por código, porque nenhum GLB dele foi fornecido.
 
 ## Novidades da 0.3
 
-- **Crocodilo-pampa (4,4 m)**: vive em grupos de até 7, caça e toma sol junto. O dominante chega a 4,7 m.
+- **Crocodilo-pampa (4,4 m)**: vive em grupo, caça e toma sol junto. São 3 na qualidade Baixa, 4 na Média e 5 na Alta, contando o dominante. O dominante chega a 4,7 m.
 - **Crocodilo-austríaco (6,3 m)**: gigante pré-histórico, pesado e ágil. O dominante chega a 6,6 m e é ainda mais rápido.
 - **Kalawi**: peixe de cardume com cerca de 60 cm; alguns chegam a 1,1 m. Os pequenos são engolidos inteiros.
 - **Loja de skins**: cinco cores, 50 moedas cada, com prévia no próprio animal.
