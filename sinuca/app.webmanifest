@@ -1,0 +1,11 @@
+{
+  "name": "Caçapa: sinuca de boteco",
+  "short_name": "Caçapa",
+  "lang": "pt-BR",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#3d1012",
+  "theme_color": "#1f6b45",
+  "icons": [{ "src": "icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

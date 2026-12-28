@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Caçapa</title>
+<meta name="claude:search" content="Jogo de sinuca (bilhar, bola 8) para celular e computador, em português. A pessoa mira arrastando na mesa, puxa a força, dá efeito na branca e joga contra personagens de boteco, contra alguém no mesmo aparelho ou sozinha no treino. Ganha moedas para comprar tacos e abrir salas. Visual de bar brasileiro: ladrilho hidráulico, placas esmaltadas e mesa vista de cima.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f6b45">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="manifest" href="app.webmanifest">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<canvas id="tela" aria-label="Mesa de sinuca"></canvas>
+
+<main id="menu" class="cena">
+  <header class="topo">
+    <button id="bt-perfil" class="placa perfil" aria-label="Seu perfil">
+      <span class="cara" id="m-cara"></span>
+      <span class="quem"><b id="m-nome"></b><span class="nivel"><i id="m-barra"></i></span><small id="m-nivel"></small></span>
+    </button>
+    <span class="placa moedas"><i class="ficha"></i><b class="saldo"></b></span>
+    <span class="vao"></span>
+    <button class="placa redondo bt-som" aria-label="Som"></button>
+    <button class="placa redondo" id="bt-ajuda" aria-label="Como jogar">?</button>
+  </header>
+  <div class="letreiro">
+    <h1>Caçapa</h1>
+    <p>Sinuca de boteco, regra da bola 8</p>
+  </div>
+  <nav class="botoes">
+    <button id="bt-continuar" class="bt" hidden>Continuar partida</button>
+    <button id="bt-jogar" class="bt grande">Jogar valendo</button>
+    <button id="bt-dois" class="bt claro">Dois jogadores</button>
+    <button id="bt-treino" class="bt claro">Treino livre</button>
+    <button id="bt-tacos" class="bt claro">Tacos</button>
+  </nav>
+</main>
+
+<section id="salas" class="cena cheia" hidden>
+  <header class="topo">
+    <button class="placa redondo voltar" aria-label="Voltar"><svg viewBox="0 0 24 24"><path d="M15 4L7 12L15 20"/></svg></button>
+    <h2>Escolha a sala</h2>
+    <span class="vao"></span>
+    <span class="placa moedas"><i class="ficha"></i><b class="saldo"></b></span>
+  </header>
+  <div class="lista-salas" id="lista-salas"></div>
+  <p class="guardada" id="guardada" hidden>Você tem uma partida guardada. Começar outra encerra aquela e perde a entrada.</p>
+  <p class="fiado" id="fiado" hidden><span>Ficou sem moedas? O Bento pendura na conta.</span> <button class="bt" id="bt-fiado">Pegar 300 fiado</button></p>
+</section>
+
+<section id="loja" class="cena cheia" hidden>
+  <header class="topo">
+    <button class="placa redondo voltar" aria-label="Voltar"><svg viewBox="0 0 24 24"><path d="M15 4L7 12L15 20"/></svg></button>
+    <h2>Tacos</h2>
+    <span class="vao"></span>
+    <span class="placa moedas"><i class="ficha"></i><b class="saldo"></b></span>
+  </header>
+  <div class="lista-tacos" id="lista-tacos"></div>
+</section>
+
+<section id="duelo" class="cena" hidden>
+  <div class="cartaz">
+    <p id="d-sala"></p>
+    <div class="lados"><figure id="d-0"></figure><span class="xis">x</span><figure id="d-1"></figure></div>
+    <p class="pote" id="d-pote"></p>
+    <p id="d-saida"></p>
+  </div>
+</section>
+
+<section id="partida" hidden>
+  <header id="hud">
+    <button class="placa redondo" id="bt-pausa" aria-label="Pausar"><svg viewBox="0 0 24 24"><path d="M8 5V19M16 5V19"/></svg></button>
+    <div class="placa jogador" id="j0"></div>
+    <div class="placa valendo" id="valendo"></div>
+    <div class="placa jogador dir" id="j1"></div>
+    <button class="placa redondo" id="bt-frases" aria-label="Mandar uma frase"><svg viewBox="0 0 24 24"><path d="M4 5H20V16H11L6 20V16H4Z"/></svg></button>
+  </header>
+  <div id="forca" role="slider" tabindex="0" aria-label="Força da tacada" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-orientation="vertical">
+    <div class="trilho"><i id="f-nivel"></i></div><canvas id="f-taco"></canvas>
+  </div>
+  <aside id="lado">
+    <button id="bt-efeito" aria-label="Efeito na bola branca"><i></i></button>
+    <div id="roda" role="slider" tabindex="0" aria-label="Ajuste fino da mira" aria-valuenow="0"></div>
+  </aside>
+  <div id="faixa" role="status" aria-live="polite"></div>
+  <div id="frases" class="placa" hidden></div>
+</section>
+
+<dialog id="dl-efeito" class="placa">
+  <h3>Efeito</h3>
+  <div id="bola-efeito" role="application" aria-label="Arraste o ponto na bola branca"><i></i></div>
+  <p id="e-texto"></p>
+  <div class="linha"><button class="bt claro" id="e-centro">Centro</button><button class="bt" data-fecha>Pronto</button></div>
+</dialog>
+
+<dialog id="dl-pausa" class="placa">
+  <h3>Partida pausada</h3>
+  <div class="pilha">
+    <button class="bt" data-fecha>Voltar ao jogo</button>
+    <button class="bt claro bt-som-texto"></button>
+    <button class="bt claro" id="p-ajuda">Como jogar</button>
+    <button class="bt claro" id="p-arrumar">Arrumar a mesa</button>
+    <button class="bt claro" id="p-menu">Guardar e sair</button>
+    <button class="bt perigo" id="p-desistir">Desistir da partida</button>
+  </div>
+</dialog>
+
+<dialog id="dl-fim" class="placa">
+  <div id="fim-caras"></div>
+  <h3 id="fim-titulo"></h3>
+  <p id="fim-motivo"></p>
+  <p id="fim-premio"></p>
+  <div class="linha"><button class="bt claro" id="fim-menu">Menu</button><button class="bt" id="fim-revanche">Revanche</button></div>
+</dialog>
+
+<dialog id="dl-perfil" class="placa">
+  <h3>Seu perfil</h3>
+  <label for="i-nome">Nome</label>
+  <input id="i-nome" maxlength="14" autocomplete="off">
+  <div id="caras"></div>
+  <p id="pf-dados"></p>
+  <button class="bt" data-fecha>Pronto</button>
+</dialog>
+
+<dialog id="dl-ajuda" class="placa largo">
+  <h3>Como jogar</h3>
+  <div class="ajuda">
+    <section><h4>Mira</h4><p>Arraste o dedo na mesa para girar o taco. Devagar, a mira fica mais fina. Um toque aponta direto para o lugar. A roda da direita faz o ajuste milimétrico.</p></section>
+    <section><h4>Força</h4><p>Puxe o taco da esquerda para baixo e solte. Quanto mais puxar, mais forte. Para cancelar, volte até o topo.</p></section>
+    <section><h4>Efeito</h4><p>Toque na bola branca à direita e escolha onde o taco bate: em cima ela segue, embaixo ela volta, nos lados ela abre ou fecha na tabela.</p></section>
+    <section><h4>Regras</h4><p>Quem encaçapa a primeira bola depois da saída fica com aquele grupo: lisas (1 a 7) ou listradas (9 a 15). Limpe o seu e mate a 8. Se a 8 cair antes da hora ou junto com uma falta, você perde.</p></section>
+    <section><h4>Faltas</h4><p>Branca na caçapa, bater primeiro na bola errada, nenhuma bola na tabela depois do toque ou tempo esgotado. O adversário põe a branca onde quiser.</p></section>
+    <section><h4>No teclado</h4><p>Setas esquerda e direita giram a mira (com Shift, bem fino). Setas para cima e para baixo mudam a força. Espaço dá a tacada.</p></section>
+  </div>
+  <p class="nota">No Salão Aurora e no Hotel Mirante é preciso escolher a caçapa da 8 antes da tacada.</p>
+  <button class="bt" data-fecha>Entendi</button>
+</dialog>
+
+<div id="chuva" aria-hidden="true"></div>
+
+<script src="js/fisica.js"></script>
+<script src="js/regras.js"></script>
+<script src="js/ia.js"></script>
+<script src="js/dados.js"></script>
+<script src="js/bolas.js"></script>
+<script src="js/mesa.js"></script>
+<script src="js/som.js"></script>
+<script src="js/cofre.js"></script>
+<script src="js/jogo.js"></script>
+<script src="js/interface.js"></script>
+</body>
+</html>

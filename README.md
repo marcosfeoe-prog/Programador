@@ -154,3 +154,13 @@ Segundo jogo do repositório: exploração em primeira pessoa pelos **Níveis 0,
 noturna, câmera térmica…), qualidade gráfica **Baixa, Média, Alta e Ultra** e
 controles feitos para **celular**. Com o servidor rodando (`npm start`), abra
 `http://localhost:8080/liminar/`. Detalhes em [`liminar/README.md`](liminar/README.md).
+
+---
+
+# Caçapa — Sinuca de Boteco (pasta `sinuca/`)
+
+Terceiro jogo do repositório: sinuca com a regra da **bola 8**, vista de cima, para
+**celular** e PC. Tem adversários em quatro salas, modo para dois no mesmo aparelho, treino,
+tacos para comprar e física com efeito na branca. Abra `sinuca/index.html` direto no
+navegador ou, com o servidor rodando, `http://localhost:8080/sinuca/`. Detalhes em
+[`sinuca/README.md`](sinuca/README.md).
