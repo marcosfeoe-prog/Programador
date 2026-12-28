@@ -14,15 +14,15 @@ import { Boca, Pedacos, engoleInteira } from './boca.js';
 import { Ninhos } from './ninho.js';
 
 // Quem vive no mundo. fase: 0 filhote … 5 dominante; o maior de cada grupo é o alfa. Grupos com a mesma aliança se ajudam.
-// Grupos têm uma água de origem, mas cada membro caça no seu próprio canto; solitários recebem um lar longe dos vizinhos.
+// O Poço da Ilha, onde o jogador começa, não tem dono: ali só passam solitários. Grupos têm uma água de origem, mas cada membro caça no seu próprio canto; solitários recebem um lar longe dos vizinhos.
 let par = 0; const sx = () => (par++ % 2 ? 'M' : 'F');
 const G = (grupo, esp, t, fases, agress, alianca) => fases.map((fase, k) => ({ esp, t, grupo, fase, alianca, sexo: k % 2 ? 'F' : 'M', agress: Math.max(0.1, agress - 0.06 * k) }));
 const D = (esp, t, agress) => ({ esp, t, fase: 5, agress, sexo: 'M' }), T = (esp, fase = 4) => ({ esp, fase, agress: 0.8, jeito: 'territorial', sexo: sx() }), C = (esp, fase = 4) => ({ esp, fase, agress: 0.15, jeito: 'calmo', sexo: sx() });
 const ELENCO = [
-  ...G('P', 'pampa', 0, [4, 4, 3, 2, 1, 0], 0.55), ...G('S', 'sentinel', 3, [4, 4, 3, 2, 0], 0.5, 'volta'), ...G('V', 'austriaco', 3, [4, 4], 0.55, 'volta'),
+  ...G('P', 'pampa', 2, [4, 4, 3, 2, 1, 0], 0.55), ...G('S', 'sentinel', 3, [4, 4, 3, 2, 0], 0.5, 'volta'), ...G('V', 'austriaco', 3, [4, 4], 0.55, 'volta'),
   ...G('B', 'alligator', 10, [4, 4, 3, 2, 0], 0.6, 'mangue'), ...G('A', 'asiatico', 10, [4, 4, 2, 0], 0.5, 'mangue'), ...G('R', 'rhino', 4, [4, 4, 2, 0], 0.7),
   ...G('H', 'hauro', 6, [4, 4, 0], 0.5), ...G('K', 'caravela', 12, [4, 4, 3, 1, 0], 0.6),
-  D('austriaco', 1, 0.8), D('asiatico', 9, 0.75), D('pampa', 5, 0.7), D('alligator', 11, 0.75), D('rhino', 2, 0.85), D('hauro', 8, 0.7), D('mortheiro', 7, 0.8),
+  D('austriaco', 1, 0.8), D('asiatico', 9, 0.75), D('pampa', 13, 0.7), D('alligator', 11, 0.75), D('rhino', 5, 0.85), D('hauro', 8, 0.7), D('mortheiro', 7, 0.8),
   T('alligator'), T('austriaco'), T('sentinel'), T('asiatico', 3), T('caravela'), T('rhino'), T('mortheiro'),
   C('sentinel'), C('pampa'), C('hauro'), C('asiatico'), C('austriaco'), C('alligator'), C('rhino', 3), C('sentinel', 2), C('mortheiro', 3), C('caravela'), C('pampa', 2), C('hauro', 3),
   // só nas qualidades Média e Alta
@@ -51,10 +51,10 @@ export class Fauna {
     const T = TERRITORIOS[d.t], J = this.jogador.e, cfg = MODELOS[d.esp], grande = cfg.comprimento > 8.5; if (d.fase === 5 && T) return { x: T.x, z: T.z, r: 58 };
     if (T && (d.fase < 2 || !this.npcs.some((c) => c.def.grupo === d.grupo))) return { x: T.x, z: T.z, r: 24 }; // o alfa e os filhotes ficam na água de origem
     const viz = [{ x: J.x, z: J.z, peso: 1.6 }]; for (const c of this.npcs) if (c.vivo && c.lar && c.fase > 1) viz.push({ x: c.lar.x, z: c.lar.z, peso: c.dominante ? 0.45 : 1 });
-    const m = this.nav.lar(this.r, viz, T ? { x: T.x, z: T.z, r: 74 } : null, d.anel ? (x, z) => { const q = Math.hypot(x - J.x, z - J.z); return q < d.anel[0] || q > d.anel[1] ? -400 : 0; } : grande ? (x, z, h) => 7 * Math.min(3, -h) : null) ?? this.nav.fundo(this.r); return { x: m.x, z: m.z, r: T ? 22 : grande ? 32 : 26 };
+    const m = this.nav.lar(this.r, viz, T ? { x: T.x, z: T.z, r: 74 } : null, (x, z, h) => { const q = Math.hypot(x - J.x, z - J.z), min = d.anel?.[0] ?? (d.esp === 'mortheiro' ? 120 : d.jeito === 'territorial' ? 95 : 0); return (q < min || q > (d.anel?.[1] ?? 999) ? -400 : 0) + (grande ? 7 * Math.min(3, -h) : 0); }) ?? this.nav.fundo(this.r); return { x: m.x, z: m.z, r: T ? 22 : grande ? 32 : 26 };
   }
   /** mudança de casa: o solitário procura outra água, nem colada nem do outro lado do mundo */
-  novoLar(c) { let m = null; for (let k = 0; k < 18; k++) { const p = this.nav.agua(this.r); if (!p) continue; const a = Math.hypot(p.x - c.lar.x, p.z - c.lar.z); if (a < 45 || a > 210) continue; let n = 160; for (const o of this.npcs) if (o !== c && o.vivo) n = Math.min(n, Math.hypot(o.lar.x - p.x, o.lar.z - p.z)); if (!m || n > m.n) m = { ...p, n }; } if (m) { c.lar = { x: m.x, z: m.z, r: c.lar.r }; c.territorio = { nome: '', x: m.x, z: m.z, r: 34 }; } }
+  novoLar(c) { let m = null; for (let k = 0; k < 18; k++) { const p = this.nav.agua(this.r); if (!p || (c.especie === 'mortheiro' && Math.hypot(p.x - 30, p.z + 18) < 110)) continue; const a = Math.hypot(p.x - c.lar.x, p.z - c.lar.z); if (a < 45 || a > 210) continue; let n = 160; for (const o of this.npcs) if (o !== c && o.vivo) n = Math.min(n, Math.hypot(o.lar.x - p.x, o.lar.z - p.z)); if (!m || n > m.n) m = { ...p, n }; } if (m) { c.lar = { x: m.x, z: m.z, r: c.lar.r }; c.territorio = { nome: '', x: m.x, z: m.z, r: 34 }; } }
   /** o maior do grupo é o alfa; no grupo do jogador, o alfa é o jogador */
   #lider(g) { g.membros = g.membros.filter((m) => m.vivo && !m.fora); if (g.jogador) { if (!g.membros.length && this.jogador.grupo === g) this.jogador.grupo = null; return; } const a = g.lider; g.lider = g.membros.reduce((a, m) => (!a || m.hpMax > a.hpMax ? m : a), null); if (a && g.lider && a !== g.lider && !a.vivo && g.membros.length > 1) this.eventos.novoAlfa?.(g.lider); }
   dissolve(g) { for (const m of g.membros) { m.grupo = null; if (m.vivo) m.muda('patrulha'); } g.membros = []; if (this.jogador?.grupo === g) this.jogador.grupo = null; }
@@ -77,9 +77,10 @@ export class Fauna {
   /** animal grande (ou da família) que protege o ninho de um ladrão */
   vigia(n, c, R) { let m = null; for (const b of this.crocs) { if (b === c || !b.vivo || b.imune || this.amigos(b, c)) continue; const d = Math.hypot(b.e.x - n.e.x, b.e.z - n.e.z); if (d > R || (m && d > m.d)) continue; const dono = n.meu ? b.jogador || b.grupo?.jogador : b.grupo === n.grupo; if (b.comprimento > c.comprimento * 1.2 || (dono && b.fase > 2)) m = { b, d }; } return m?.b ?? null; }
   /** fêmeas adultas da espécie que ouvem o chamado e vêm */
-  chamaFemeas(p) { const L = this.npcs.filter((c) => c.vivo && c.especie === p.especie && c.sexo === 'F' && c.fase === 4 && !c.def.parceiro && !c.def.filho && !c.corte && !['luta', 'fuga', 'atende'].includes(c.estado) && Math.hypot(c.e.x - p.e.x, c.e.z - p.e.z) < 230).sort((a, b) => Math.hypot(a.e.x - p.e.x, a.e.z - p.e.z) - Math.hypot(b.e.x - p.e.x, b.e.z - p.e.z)); if (L[0]) L[0].muda('atende', p); return L[0] ?? null; }
+  chamaFemeas(p) { const L = this.npcs.filter((c) => c.vivo && c.especie === p.especie && c.sexo === 'F' && c.fase === 4 && !c.def.parceiro && !c.def.filho && !c.corte && !['luta', 'fuga', 'atende'].includes(c.estado) && Math.hypot(c.e.x - p.e.x, c.e.z - p.e.z) < 230).sort((a, b) => a.distancia(p) * (a.grupo ? 2.2 : 1) - b.distancia(p) * (b.grupo ? 2.2 : 1)); if (L[0]) this.atende(L[0], p); return L[0] ?? null; }
+  atende(f, p) { f.chamada = { p, ate: this.t + 260 }; f.submisso = 0; f.muda('atende', p); }
   /** a fêmea chegou: com o jogador começa a corte; entre os da fauna nasce um casal */
-  encontro(f, p) { if (p.jogador) { f.muda('patrulha'); this.eventos.femeaChegou?.(f); return; } if (p.grupo && f.grupo === p.grupo) return f.muda('patrulha'); if (f.grupo) { const g = f.grupo; g.membros = g.membros.filter((m) => m !== f); this.#lider(g); } const g = p.grupo ?? (this.grupos['N' + (this._ng = (this._ng ?? 0) + 1)] = { nome: 'N' + this._ng, membros: [p], lider: null, alianca: null }); p.grupo = f.grupo = g; if (!g.membros.includes(f)) g.membros.push(f); this.#lider(g); f.jeito = p.jeito = ''; f.lar = { ...p.lar }; f.territorio = p.territorio; f.muda('patrulha'); this.eventos.grupo?.(f, g); }
+  encontro(f, p) { f.chamada = null; if (p.jogador) { f.muda('patrulha'); this.eventos.femeaChegou?.(f); return; } if (p.grupo && f.grupo === p.grupo) return f.muda('patrulha'); if (f.grupo) { const g = f.grupo; g.membros = g.membros.filter((m) => m !== f); this.#lider(g); } const g = p.grupo ?? (this.grupos['N' + (this._ng = (this._ng ?? 0) + 1)] = { nome: 'N' + this._ng, membros: [p], lider: null, alianca: null }); p.grupo = f.grupo = g; if (!g.membros.includes(f)) g.membros.push(f); this.#lider(g); f.jeito = p.jeito = ''; f.lar = { ...p.lar }; f.territorio = p.territorio; f.muda('patrulha'); this.eventos.grupo?.(f, g); }
   /** entrega de comida a um filhote (ou ao jogador filhote) */
   entregou(c, b, de) { this.eventos.entregou?.(c, b, de); }
   /** o ovo abriu: um filhote sai do ninho e entra no grupo */
@@ -170,7 +171,7 @@ export class Fauna {
     // alfas calmos que se encontram fazem uma aliança entre os grupos
     const al = this.npcs.filter((c) => c.vivo && c.alfa && c.agress < 0.62 && QUIETOS.includes(c.estado)); for (let i = 0; i < al.length; i++) for (let k = i + 1; k < al.length; k++) if (!this.amigos(al[i], al[k]) && al[i].distancia(al[k]) < 16) { this.#alia(al[i].grupo, al[k].grupo, al[k]); return; }
     this.#ninhada();
-    if (this.epoca) for (const c of this.npcs) if (c.vivo && c.sexo === 'M' && c.fase === 4 && !c.grupo && !c.dominante && QUIETOS.includes(c.estado) && this.r() < 0.012) { const f = this.npcs.filter((q) => q.vivo && q.sexo === 'F' && q.fase === 4 && !q.grupo && !q.def.viz && q.especie === c.especie && QUIETOS.includes(q.estado) && q.distancia(c) < 190)[0]; if (f) { c.ruge(); f.muda('atende', c); break; } } // machos solitários também chamam
+    if (this.epoca) for (const c of this.npcs) if (c.vivo && c.sexo === 'M' && c.fase === 4 && !c.grupo && !c.dominante && QUIETOS.includes(c.estado) && this.r() < 0.012) { const f = this.npcs.filter((q) => q.vivo && q.sexo === 'F' && q.fase === 4 && !q.grupo && !q.def.viz && q.especie === c.especie && QUIETOS.includes(q.estado) && q.distancia(c) < 190)[0]; if (f) { c.ruge(); this.atende(f, c); break; } } // machos solitários também chamam
   }
   /** grupos da fauna: na época de acasalamento fazem ninho; quem está longe do jogador se alimenta e cuida dos filhotes sem ser visto */
   #ninhada() {

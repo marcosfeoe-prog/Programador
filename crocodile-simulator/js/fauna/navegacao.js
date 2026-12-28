@@ -6,8 +6,8 @@ import { LIMITE } from '../config.js';
 
 const C = 3, N = 160, M = N * C / 2, i_ = (x) => clamp(Math.floor((x + M) / C), 0, N - 1), c_ = (i) => i * C - M + C / 2, emp = { x: 0, z: 0 };
 export const TERRITORIOS = [
-  { nome: 'Poço da Ilha', x: 14, z: -34, r: 26 }, { nome: 'Remanso do Leste', x: 90, z: 16, r: 25 }, { nome: 'Lagoa Grande', x: -104, z: -70, r: 28 }, { nome: 'Volta do Rio', x: -78, z: 82, r: 27 }, { nome: 'Lagoa dos Ipês', x: 84, z: 96, r: 25 }, { nome: 'Lagoa Escondida', x: -34, z: -122, r: 17 },
-  { nome: 'Baía do Norte', x: 24, z: -196, r: 24 }, { nome: 'Lagoa do Sul', x: -8, z: 196, r: 26 }, { nome: 'Vereda dos Buritis', x: -204, z: -62, r: 25 }, { nome: 'Rio Vermelho', x: -192, z: 74, r: 27 }, { nome: 'Baía dos Mangues', x: 204, z: 34, r: 31 }, { nome: 'Canal do Caranguejo', x: 198, z: -118, r: 25 }, { nome: 'Boca do Estuário', x: 206, z: 150, r: 26 },
+  { nome: 'Poço da Ilha', x: 14, z: -34, r: 26 }, { nome: 'Remanso do Leste', x: 90, z: 16, r: 25, dom: 44 }, { nome: 'Lagoa Grande', x: -104, z: -70, r: 28 }, { nome: 'Volta do Rio', x: -78, z: 82, r: 27 }, { nome: 'Lagoa dos Ipês', x: 84, z: 96, r: 25 }, { nome: 'Lagoa Escondida', x: -34, z: -122, r: 17 },
+  { nome: 'Baía do Norte', x: 24, z: -196, r: 24 }, { nome: 'Lagoa do Sul', x: -8, z: 196, r: 26 }, { nome: 'Vereda dos Buritis', x: -204, z: -62, r: 25 }, { nome: 'Rio Vermelho', x: -192, z: 74, r: 27 }, { nome: 'Baía dos Mangues', x: 204, z: 34, r: 31 }, { nome: 'Canal do Caranguejo', x: 198, z: -118, r: 25 }, { nome: 'Boca do Estuário', x: 206, z: 150, r: 26 }, { nome: 'Lagoa do Poente', x: -203, z: 173, r: 20 },
 ];
 
 export class Navegacao {
