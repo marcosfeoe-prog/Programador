@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Crocodile Simulator · ALPHA 0.1</title>
+<meta name="claude:search" content="Simulador 3D experimental de crocodilo em terceira pessoa: pantanal procedural, natação, mergulho e animação procedural no navegador.">
+<meta name="description" content="Simulação experimental de crocodilo em terceira pessoa, no navegador.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d110c">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifesto.webmanifest">
+<link rel="icon" href="assets/icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/estilo.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body>
+<canvas id="tela" aria-label="Mundo do jogo"></canvas>
+<div id="veu" aria-hidden="true"></div>
+
+<div id="hud" class="oculto">
+  <div class="hud-topo">
+    <div class="medidor"><b id="h-vel">0,0</b><span>km/h</span></div>
+    <div class="medidor" id="h-prof-cx"><b id="h-prof">0,0</b><span>m prof.</span></div>
+    <div class="meio" id="h-meio">Terra firme</div>
+  </div>
+  <div class="hud-dir"><span id="h-fps">-- FPS</span><button id="b-config" class="redondo" aria-label="Configurações"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button><button id="b-pausa" class="redondo" aria-label="Pausar"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button></div>
+  <div id="oxigenio" role="meter" aria-label="Oxigênio"><span>Oxigênio</span><i><em></em></i></div>
+  <div id="aviso" role="status"></div>
+  <div id="dica"></div>
+  <div id="controles">
+    <div id="analogico"><i></i></div>
+    <button class="botao-acao b-morder" data-acao="morder"><svg viewBox="0 0 24 24"><path d="M3 9c5-4 12-4 18-1M3 15c5 4 12 4 18 1M7 8l1 3 1.5-3M12 7l1 3 1.5-3M8 17l1-3 1.5 3M13 17.5l1-3 1.5 3"/></svg><span>Morder</span></button>
+    <button class="botao-acao b-correr" data-acao="correr"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg><span id="r-correr">Correr</span></button>
+    <button class="botao-acao b-mergulhar" data-acao="mergulhar"><svg viewBox="0 0 24 24"><path d="M12 4v13M7 12l5 5 5-5M4 21h16"/></svg><span>Mergulhar</span></button>
+    <button class="botao-acao b-subir" data-acao="subir"><svg viewBox="0 0 24 24"><path d="M12 20V7M7 12l5-5 5 5M4 3h16"/></svg><span>Superfície</span></button>
+    <button class="botao-acao b-camera" data-acao="camera"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Câmera</span></button>
+  </div>
+</div>
+<button id="b-voltaui" class="redondo oculto" aria-label="Mostrar interface"><svg viewBox="0 0 24 24"><path d="M2 12c5-8 15-8 20 0-5 8-15 8-20 0z"/><circle cx="12" cy="12" r="3"/></svg></button>
+
+<section id="carregando" class="cheia">
+  <div class="marca"><small>Simulação experimental</small><h1>Crocodile<br>Simulator</h1><p class="versao">ALPHA 0.1</p></div>
+  <div class="progresso"><div class="trilho"><i id="p-barra"></i></div><div class="linha"><span id="p-texto">Preparando…</span><b id="p-num">0%</b></div></div>
+  <div id="p-erro" class="erro oculto"></div>
+</section>
+
+<section id="menu" class="cheia oculto">
+  <div class="marca"><small>Simulação experimental</small><h1>Crocodile<br>Simulator</h1><p class="versao">ALPHA 0.1</p></div>
+  <div class="menu-corpo">
+    <fieldset class="escolha" id="m-animal"><legend>Animal</legend></fieldset>
+    <fieldset class="escolha" id="m-qualidade"><legend>Gráficos</legend></fieldset>
+    <div class="acoes"><button id="b-jogar" class="principal">Entrar no pantanal</button><button id="b-controles">Controles</button><button id="b-diag">Diagnóstico</button></div>
+  </div>
+</section>
+
+<div id="pausa" class="modal oculto" role="dialog" aria-label="Jogo pausado"><div class="painel estreito"><h2>Pausado</h2><button class="principal" data-a="continuar">Continuar</button><button data-a="config">Configurações</button><button data-a="controles">Controles</button><button data-a="ocultar">Ocultar interface</button><button data-a="reposicionar">Voltar à margem inicial</button><button data-a="diag">Modo diagnóstico</button><button data-a="menu">Menu principal</button></div></div>
+
+<div id="config" class="modal oculto" role="dialog" aria-label="Configurações"><div class="painel"><h2>Configurações</h2><div class="corpo-painel">
+  <fieldset class="escolha" id="c-qualidade"><legend>Qualidade gráfica</legend></fieldset>
+  <label class="chave"><span>Ajuste automático<small>Reduz a resolução para manter a fluidez</small></span><input type="checkbox" id="c-auto"></label>
+  <fieldset class="escolha" id="c-animal"><legend>Animal</legend></fieldset>
+  <label class="faixa"><span>Volume geral</span><input type="range" id="c-vol" min="0" max="1" step="0.05"></label>
+  <label class="faixa"><span>Volume do ambiente</span><input type="range" id="c-amb" min="0" max="1.5" step="0.05"></label>
+  <label class="faixa"><span>Sensibilidade da câmera</span><input type="range" id="c-sens" min="0.3" max="2.2" step="0.05"></label>
+  <label class="chave"><span>Inverter eixo vertical</span><input type="checkbox" id="c-inv"></label>
+  <label class="chave"><span>Contador de FPS</span><input type="checkbox" id="c-fps"></label>
+  <p class="info" id="c-info"></p></div><button class="principal" data-fecha>Pronto</button></div></div>
+
+<div id="ajuda" class="modal oculto" role="dialog" aria-label="Controles"><div class="painel"><h2>Controles</h2><div class="corpo-painel duas">
+  <div><h3>Celular</h3><dl><dt>Analógico esquerdo</dt><dd>Andar e nadar</dd><dt>Arrastar à direita</dt><dd>Girar a câmera</dd><dt>Pinça com dois dedos</dt><dd>Zoom</dd><dt>Morder</dt><dd>Bote e fechamento da boca</dd><dt>Correr / Impulso</dt><dd>Segure para acelerar</dd><dt>Mergulhar</dt><dd>Toque desce, segure para ir ao fundo</dd><dt>Superfície</dt><dd>Volta para respirar</dd><dt>Câmera</dt><dd>Cinco enquadramentos</dd></dl></div>
+  <div><h3>Computador</h3><dl><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Movimento</dd><dt><kbd>Shift</kbd></dt><dd>Correr / acelerar</dd><dt>Mouse · roda</dt><dd>Câmera · zoom</dd><dt>Clique esquerdo</dt><dd>Morder</dd><dt><kbd>Ctrl</kbd> ou <kbd>Q</kbd></dt><dd>Mergulhar</dd><dt><kbd>Espaço</kbd></dt><dd>Subir</dd><dt><kbd>C</kbd></dt><dd>Alternar câmera</dd><dt><kbd>H</kbd></dt><dd>Ocultar interface</dd><dt><kbd>Esc</kbd></dt><dd>Pausar</dd></dl><p class="info">Alguns navegadores fecham a aba com Ctrl+W. Um toque em Ctrl já inicia o mergulho; para segurar, prefira a tecla Q.</p></div>
+</div><button class="principal" data-fecha>Entendi</button></div></div>
+
+<div id="diagnostico" class="oculto"></div>
+<div id="girar" class="oculto"><svg viewBox="0 0 48 48"><rect x="15" y="6" width="18" height="34" rx="3"/><path d="M8 30c0 8 5 12 12 12M40 18c0-8-5-12-12-12"/></svg><p>Gire o celular para a horizontal</p><button id="b-retrato">Continuar assim</button></div>
+<script type="module" src="js/principal.js"></script>
+</body>
+</html>

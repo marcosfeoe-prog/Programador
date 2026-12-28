@@ -1,0 +1,18 @@
+// Colisores circulares (troncos, pedras, toras) em grade espacial.
+const C = 6, mapa = new Map();
+export const colisores = [];
+export function limpaColisores() { mapa.clear(); colisores.length = 0; }
+export function adicionaColisor(x, z, r, base, topo) {
+  const c = { x, z, r, base, topo }; colisores.push(c);
+  for (let i = Math.floor((x - r) / C); i <= Math.floor((x + r) / C); i++) for (let j = Math.floor((z - r) / C); j <= Math.floor((z + r) / C); j++) { const k = i * 4096 + j; (mapa.get(k) ?? mapa.set(k, []).get(k)).push(c); }
+}
+/** empurrão mínimo para tirar o círculo (x,z,r) entre as alturas y0..y1 de dentro dos obstáculos; null se livre */
+export function colide(x, z, r, y0, y1, saida) {
+  let px = 0, pz = 0, n = 0;
+  const i0 = Math.floor((x - r) / C), i1 = Math.floor((x + r) / C), j0 = Math.floor((z - r) / C), j1 = Math.floor((z + r) / C);
+  for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+    const l = mapa.get(i * 4096 + j); if (!l) continue;
+    for (const c of l) { if (y0 > c.topo || y1 < c.base) continue; const dx = x - c.x, dz = z - c.z, R = r + c.r, d2 = dx * dx + dz * dz; if (d2 >= R * R) continue; const d = Math.sqrt(d2) || 1e-3; px += dx / d * (R - d); pz += dz / d * (R - d); n++; }
+  }
+  if (!n) return null; saida.x = px; saida.z = pz; return saida;
+}

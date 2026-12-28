@@ -1,0 +1,199 @@
+// Distribuição orgânica da mata, instanciamento por distância/visão (LOD0, LOD1, impostor), capim em volta da câmera,
+// sombras pré-calculadas das copas e colisores.
+import * as THREE from 'three';
+import { atmosfera, U, GLSL_VERT } from '../graficos/atmosfera.js';
+import { alturaEm, margemEm, praiaEm, mataEm, brejoEm, normalEm, MEIO, N, LAGOAS, ILHAS } from './relevo.js';
+import { ESPECIES, PLANTAS, tora, pedra } from './arvores.js';
+import { sorteador, clamp, lerp, suave, fbm, ruido, PI2 } from '../nucleo/util.js';
+import { adicionaColisor } from './colisao.js';
+
+const uVento = { value: 1 }, _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _n = new THREE.Vector3(), _e = new THREE.Euler(), Y = new THREE.Vector3(0, 1, 0);
+const GLSL_VENTO = /* glsl */`
+uniform float uTempo, uVento;
+vec3 vento(vec3 w, vec2 v, float fase){
+  float r = 0.55 + 0.45 * sin(uTempo * 0.31 + w.x * 0.021 + w.z * 0.017);
+  float a = sin(uTempo * 1.05 + fase + w.x * 0.10) * 0.6 + sin(uTempo * 2.3 + fase * 1.7 + w.z * 0.16) * 0.25 + 0.35;
+  float f = sin(uTempo * 5.2 + w.x * 3.1 + w.y * 2.3 + w.z * 2.7 + fase);
+  return vec3(a * 0.85, -abs(a) * 0.08, a * 0.42) * v.x * 0.16 * r * uVento + vec3(f, f * 0.6, -f) * 0.020 * v.y * r * uVento;
+}`;
+
+/** material único do atlas; faixa = [entra0, entra1, sai0, sai1] para troca de LOD com pontilhado */
+function materialPlanta(tex, faixa, op = {}) {
+  const m = new THREE.MeshLambertMaterial({ map: tex, alphaTest: op.corte ?? 0.42, side: THREE.DoubleSide }); if (op.a2c) m.alphaToCoverage = true;
+  const uF = { value: faixa }; m.userData.faixa = uF;
+  atmosfera(m, (s) => {
+    Object.assign(s.uniforms, { uVento, uFaixa: uF, uSombraTex: U.uSombraTex, uFoco: U.uFoco, uCroc: U.uCroc, uCorSol: U.uCorSol, uSolMundo: U.uSol });
+    s.vertexShader = 'attribute float aOcl; attribute vec2 aVento; varying float vOcl; varying float vLuz; varying vec2 vDit; varying float vTinta; uniform vec4 uFaixa; uniform sampler2D uSombraTex; uniform vec4 uCroc[7]; uniform vec4 uFoco;\n' + s.vertexShader.replace('void main() {', GLSL_VENTO + '\nvoid main() {').replace(/#include <project_vertex>[\s\S]*?vNevoa = nevoaAr\(vMundo\); }/, /* glsl */`
+      //@mundo
+      mat4 mInst = instanceMatrix; vec3 raiz = mInst[3].xyz; float fase = fract(raiz.x * 0.137 + raiz.z * 0.311) * 6.2831; vTinta = fract(sin(dot(raiz.xz, vec2(12.9898, 78.233))) * 43758.5453);
+      vec3 wP = (mInst * vec4(transformed, 1.0)).xyz; wP += vento(wP, aVento, fase) * ${op.baixa ? '1.0' : 'min(1.6, 0.6 + 0.05 * wP.y)'};
+      ${op.baixa ? `for (int i = 0; i < 7; i++) { vec3 dv = wP - uCroc[i].xyz; float dl = length(dv.xz); float k = smoothstep(uCroc[i].w * 1.9, uCroc[i].w * 0.4, dl) * smoothstep(1.4, 0.2, abs(uCroc[i].y - raiz.y)) * aVento.x; wP.xz += normalize(dv.xz + 1e-4) * k * 0.45; wP.y -= k * 0.35 * max(wP.y - raiz.y, 0.0); }` : ''}
+      vec4 mvPosition = viewMatrix * vec4(wP, 1.0); gl_Position = projectionMatrix * mvPosition; vMundo = wP; vNevoa = nevoaAr(vMundo);
+      vOcl = aOcl; vec4 smb = texture2D(uSombraTex, (raiz.xz + 180.0) / 360.0); float dr = distance(raiz.xz, cameraPosition.xz);
+      ${op.baixa ? 'vLuz = mix(0.25, 1.0, smb.r); vOcl *= mix(0.55, 1.0, smb.g);' : 'vLuz = mix(0.45, 1.0, smoothstep(0.15, 0.75, aOcl)) * mix(0.55, 1.0, max(smb.b, smoothstep(5.0, 9.0, wP.y - raiz.y)));'}
+      vDit = vec2(smoothstep(uFaixa.x, uFaixa.y, dr), 1.0 - smoothstep(uFaixa.z, uFaixa.w, dr));`);
+    s.fragmentShader = s.fragmentShader.replace('void main() {', `varying float vOcl, vLuz, vTinta; varying vec2 vDit; uniform vec3 uCorSol, uSolMundo;\nfloat ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }\nvoid main() { if (min(vDit.x, vDit.y) < 0.995) { float g = ign(gl_FragCoord.xy); if (g >= vDit.y || 1.0 - g > vDit.x) discard; }`)
+      .replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= mix(vec3(0.80, 0.88, 0.74), vec3(1.10, 1.02, 0.86), vTinta) * vec3(1.06, 1.0, 0.92);')
+      .replace('#include <alphatest_fragment>', 'diffuseColor.a = clamp((diffuseColor.a - alphaTest) / max(fwidth(diffuseColor.a), 0.08) + 0.5, 0.0, 1.0); if (diffuseColor.a < 0.5) discard; diffuseColor.a = 1.0;')
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal);')
+      .replace('#include <lights_fragment_end>', /* glsl */`
+        #include <lights_fragment_end>
+        { vec3 Vw = normalize(vMundo - cameraPosition); float tr = pow(max(dot(Vw, uSolMundo), 0.0), 3.0) * 0.55 + 0.10;
+          reflectedLight.directDiffuse += diffuseColor.rgb * uCorSol * tr * 0.16 * vOcl;       // luz atravessando as folhas
+          reflectedLight.directDiffuse *= vLuz; reflectedLight.indirectDiffuse *= vOcl; }`);
+  }, 'planta' + (op.baixa ? 1 : 0) + (op.a2c ? 1 : 0));
+  return m;
+}
+/** profundidade para sombra com o mesmo vento */
+function materialSombra(tex) {
+  const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: 0.45, side: THREE.DoubleSide });
+  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uVento, uTempo: U.uTempo }); s.vertexShader = 'attribute vec2 aVento;\n' + s.vertexShader.replace('void main() {', GLSL_VENTO + '\nvoid main() {').replace('#include <project_vertex>', 'mat4 mInst = instanceMatrix; vec3 raiz = mInst[3].xyz; vec3 wP = (mInst * vec4(transformed, 1.0)).xyz; wP += vento(wP, aVento, fract(raiz.x * 0.137 + raiz.z * 0.311) * 6.2831) * min(1.6, 0.6 + 0.05 * wP.y); vec4 mvPosition = viewMatrix * vec4(wP, 1.0); gl_Position = projectionMatrix * mvPosition;'); };
+  m.customProgramCacheKey = () => 'sombraPlanta'; return m;
+}
+
+export class Vegetacao {
+  constructor(renderer, tex, q) { this.r = renderer; this.tex = tex; this.grupo = new THREE.Group(); this.grupo.name = 'vegetacao'; this.arv = []; this.plantas = {}; this.malhas = []; this.ultima = new THREE.Vector3(1e9, 0, 0); this.ultYaw = 9; this.tex.vegetacao.anisotropy = 2; }
+
+  // ------------------------------------------------------------------ distribuição
+  planta(inicio) {
+    const r = sorteador(4242), A = this.arv, livre = (x, z, d) => Math.hypot(x - inicio.x, z - inicio.z) > d; const E = Object.fromEntries(ESPECIES.map((e, i) => [e.nome, i]));
+    const poe = (t, x, z, s) => { const h = alturaEm(x, z); A.push({ t, x, y: h - 0.05, z, s, g: r() * PI2, e: s * r.entre(0.9, 1.12) }); };
+    const P = 5.2; for (let gz = -178; gz < 178; gz += P) for (let gx = -178; gx < 178; gx += P) {
+      const x = gx + r() * P, z = gz + r() * P, h = alturaEm(x, z), m = mataEm(x, z), mg = margemEm(x, z), bj = brejoEm(x, z), k = r(); if (Math.abs(x) > 179 || Math.abs(z) > 179) continue;
+      if (h < 0.10) { if (bj > 0.6 && h > -0.45 && k < 0.05) poe(E.seca, x, z, r.entre(0.7, 1.1)); continue; } if (!livre(x, z, 8.5)) continue;
+      const borda = Math.max(Math.abs(x), Math.abs(z)) > 152, dens = m * 0.62 + (borda ? 0.3 : 0); const q = r();
+      if (k < dens) { let t; if (mg < 9 && q < 0.34) t = q < 0.17 ? E.figueira : E.figueira2; else if (q < 0.10) t = E.figueira; else if (q < 0.24) t = E.figueira2; else if (q < 0.47) t = E.cambara; else if (q < 0.65) t = E.cambara2; else if (q < 0.82) t = E.acuri; else if (q < 0.90) t = E.embauba; else if (q < 0.935) t = E['ipe-amarelo']; else if (q < 0.965) t = E['ipe-rosa']; else t = E.caranda; poe(t, x, z, r.entre(0.78, 1.22)); } else if (h > 0.45) { // campo aberto: indivíduos e pequenos capões
+        const cp = suave(0.16, 0.34, fbm(x * 0.05 + 70, z * 0.05, 2)); if (k > 0.955 - 0.10 * cp) { const t = q < 0.40 ? E.caranda : q < 0.55 ? E['ipe-amarelo'] : q < 0.68 ? E['ipe-rosa'] : q < 0.82 ? E.cambara2 : q < 0.93 ? E.acuri : E.seca; poe(t, x, z, r.entre(0.75, 1.15)); } else if (mg < 6 && k > 0.91) poe(q < 0.5 ? E.embauba : E.figueira2, x, z, r.entre(0.8, 1.1)); }
+    }
+    this.nInterna = A.length;
+    for (let k = 0; k < 2300; k++) { // mata do horizonte
+      const a = r() * PI2, u = Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), f = 1.01 + Math.pow(r(), 1.3) * 0.95, d = MEIO / u * f, x = Math.cos(a) * d, z = Math.sin(a) * d, cx = clamp(x / f, -179, 179), cz = clamp(z / f, -179, 179), h = alturaEm(cx, cz); if (h < 0.25) continue; const q = r(); A.push({ t: q < 0.4 ? E.figueira : q < 0.62 ? E.cambara : q < 0.8 ? E.figueira2 : q < 0.9 ? E.caranda : q < 0.95 ? E['ipe-amarelo'] : E['ipe-rosa'], x, y: lerp(h, 4.5, clamp((f - 1) * 1.7, 0, 1)) - 0.4, z, s: r.entre(1.0, 1.7), g: r() * PI2, e: r.entre(1.0, 1.65), longe: true });
+    }
+    for (const a of A) if (!a.longe) adicionaColisor(a.x, a.z, ESPECIES[a.t].r * a.s, a.y - 2, a.y + 6);
+    // plantas baixas
+    const L = this.plantas; for (const k in PLANTAS) L[k] = []; L.tora = []; L.tora2 = []; for (let k = 0; k < 3; k++) L['pedra' + k] = [];
+    const add = (k, x, y, z, s, sy = s, nor = null, g = r() * PI2, inc = 0) => L[k].push({ x, y, z, s, sy, g, n: nor, inc });
+    const G = 2.3; for (let gz = -164; gz < 164; gz += G) for (let gx = -164; gx < 164; gx += G) {
+      const x = gx + r() * G, z = gz + r() * G, h = alturaEm(x, z), m = mataEm(x, z), mg = margemEm(x, z), pr = praiaEm(x, z), bj = brejoEm(x, z), k = r(), ag = ruido(x * 0.08 + 20, z * 0.08) * 0.5 + 0.5, li = livre(x, z, 5);
+      if (h > 0.25) { if (!li) continue; if (k < 0.055 + 0.20 * m) add(r() < 0.62 ? 'arbusto' : 'arbusto2', x, h - 0.05, z, r.entre(0.55, 1.25)); else if (k < 0.055 + 0.42 * m) add('samambaia', x, h - 0.02, z, r.entre(0.6, 1.2)); else if (k > 0.86 - 0.16 * ag * (1 - m) && (pr < 0.62 || h > 1.1)) add('capimAlto', x, h - 0.03, z, r.entre(0.6, 1.15)); } else if (h > -0.5) { const beira = (1 - pr) * 0.62 + bj * 0.5; if (li && k < beira * suave(0.38, 0.62, ag) * 0.95 && h > -0.42) add('taboa', x, h - 0.05, z, r.entre(0.75, 1.2)); else if (li && k > 0.80 && h > -0.05 && pr < 0.6) add('capimAlto', x, h - 0.03, z, r.entre(0.6, 1.1)); }
+      if (h < -0.30 && h > -2.2) { const par = suave(0.60, 0.76, ruido(x * 0.055 + 5, z * 0.055 + 9) * 0.5 + 0.5); if (li && k < par * 0.85 && mg > -9) add('aguape', x, -0.045, z, r.entre(0.8, 1.6)); }
+      if (h < -0.7 && h > -5.5 && k > 0.86) add('alga', x, h - 0.05, z, r.entre(0.7, 1.6), r.entre(0.6, 1.1) * Math.min(1.1, -h * 0.55));
+    }
+    for (const [lx, lz, ra, rb] of LAGOAS) for (let k = 0; k < 46; k++) { const a = r() * PI2, d = Math.sqrt(r()) * 0.86, x = lx + Math.cos(a) * d * ra, z = lz + Math.sin(a) * d * rb, h = alturaEm(x, z); if (h < -0.45 && ruido(x * 0.12, z * 0.12 + 40) > -0.05) add('regia', x, 0.0, z, r.entre(0.7, 1.25)); }
+    // pedras: grupos irregulares de tamanhos variados, em terra e no leito
+    for (let k = 0; k < 150; k++) { const x0 = r.entre(-160, 160), z0 = r.entre(-160, 160), h0 = alturaEm(x0, z0), pr = (h0 < 0 ? 0.75 : margemEm(x0, z0) < 7 ? 0.8 : 0.30); if (r() > pr || !livre(x0, z0, 7)) continue; const n = 1 + Math.floor(r() * r() * 7), S = r.entre(0.25, 1.35) * (r() < 0.12 ? 1.7 : 1); for (let i = 0; i < n; i++) { const s = S * (i ? r.entre(0.16, 0.6) : 1), d = i ? S * r.entre(0.8, 2.3) : 0, a = r() * PI2, x = x0 + Math.cos(a) * d, z = z0 + Math.sin(a) * d, h = alturaEm(x, z); add('pedra' + Math.floor(r() * 3), x, h - s * 0.22, z, s, s * r.entre(0.8, 1.15)); if (s > 0.30) adicionaColisor(x, z, s * 0.93, h - 1, h + s * 0.42); } }
+    // toras caídas, algumas meio submersas na margem
+    for (let k = 0, n = 0; k < 900 && n < 54; k++) { const x = r.entre(-155, 155), z = r.entre(-155, 155), h = alturaEm(x, z), mg = margemEm(x, z); if (!livre(x, z, 8) || !(mg > -5 && (mg < 5 || mataEm(x, z) > 0.5)) || h < -1.8) continue; const g = r() * PI2, s = r.entre(0.7, 1.25), L2 = 2.6 * s, dx = Math.sin(g) * L2 * 0.8, dz = Math.cos(g) * L2 * 0.8, a = alturaEm(x + dx, z + dz), b = alturaEm(x - dx, z - dz), inc = Math.atan2(a - b, L2 * 1.6); if (Math.abs(inc) > 0.35) continue; const y = (a + b) / 2 + 0.20 * s; add(r() < 0.5 ? 'tora' : 'tora2', x, y, z, s, s, null, g, -inc); n++; for (let i = -2; i <= 2; i++) { const t = i / 2 * L2 * 0.92, cx = x + Math.sin(g) * t, cz = z + Math.cos(g) * t, cy = y + Math.sin(inc) * t; adicionaColisor(cx, cz, 0.30 * s, cy - 0.35, cy + 0.26 * s); } }
+  }
+
+  /** textura de sombras/oclusão das copas projetada na direção do sol: R sol no chão, G oclusão, B sol sob a mata */
+  sombraBase(ceuDir) {
+    const T = 1024, k = T / 360, cv = document.createElement('canvas'); cv.width = cv.height = T; const c = cv.getContext('2d', { willReadFrequently: true }), L = Math.hypot(ceuDir.x, ceuDir.z), sx = -ceuDir.x / L, sz = -ceuDir.z / L, al = L / ceuDir.y, alc = Math.min(al, 3.4), ang = Math.atan2(sz, sx);
+    const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 512; const o = cv2.getContext('2d', { willReadFrequently: true }); for (const g of [c, o]) { g.fillStyle = '#fff'; g.fillRect(0, 0, T, T); }
+    const mancha = document.createElement('canvas'); mancha.width = mancha.height = 64; { const g = mancha.getContext('2d'), gr = g.createRadialGradient(32, 32, 4, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,.80)'); gr.addColorStop(0.62, 'rgba(0,0,0,.62)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }
+    for (const a of this.arv) {
+      const e = this.dim[a.t], R = e.r * a.s, H = e.h * a.e, h0 = e.h0 * a.e, X = (a.x + 180) * k, Z = (a.z + 180) * k; if (a.longe && Math.max(Math.abs(a.x), Math.abs(a.z)) > 260) continue;
+      const m = (h0 + H) / 2 * alc, comp = (H - h0) / 2 * alc * 0.86 + R * 0.7; c.save(); c.translate(X + sx * m * k, Z + sz * m * k); c.rotate(ang); c.globalAlpha = e.dens; c.drawImage(mancha, -comp * k, -R * k, 2 * comp * k, 2 * R * k); c.restore();
+      c.globalAlpha = 0.6; c.strokeStyle = '#000'; c.lineWidth = Math.max(0.8, ESPECIES[a.t].r * 2 * a.s * k); c.beginPath(); c.moveTo(X, Z); c.lineTo(X + sx * h0 * alc * k, Z + sz * h0 * alc * k); c.stroke(); c.globalAlpha = 1;
+      const k2 = 512 / 360; o.globalAlpha = 0.62 * e.dens; o.drawImage(mancha, (a.x + 180 - R * 1.25) * k2, (a.z + 180 - R * 1.25) * k2, R * 2.5 * k2, R * 2.5 * k2);
+    }
+    for (const n of ['arbusto', 'arbusto2']) for (const p of this.plantas[n]) { const k2 = 512 / 360; o.globalAlpha = 0.5; o.drawImage(mancha, (p.x + 180 - p.s) * k2, (p.z + 180 - p.s) * k2, 2 * p.s * k2, 2 * p.s * k2); }
+    const f = document.createElement('canvas'); f.width = f.height = T; const g = f.getContext('2d', { willReadFrequently: true }); g.filter = 'blur(1px)'; g.drawImage(cv, 0, 0); g.filter = 'none'; const A = g.getImageData(0, 0, T, T); g.drawImage(cv2, 0, 0, T, T); const B = g.getImageData(0, 0, T, T).data; const D = A.data; for (let i = 0; i < D.length; i += 4) { const s = D[i], q = B[i]; D[i] = s; D[i + 1] = Math.round(255 * (0.48 + 0.52 * q / 255)); D[i + 2] = Math.round(255 * clamp(0.25 + s / 255 * 0.75, 0, 1)); D[i + 3] = 255; }
+    const t = new THREE.DataTexture(new Uint8Array(D.buffer), T, T, THREE.RGBAFormat); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; U.uSombraTex.value = t;
+  }
+
+  // ------------------------------------------------------------------ geometria e materiais
+  constroi() {
+    this.geo = ESPECIES.map((e) => [e.gera(0), e.gera(1)]); this.dim = this.geo.map(([g], i) => { const b = g.boundingBox, w = Math.max(b.max.x - b.min.x, b.max.z - b.min.z), n = ESPECIES[i].nome, cp = n === 'caranda' ? 0.80 : n === 'acuri' ? 0.45 : n === 'seca' ? 0.2 : 0.36; return { r: w * (n === 'caranda' || n === 'acuri' ? 0.42 : 0.44), h: b.max.y, h0: b.max.y * cp, dens: n === 'seca' ? 0.25 : /embauba|caranda|acuri/.test(n) ? 0.72 : 1, w, alto: b.max.y + 0.5 }; });
+    this.geoP = Object.fromEntries(Object.entries(PLANTAS).map(([k, f]) => [k, f()])); this.geoP.tora = tora(5, 5.2, 0.27); this.geoP.tora2 = tora(8, 5.4, 0.22); for (let k = 0; k < 3; k++) this.geoP['pedra' + k] = pedra(k * 7 + 3, 3);
+  }
+  /** assa cada árvore em um atlas de impostores (cor + oclusão) */
+  assa() {
+    const cel = 256, col = 5, lin = Math.ceil(ESPECIES.length / col), rt = new THREE.WebGLRenderTarget(cel * col, cel * lin, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, colorSpace: THREE.NoColorSpace });
+    const mat = new THREE.ShaderMaterial({ uniforms: { t: { value: this.tex.vegetacao } }, side: THREE.DoubleSide, toneMapped: false, vertexShader: 'attribute float aOcl; varying vec2 vUv; varying float o; void main(){ vUv = uv; o = aOcl; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform sampler2D t; varying vec2 vUv; varying float o; void main(){ vec4 c = texture2D(t, vUv); if (c.a < 0.4) discard; gl_FragColor = vec4(pow(c.rgb, vec3(1.0 / 2.2)) * mix(0.42, 1.0, o), 1.0); }' });
+    const cena = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -40, 40), r = this.r, cor = new THREE.Color(), al = r.getClearAlpha(), ant = r.getRenderTarget(); r.getClearColor(cor); r.setRenderTarget(rt); r.setClearColor(new THREE.Color(0.20, 0.235, 0.11).convertSRGBToLinear(), 0); r.setScissorTest(false); r.clear(); const ac = r.autoClear; r.autoClear = false; const pr = r.getPixelRatio();
+    this.geo.forEach(([g], i) => { const m = new THREE.Mesh(g, mat), d = this.dim[i], L = Math.max(d.w * 1.02, d.alto) / 2; d.L = L; cena.add(m); cam.left = -L; cam.right = L; cam.bottom = -0.5; cam.top = 2 * L - 0.5; cam.updateProjectionMatrix(); rt.viewport.set((i % col) * cel, Math.floor(i / col) * cel, cel, cel); rt.scissor.copy(rt.viewport); rt.scissorTest = true; r.setRenderTarget(rt); r.render(cena, cam); cena.remove(m); });
+    rt.scissorTest = false; rt.viewport.set(0, 0, rt.width, rt.height); r.autoClear = ac; r.setRenderTarget(ant); r.setClearColor(cor, al); mat.dispose(); this.impTex = rt.texture; this.impCol = col; this.impLin = lin;
+  }
+  #malha(g, mat, n, op = {}) { const m = new THREE.InstancedMesh(g, mat, n); m.count = 0; m.visible = false; m.frustumCulled = false; m.matrixAutoUpdate = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.receiveShadow = !!op.recebe; m.castShadow = !!op.lanca; if (op.camada) m.layers.set(op.camada); if (op.reflete) m.layers.enable(2); this.grupo.add(m); this.malhas.push(m); return m; }
+
+  aplicaQualidade(q) {
+    this.q = q; for (const m of this.malhas) { m.removeFromParent(); m.dispose(); } this.malhas = []; this.mats?.forEach((m) => m.dispose()); const T = this.tex.vegetacao, d0 = q.lod0, d1 = q.lod1, b0 = 2.2, b1 = 7, op = { a2c: false };
+    T.anisotropy = q.aniso; const m0 = materialPlanta(T, new THREE.Vector4(-2, -1, d0, d0 + b0), op), m1 = materialPlanta(T, new THREE.Vector4(d0, d0 + b0, d1, d1 + b1), op), mp = materialPlanta(T, new THREE.Vector4(-2, -1, q.arbustos * 0.8, q.arbustos), { baixa: true, corte: 0.40 }), ms = materialSombra(T); this.mats = [m0, m1, mp, ms];
+    this.d = { d0: d0 + b0, d1: d1 + b1, i0: d1, p: q.arbustos }; const cont = ESPECIES.map((_, i) => this.arv.reduce((a, x) => a + (x.t === i), 0));
+    this.lod = this.geo.map(([a, b], i) => [this.#malha(a, m0, Math.min(cont[i], 90), { recebe: q.receberSombra }), this.#malha(b, m1, Math.min(cont[i], 260), { reflete: true }), Object.assign(this.#malha(b, m1, Math.min(cont[i], 110), { lanca: true, camada: 1 }), { customDepthMaterial: ms })]);
+    // impostor: um único desenho para toda a mata distante
+    const qg = new THREE.InstancedBufferGeometry(); qg.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, -1, 1, 0, 1, 1, 0], 3)); qg.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3)); qg.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 1, 1], 2)); qg.setIndex([0, 1, 2, 2, 1, 3]); const NI = this.arv.length; this.iA = new THREE.InstancedBufferAttribute(new Float32Array(NI * 4), 4).setUsage(THREE.DynamicDrawUsage); this.iB = new THREE.InstancedBufferAttribute(new Float32Array(NI * 4), 4).setUsage(THREE.DynamicDrawUsage); qg.setAttribute('iA', this.iA); qg.setAttribute('iB', this.iB); qg.instanceCount = 0; qg.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
+    const mi = new THREE.MeshLambertMaterial({ map: this.impTex }); const uF = { value: new THREE.Vector2(d1, d1 + b1) }, uC = { value: new THREE.Vector2(this.impCol, this.impLin) };
+    atmosfera(mi, (s) => {
+      Object.assign(s.uniforms, { uFx: uF, uCel: uC, uCorSol: U.uCorSol, uSolMundo: U.uSol });
+      s.vertexShader = 'attribute vec4 iA, iB; varying vec2 vC; varying float vDit; varying float vTi; varying vec3 vDirB; uniform vec2 uFx, uCel;\n' + s.vertexShader.replace(/#include <project_vertex>[\s\S]*?vNevoa = nevoaAr\(vMundo\); }/, /* glsl */`
+        //@mundo
+        vec2 dc = cameraPosition.xz - iA.xz; float dd = length(dc); dc /= max(dd, 1e-3); vec3 lado = vec3(dc.y, 0.0, -dc.x);
+        vec3 wP = iA.xyz + lado * position.x * iB.y + vec3(0.0, position.y * iB.z, 0.0); wP.y -= 0.5 * iA.w;
+        vec4 mvPosition = viewMatrix * vec4(wP, 1.0); gl_Position = projectionMatrix * mvPosition; vMundo = wP; vNevoa = nevoaAr(vMundo);
+        float fl = iB.w > 0.0 ? uv.x : 1.0 - uv.x; vC = vec2(fl, uv.y); vMapUv = (vec2(mod(iB.x, uCel.x), floor(iB.x / uCel.x)) + vec2(mix(0.01, 0.99, fl), mix(0.004, 0.99, uv.y))) / uCel; vC.x = uv.x;
+        vDit = smoothstep(uFx.x, uFx.y, dd); vTi = fract(iA.x * 0.71 + iA.z * 0.37); vDirB = vec3(dc.x, 0.0, dc.y);`);
+      s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec2 vC; varying float vDit, vTi; varying vec3 vDirB; uniform vec3 uCorSol, uSolMundo; uniform vec2 uCel;\nfloat ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }\nvoid main() { if (vDit < 0.995 && 1.0 - ign(gl_FragCoord.xy) > vDit) discard;')
+        .replace('#include <map_fragment>', 'vec4 tx = texture2D(map, vMapUv, -0.6); float lod = clamp(length(fwidth(vMapUv * uCel)) * 256.0 / 4.0, 0.0, 1.0); if (tx.a < mix(0.42, 0.28, lod)) discard; diffuseColor.rgb = pow(tx.rgb / max(tx.a, 0.35), vec3(2.2)) * mix(vec3(0.80, 0.88, 0.74), vec3(1.10, 1.02, 0.86), vTi) * 1.1;')
+        .replace('#include <normal_fragment_begin>', /* glsl */`
+          vec3 lad = vec3(vDirB.z, 0.0, -vDirB.x); vec3 nW = normalize(lad * (vC.x * 2.0 - 1.0) * 0.95 + vec3(0.0, 1.0, 0.0) * (vC.y * 1.5 - 0.55) + vDirB * 0.62);
+          vec3 normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz); vec3 nonPerturbedNormal = normal;`)
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n { vec3 Vw = normalize(vMundo - cameraPosition); float tr = pow(max(dot(Vw, uSolMundo), 0.0), 3.0); float b = smoothstep(0.05, 0.55, vC.y); reflectedLight.directDiffuse *= mix(0.35, 1.0, b); reflectedLight.directDiffuse += diffuseColor.rgb * uCorSol * tr * 0.10 * b; reflectedLight.indirectDiffuse *= mix(0.45, 1.0, b); }');
+    }, 'impostor'); mi.side = THREE.DoubleSide; this.mats.push(mi); const im = new THREE.Mesh(qg, mi); im.frustumCulled = false; im.matrixAutoUpdate = false; im.layers.enable(2); im.name = 'impostores'; im.isInst = true; im.dispose = () => qg.dispose(); this.imp = im; this.grupo.add(im); this.malhas.push(im);
+    // plantas baixas, toras e pedras
+    this.mP = {}; for (const k in PLANTAS) this.mP[k] = this.#malha(this.geoP[k], mp, Math.min(this.plantas[k].length, 900), { recebe: q.receberSombra, reflete: k === 'taboa' });
+    const mt = materialPlanta(T, new THREE.Vector4(-2, -1, 400, 500), op); this.mats.push(mt); for (const k of ['tora', 'tora2']) { const m = this.mP[k] = this.#malha(this.geoP[k], mt, this.plantas[k].length, { recebe: true, lanca: true, reflete: true }); m.customDepthMaterial = ms; }
+    const mr = q.padrao ? new THREE.MeshStandardMaterial({ roughness: 0.92, envMapIntensity: 0.9 }) : new THREE.MeshLambertMaterial(); const tP = { value: this.tex.pedra };
+    atmosfera(mr, (s) => { Object.assign(s.uniforms, { tP, uSombraTex: U.uSombraTex, uFoco: U.uFoco }); s.vertexShader = 'varying vec3 vNW;\n' + s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n vNW = mat3(instanceMatrix) * objectNormal;'); s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec3 vNW; uniform sampler2D tP, uSombraTex; uniform vec4 uFoco; float gU;\nvoid main() {').replace('#include <map_fragment>', /* glsl */`
+        vec3 nw = normalize(vNW), w3 = pow(abs(nw), vec3(4.0)); w3 /= w3.x + w3.y + w3.z; vec3 q3 = vMundo * 0.55;
+        vec3 cp = texture2D(tP, q3.zy).rgb * w3.x + texture2D(tP, q3.xz).rgb * w3.y + texture2D(tP, q3.xy).rgb * w3.z; float nr = texture2D(uRuido, vMundo.xz * 0.3 + vMundo.y * 0.2).r;
+        gU = 1.0 - smoothstep(0.03, 0.16 + 0.12 * nr, vMundo.y); cp *= mix(0.95, 0.45, gU); if (vMundo.y < 0.0) cp *= vec3(0.75, 0.85, 0.55); diffuseColor.rgb = cp * 0.92;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.94, 0.35, gU * step(0.0, vMundo.y));').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n { vec4 sb = texture2D(uSombraTex, (vMundo.xz + 180.0) / 360.0); float lg = smoothstep(uFoco.w * 0.72, uFoco.w * 0.98, distance(vMundo.xz, uFoco.xz)); reflectedLight.directDiffuse *= mix(1.0, sb.r, lg); reflectedLight.indirectDiffuse *= sb.g; }'); }, 'pedra' + (q.padrao ? 1 : 0));
+    this.mats.push(mr); for (let k = 0; k < 3; k++) this.mP['pedra' + k] = this.#malha(this.geoP['pedra' + k], mr, this.plantas['pedra' + k].length, { recebe: true, lanca: true, reflete: true });
+    this.#capim(q); this.ultima.x = 1e9; this.#cache();
+  }
+  #cache() { // matrizes prontas
+    for (const a of this.arv) if (!a.m) a.m = new Float32Array(_m.compose(_p.set(a.x, a.y, a.z), _q.setFromAxisAngle(Y, a.g), _s.set(a.s, a.e, a.s)).elements);
+    for (const k in this.plantas) for (const p of this.plantas[k]) if (!p.m) { _q.setFromAxisAngle(Y, p.g); if (p.inc) _q.multiply(_q2.setFromEuler(_e.set(p.inc, 0, 0))); p.m = new Float32Array(_m.compose(_p.set(p.x, p.y, p.z), _q, _s.set(p.s, p.sy, p.s)).elements); }
+  }
+  /** capim: um único desenho; a posição é "enrolada" ao redor da câmera na GPU */
+  #capim(q) {
+    const g0 = new THREE.InstancedBufferGeometry(), pos = [], uv = [], id = []; const cel = (c, u, v) => [((c % 4) + lerp(0.004, 0.996, u)) / 4, 1 - (Math.floor(c / 4) + 1 - lerp(0.004, 0.97, v)) / 4];
+    [0, 1.05, 2.1].forEach((a, k) => { const b = pos.length / 3, c = Math.cos(a) * 0.5, s = Math.sin(a) * 0.5; for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { pos.push((u * 2 - 1) * c, v, (u * 2 - 1) * s); uv.push(...cel(9, u, v)); } id.push(b, b + 1, b + 2, b + 2, b + 1, b + 3); });
+    g0.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g0.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g0.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g0.setIndex(id); const n = q.grama, r = sorteador(99), d = new Float32Array(n * 4); for (let i = 0; i < n; i++) { d[4 * i] = r() * q.areaGrama; d[4 * i + 1] = r() * q.areaGrama; d[4 * i + 2] = r(); d[4 * i + 3] = r() * PI2; } g0.setAttribute('iG', new THREE.InstancedBufferAttribute(d, 4)); g0.instanceCount = n;
+    const m = new THREE.MeshLambertMaterial({ map: this.tex.vegetacao, alphaTest: 0.36, side: THREE.DoubleSide });
+    atmosfera(m, (s) => {
+      Object.assign(s.uniforms, { uVento, uAlturaTex: U.uAlturaTex, tCtl: { value: this.controle }, uSombraTex: U.uSombraTex, uArea: { value: q.areaGrama }, uCroc: U.uCroc });
+      s.vertexShader = 'attribute vec4 iG; varying float vA; varying float vL; varying vec3 vT; uniform sampler2D uAlturaTex, tCtl, uSombraTex; uniform float uArea; uniform vec4 uCroc[7];\n' + s.vertexShader.replace('void main() {', GLSL_VENTO + '\nvoid main() {').replace(/#include <project_vertex>[\s\S]*?vNevoa = nevoaAr\(vMundo\); }/, /* glsl */`
+        //@mundo
+        vec2 c0 = cameraPosition.xz - uArea * 0.5; vec2 P = c0 + mod(iG.xy - c0, uArea); vec2 uvA = (P + 180.5) / 361.0; float hh = texture2D(uAlturaTex, uvA).r; vec4 ct = texture2D(tCtl, uvA);
+        vec2 id2 = floor((iG.xy - c0) / uArea); float rr = fract(iG.z + dot(id2, vec2(0.37, 0.71)));
+        float den = ct.r * 1.25 + ct.g * 0.16 + ct.a * 0.20 * step(0.12, hh); float viva = step(rr, den) * step(0.06, hh); float dc = distance(P, cameraPosition.xz); float fim = 1.0 - smoothstep(uArea * 0.33, uArea * 0.49, dc);
+        float esc = viva * fim * mix(0.55, 1.15, fract(rr * 7.3)) * mix(0.55, 1.0, ct.r); float ca = cos(iG.w), sa = sin(iG.w);
+        vec3 wP = vec3(P.x, hh - 0.04, P.y) + vec3(position.x * ca - position.z * sa, position.y * 0.62, position.x * sa + position.z * ca) * esc * vec3(1.05, 1.0, 1.05); vA = position.y;
+        wP += vento(wP, vec2(position.y * 1.1, position.y * 0.5), iG.w);
+        for (int i = 0; i < 7; i++) { vec2 dv = wP.xz - uCroc[i].xz; float k = smoothstep(uCroc[i].w * 1.7, uCroc[i].w * 0.6, length(dv)) * step(abs(uCroc[i].y - hh), 1.2); wP.xz += normalize(dv + 1e-4) * k * 0.30 * position.y; wP.y -= k * position.y * 0.42 * esc; }
+        vec4 mvPosition = viewMatrix * vec4(wP, 1.0); gl_Position = projectionMatrix * mvPosition; if (esc < 0.03) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vMundo = wP; vNevoa = nevoaAr(vMundo); vec4 sm = texture2D(uSombraTex, (P + 180.0) / 360.0); vL = sm.r; vT = mix(vec3(0.66, 0.80, 0.52), vec3(1.12, 1.0, 0.66), fract(rr * 3.7) * 0.6 + 0.4 * ct.b) * mix(0.62, 1.0, sm.g);`);
+      s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying float vA; varying float vL; varying vec3 vT;\nvoid main() {').replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= vT * mix(0.45, 1.12, vA);').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal);').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse *= mix(0.12, 1.55, vL);').replace('#include <alphatest_fragment>', 'if (diffuseColor.a < alphaTest) discard; diffuseColor.a = 1.0;');
+    }, 'capim'); this.mats.push(m); this.capim = new THREE.Mesh(g0, m); this.capim.frustumCulled = false; this.capim.matrixAutoUpdate = false; this.capim.name = 'capim'; this.capim.dispose = () => g0.dispose(); this.grupo.add(this.capim); this.malhas.push(this.capim);
+  }
+
+  // ------------------------------------------------------------------ atualização por visão
+  atualiza(cam, dir, fov, aspecto, foco) {
+    const yaw = Math.atan2(dir.x, dir.z); let dy = Math.abs(yaw - this.ultYaw); if (dy > Math.PI) dy = PI2 - dy; if (this.ultima.distanceToSquared(cam) < 2.2 && dy < 0.07 && Math.abs(dir.y - this.ultPit) < 0.08) return; this.ultima.copy(cam); this.ultYaw = yaw; this.ultPit = dir.y;
+    const meio = Math.atan(Math.tan(fov * Math.PI / 360) * aspecto) * (1 + Math.abs(dir.y) * 0.8) + 0.16, tudo = dir.y < -0.62 || meio > 1.5, cs = Math.cos(meio), l = Math.hypot(dir.x, dir.z) || 1, fx = dir.x / l, fz = dir.z / l, D = this.d; const vis = (x, z, r) => { if (tudo) return true; const dx = x - cam.x, dz = z - cam.z, d = Math.hypot(dx, dz); return d < r + 3 || (dx * fx + dz * fz) / d > cs - r / d * 0.9; };
+    const n0 = new Array(ESPECIES.length).fill(0), n1 = n0.slice(), n2 = n0.slice(); let ni = 0; const A = this.iA.array, B = this.iB.array, so = U.uSol.value, sl = Math.hypot(so.x, so.z), ux = so.x / sl, uz = so.z / sl, alc = this.q.alcanceSombra;
+    for (const a of this.arv) {
+      const dx = a.x - cam.x, dz = a.z - cam.z, d = Math.hypot(dx, dz), e = this.dim[a.t], L = this.lod[a.t];
+      if (!a.longe) { // projetores de sombra: também os que estão fora do quadro, na direção do sol
+        const ex = a.x - foco.x, ez = a.z - foco.z, s = ex * ux + ez * uz, t = Math.abs(ex * uz - ez * ux); if (t < alc + e.r && s > -alc - e.r && s < alc + e.h * 3.4 && n2[a.t] < L[2].instanceMatrix.count) L[2].instanceMatrix.array.set(a.m, 16 * n2[a.t]++); }
+      if (!vis(a.x, a.z, e.r * a.s)) continue;
+      if (!a.longe && d < D.d0 && n0[a.t] < L[0].instanceMatrix.count) L[0].instanceMatrix.array.set(a.m, 16 * n0[a.t]++); if (!a.longe && d > D.d0 - 5 && d < D.d1 && n1[a.t] < L[1].instanceMatrix.count) L[1].instanceMatrix.array.set(a.m, 16 * n1[a.t]++);
+      if (d > D.i0 - 1 || a.longe) { A[4 * ni] = a.x; A[4 * ni + 1] = a.y; A[4 * ni + 2] = a.z; A[4 * ni + 3] = a.e; B[4 * ni] = a.t; B[4 * ni + 1] = e.L * a.s; B[4 * ni + 2] = 2 * e.L * a.e; B[4 * ni + 3] = a.g > 3 ? 1 : -1; ni++; }
+    }
+    const poe = (m, n) => { m.count = n; m.visible = n > 0; if (n) { m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, n * 16); m.instanceMatrix.needsUpdate = true; } }; this.lod.forEach((L, i) => { poe(L[0], n0[i]); poe(L[1], n1[i]); poe(L[2], n2[i]); });
+    this.imp.geometry.instanceCount = ni; this.imp.visible = ni > 0; for (const b of [this.iA, this.iB]) { b.clearUpdateRanges(); b.addUpdateRange(0, ni * 4); b.needsUpdate = true; }
+    for (const k in this.mP) { const m = this.mP[k], R = /pedra|tora/.test(k) ? D.p * 1.9 : D.p; let n = 0; const mx = m.instanceMatrix.count; for (const p of this.plantas[k]) { const dx = p.x - cam.x, dz = p.z - cam.z; if (dx > R || dx < -R || dz > R || dz < -R || dx * dx + dz * dz > R * R || n >= mx || !vis(p.x, p.z, 2.4 * p.s)) continue; m.instanceMatrix.array.set(p.m, 16 * n++); } poe(m, n); }
+    this.estat = { arvores: n0.reduce((a, b) => a + b, 0) + n1.reduce((a, b) => a + b, 0), impostores: ni };
+  }
+}

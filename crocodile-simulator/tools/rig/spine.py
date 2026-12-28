@@ -1,0 +1,13 @@
+import sys
+from glb import *; from geo import *
+ends={'sentinel':(2735,4995),'alligator':(163,171)}
+import json
+out={}
+for n in ['sentinel','alligator']:
+    m=mesh(f'in/{n}.glb'); V,inv=weld(m['P']); F=inv[m['F']]; S=Surf(V,F)
+    a,b=ends[n]; f=(S.geod(a)-S.geod(b)); f=(f-f.min())/(f.max()-f.min())
+    C=[]
+    for iso in np.linspace(.01,.99,99):
+        L=max(S.loops(f,iso),key=lambda l:l['len']); p=L['pts'].reshape(-1,3); C.append([iso,*L['c'],L['len'],p[:,1].min(),p[:,1].max()])
+    C=np.array(C); out[n]=C.tolist(); print(n); print(C[::4].round(2))
+json.dump(out,open('spine_raw.json','w'))

@@ -1,0 +1,111 @@
+// Atmosfera compartilhada: névoa do ar, absorção da água, cáusticas e tom de imagem.
+// Todos os materiais do mundo passam por `atmosfera(material)`, então a transição
+// ar/água é única e contínua para terreno, plantas e crocodilo.
+import * as THREE from 'three';
+import { SOL } from '../config.js';
+
+export const U = {
+  uTempo: { value: 0 },
+  uSol: { value: new THREE.Vector3(...SOL.dir).normalize() },
+  uCorSol: { value: new THREE.Color(...SOL.cor).multiplyScalar(SOL.forca) },
+  uHorizonte: { value: null },            // textura 1D: cor do horizonte por azimute
+  uNevoa: { value: 0.0034 },
+  uAguaCor: { value: new THREE.Color(0.052, 0.058, 0.026) },   // luz espalhada pela água turva
+  uAguaExt: { value: new THREE.Vector3(1.05, 0.80, 1.25) },     // extinção por metro
+  uSubmerso: { value: 0 },                 // 1 = câmera debaixo d'água
+  uRuido: { value: null },
+  uAmbCeu: { value: new THREE.Color(0.92, 0.98, 1.02) },
+  uAmbChao: { value: new THREE.Color(0.52, 0.46, 0.31) },
+  uEspelho: { value: 0 },                  // 1 = passe de reflexo (corta o que está abaixo d'água)
+  uExposicao: { value: 1.0 },
+  uSombraTex: { value: null },             // sombra/oclusão pré-calculada das copas
+  uFoco: { value: new THREE.Vector4(0, 0, 0, 25) }, // centro e alcance das sombras dinâmicas
+  uAlturaTex: { value: null },
+  uCroc: { value: Array.from({ length: 7 }, () => new THREE.Vector4(0, -99, 0, 0)) },
+};
+
+export const GLSL_VERT = /* glsl */`
+varying vec3 vMundo; varying vec4 vNevoa;
+uniform sampler2D uHorizonte; uniform float uNevoa; uniform vec3 uSol;
+vec4 nevoaAr(vec3 wp){
+  vec3 v = wp - cameraPosition; float L = length(v); v /= max(L, 1e-3);
+  float az = atan(v.x, v.z) * 0.15915494 + 0.5;
+  vec3 c = texture2D(uHorizonte, vec2(az, 0.5)).rgb;
+  float s = max(dot(v, uSol), 0.0);
+  c *= 1.0 + 0.35 * s * s * s;
+  float alt = exp(-max(min(cameraPosition.y, wp.y), 0.0) * 0.045);
+  float d = max(L - 14.0, 0.0);
+  float f = 1.0 - exp(-uNevoa * d * mix(0.55, 1.0, alt) * (1.0 + 0.6 * s * s));
+  return vec4(c, clamp(f, 0.0, 0.97));
+}`;
+
+export const GLSL_FRAG = /* glsl */`
+varying vec3 vMundo; varying vec4 vNevoa;
+uniform vec3 uAguaCor, uAguaExt; uniform float uTempo, uEspelho, uSubmerso; uniform sampler2D uRuido;
+float causticas(vec2 p){
+  float a = texture2D(uRuido, p * 0.16 + vec2(uTempo * 0.012, uTempo * 0.017)).g;
+  float b = texture2D(uRuido, p * 0.19 + vec2(-uTempo * 0.015, uTempo * 0.009) + 0.37).g;
+  return min(a, b);
+}
+vec3 aplicaAr(vec3 c, vec3 wp){
+  float cy = cameraPosition.y, py = wp.y;
+  if (py < 0.0 || cy < 0.0) {
+    vec3 v = wp - cameraPosition; float L = length(v); float uw;
+    if (cy < 0.0 && py < 0.0) uw = L;
+    else if (cy < 0.0) uw = L * cy / (cy - py);
+    else { float s2 = 1.0 - (v.y * v.y) / (L * L); uw = -py / sqrt(1.0 - s2 / 1.777); } // raio refratado
+    float prof = max(-py, 0.0);
+    // luz do sol filtrada pela coluna d'água + cáusticas suaves
+    vec3 filtro = exp(-uAguaExt * mix(0.34, 0.5, uSubmerso) * prof);
+    if (prof > 0.0 && prof < 5.0) filtro *= 1.0 + (causticas(wp.xz + wp.y * 0.6) - 0.28) * 1.7 * smoothstep(0.0, 0.25, prof) * exp(-prof * 0.55);
+    c *= filtro;
+    vec3 tr = exp(-uAguaExt * uw);
+    vec3 meio = uAguaCor * mix(1.0, exp(-max(-mix(py, cy, 0.5), 0.0) * 0.16), uSubmerso);
+    if (cy < 0.0) c *= 1.9;
+    c = c * tr + meio * (1.0 - tr);
+  }
+  if (cy >= 0.0) c = mix(c, vNevoa.rgb, vNevoa.a);
+  return c;
+}`;
+
+/** Liga o material à atmosfera. `extra(shader)` permite alterações adicionais. */
+export function atmosfera(mat, extra, chave = '') {
+  const ambiente = !mat.isMeshStandardMaterial;
+  mat.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, U);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + GLSL_VERT);
+    if (!s.vertexShader.includes('//@mundo')) s.vertexShader = s.vertexShader.replace('#include <project_vertex>', /* glsl */`
+      #include <project_vertex>
+      { vec4 w4 = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        w4 = instanceMatrix * w4;
+      #endif
+      vMundo = (modelMatrix * w4).xyz; vNevoa = nevoaAr(vMundo); }`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_FRAG + (ambiente ? '\nuniform vec3 uAmbCeu, uAmbChao;' : ''))
+      .replace('#include <clipping_planes_fragment>', 'if (uEspelho > 0.5 && vMundo.y < -0.02) discard;\n#include <clipping_planes_fragment>')
+      .replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = aplicaAr(gl_FragColor.rgb, vMundo);\n#include <tonemapping_fragment>');
+    if (ambiente) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', /* glsl */`
+      #include <lights_fragment_begin>
+      irradiance += PI * mix(uAmbChao, uAmbCeu, 0.5 + 0.5 * dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));`);
+    if (extra) extra(s);
+  };
+  mat.customProgramCacheKey = () => mat.type + '|' + chave;
+  return mat;
+}
+
+/** Curva de tom filmica + correção de cor discreta (sombras frias, luzes quentes, saturação contida). */
+export function instalaTom() {
+  THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(
+    /vec3 CustomToneMapping\( vec3 color \) \{ return color; \}/, /* glsl */`
+    vec3 CustomToneMapping(vec3 c){
+      c *= toneMappingExposure;
+      // ajuste ACES (Hill) com ombro suave
+      mat3 A = mat3(0.59719,0.07600,0.02840, 0.35458,0.90834,0.13383, 0.04823,0.01566,0.83777);
+      mat3 B = mat3(1.60475,-0.10208,-0.00327, -0.53108,1.10813,-0.07276, -0.07367,-0.00605,1.07602);
+      c = A * c; c = (c * (c + 0.0245786) - 0.000090537) / (c * (0.983729 * c + 0.4329510) + 0.238081); c = clamp(B * c, 0.0, 1.0);
+      float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      c = mix(vec3(l), c, 0.90);
+      c *= mix(vec3(0.965, 0.995, 1.04), vec3(1.02, 1.0, 0.955), smoothstep(0.05, 0.65, l));
+      return clamp(c, 0.0, 1.0);
+    }`);
+}

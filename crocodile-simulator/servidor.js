@@ -1,0 +1,9 @@
+// Servidor local simples, sem dependências: node servidor.js [porta]
+import http from 'node:http'; import { createReadStream, statSync } from 'node:fs'; import { networkInterfaces } from 'node:os'; import { extname, join, normalize, sep } from 'node:path'; import { fileURLToPath } from 'node:url';
+const RAIZ = fileURLToPath(new URL('.', import.meta.url)), PORTA = +(process.argv[2] || process.env.PORT || 8080);
+const TIPO = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.glb': 'model/gltf-binary', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.md': 'text/plain; charset=utf-8' };
+http.createServer((req, res) => {
+  let cam; try { cam = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)); } catch { res.writeHead(400).end(); return; }
+  const arq = join(RAIZ, cam.endsWith(sep) || cam.endsWith('/') ? cam + 'index.html' : cam); if (!arq.startsWith(RAIZ) || cam.split(/[\\/]/).some((p) => p.startsWith('.'))) { res.writeHead(403).end('Acesso negado'); return; }
+  try { const s = statSync(arq); if (!s.isFile()) throw 0; res.writeHead(200, { 'Content-Type': TIPO[extname(arq).toLowerCase()] || 'application/octet-stream', 'Content-Length': s.size, 'Cache-Control': 'no-cache' }); if (req.method === 'HEAD') res.end(); else createReadStream(arq).pipe(res); } catch { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Arquivo não encontrado'); }
+}).listen(PORTA, () => { console.log(`\nCROCODILE SIMULATOR — ALPHA 0.1\n\n  Neste computador:  http://localhost:${PORTA}`); for (const l of Object.values(networkInterfaces()).flat()) if (l && l.family === 'IPv4' && !l.internal) console.log(`  No celular (mesma rede Wi-Fi):  http://${l.address}:${PORTA}`); console.log('\nCtrl+C encerra.\n'); });

@@ -1,0 +1,151 @@
+// CROCODILE SIMULATOR ALPHA 0.1 — ponto de entrada: carga, laço principal e ligação entre os sistemas.
+import * as THREE from 'three';
+import { MODELOS, TEXTURAS, QUALIDADES, VERSAO } from './config.js';
+import { clamp, lerp, suave, pausa, anguloCurto } from './nucleo/util.js';
+import { carregaTexturas } from './nucleo/carregador.js';
+import { Qualidade, detecta } from './nucleo/qualidade.js';
+import { Entrada } from './nucleo/entrada.js';
+import { CameraJogo, MODOS } from './nucleo/camera.js';
+import { U, instalaTom } from './graficos/atmosfera.js';
+import { Ceu } from './mundo/ceu.js';
+import { Terreno, texturaAltura } from './mundo/terreno.js';
+import { geraRelevo, alturaEm, margemEm, praiaEm, mataEm, altura, N, MEIO } from './mundo/relevo.js';
+import { Vegetacao } from './mundo/vegetacao.js';
+import { Agua } from './mundo/agua.js';
+import { Particulas } from './mundo/particulas.js';
+import { Modelo } from './crocodilo/modelo.js';
+import { Animador } from './crocodilo/animador.js';
+import { Controlador } from './crocodilo/controlador.js';
+import { Audio } from './audio/audio.js';
+import { Interface } from './interface/interface.js';
+import { Diagnostico } from './diagnostico/diagnostico.js';
+
+const CHAVE = 'crocsim.alpha01', ui = new Interface(), audio = new Audio();
+const est = { animal: 'sentinel', qualidade: null, auto: true, vol: 0.8, amb: 1, sens: 1, inv: false, fps: true };
+try { Object.assign(est, JSON.parse(localStorage.getItem(CHAVE) || '{}')); } catch {} if (!MODELOS[est.animal]) est.animal = 'sentinel';
+const salva = () => { try { localStorage.setItem(CHAVE, JSON.stringify(est)); } catch {} };
+
+const jogo = (globalThis.__jogo = { estado: 'carregando', manual: false, THREE, U, est, ui, audio, erros: [] });
+addEventListener('error', (e) => jogo.erros.push(String(e.message))); addEventListener('unhandledrejection', (e) => jogo.erros.push(String(e.reason?.message ?? e.reason)));
+let renderer, cena, qual, ceu, terreno, veg, agua, part, modelo, anim, ctl, cam, ent, diag, inicio;
+
+async function inicia() {
+  const tela = document.querySelector('#tela'); ui.progresso(0.01, 'Iniciando gráficos…'); instalaTom();
+  const teste = document.createElement('canvas').getContext('webgl2'); if (!teste) throw new Error('Este navegador não oferece WebGL 2. Atualize o Chrome ou ative a aceleração de hardware.');
+  const det = detecta(teste); teste.getExtension('WEBGL_lose_context')?.loseContext(); const forcada = new URLSearchParams(location.search).get('q'); if (QUALIDADES[forcada]) est.qualidade = forcada; if (!QUALIDADES[est.qualidade]) est.qualidade = det.q; jogo.det = det;
+  renderer = jogo.renderer = new THREE.WebGLRenderer({ canvas: tela, antialias: est.qualidade !== 'baixa', powerPreference: 'high-performance', alpha: false, stencil: false });
+  renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = 1.12; renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.setClearColor(0x0d110c, 1); renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false; renderer.debug.checkShaderErrors = !!new URLSearchParams(location.search).get('depura');
+  renderer.debug.onShaderError = (gl, p, v, f) => { const m = gl.getShaderInfoLog(f) || gl.getShaderInfoLog(v) || gl.getProgramInfoLog(p); jogo.erros.push('shader: ' + m); console.error('shader', m); };
+  tela.addEventListener('webglcontextlost', (e) => { e.preventDefault(); jogo.estado = 'perdido'; ui.erro('O navegador liberou a memória de vídeo. Recarregue a página para continuar.'); });
+  // sombras: a câmera do passe enxerga também a camada 1 (copas fora do quadro)
+  const camS = new THREE.PerspectiveCamera(); camS.layers.enable(1); const orig = renderer.shadowMap.render; renderer.shadowMap.render = (l, s) => orig.call(renderer.shadowMap, l, s, camS);
+  qual = jogo.qual = new Qualidade(renderer); qual.id = est.qualidade; qual.auto = est.auto;
+
+  // ---- arquivos (progresso real em bytes) ----
+  const total = Object.values(TEXTURAS).reduce((a, b) => a + b, 0) + MODELOS[est.animal].bytes, rec = [0, 0], prog = () => ui.progresso(0.02 + 0.60 * Math.min(1, (rec[0] + rec[1]) / total), `Baixando modelo e texturas… ${((rec[0] + rec[1]) / 1048576).toFixed(1).replace('.', ',')} de ${(total / 1048576).toFixed(1).replace('.', ',')} MB`);
+  const [tex, mod] = await Promise.all([carregaTexturas((b) => { rec[0] = b; prog(); }), Modelo.carrega(est.animal, (b) => { rec[1] = b; prog(); }, QUALIDADES[est.qualidade].aniso)]); jogo.tex = tex; modelo = mod;
+  const etapa = async (f, t, fn) => { ui.progresso(f, t); await pausa(); return fn(); };
+  U.uRuido.value = tex.ruido; for (const k of ['grama', 'folhas', 'areia', 'lama', 'pedra', 'grama_n', 'folhas_n', 'lama_n']) tex[k].anisotropy = QUALIDADES[est.qualidade].aniso;
+  cena = jogo.cena = new THREE.Scene(); cena.matrixWorldAutoUpdate = true;
+  await etapa(0.64, 'Esculpindo o relevo…', () => { geraRelevo(); U.uAlturaTex.value = texturaAltura(); });
+  await etapa(0.70, 'Iluminando o fim de tarde…', () => { ceu = jogo.ceu = new Ceu(renderer, tex.ceu); cena.add(ceu.malha, ceu.luz, ceu.alvo); ceu.luz.layers.enableAll(); cena.environment = ceu.ambiente; cena.environmentIntensity = 1.5; });
+  await etapa(0.74, 'Abrindo o rio e as lagoas…', () => { terreno = jogo.terreno = new Terreno(tex, qual.q); cena.add(terreno.grupo); for (const b of terreno.blocos) b.layers.enable(2); terreno.anel.layers.enable(2); });
+  inicio = escolheInicio(); veg = jogo.veg = new Vegetacao(renderer, tex, qual.q); veg.controle = terreno.controle;
+  await etapa(0.78, 'Plantando a mata…', () => veg.planta(inicio)); await etapa(0.83, 'Crescendo árvores…', () => veg.constroi()); await etapa(0.87, 'Preparando o horizonte…', () => veg.assa()); await etapa(0.90, 'Projetando sombras…', () => veg.sombraBase(U.uSol.value));
+  await etapa(0.92, 'Enchendo o pantanal…', () => { cena.add(veg.grupo); agua = jogo.agua = new Agua(renderer, tex, tex.ceu); cena.add(agua.malha); part = jogo.part = new Particulas(qual.q); cena.add(part.grupo); });
+  await etapa(0.94, 'Acordando o crocodilo…', () => { cena.add(modelo.raiz); anim = new Animador(modelo); ctl = new Controlador(modelo, anim, alturaEm); ctl.poe(inicio.x, inicio.z, inicio.rumo); cam = jogo.cam = new CameraJogo(innerWidth / innerHeight); cam.alinha(inicio.rumo + 2.45); jogo.ctl = ctl; jogo.anim = anim; jogo.modelo = modelo; ligaEventos(); });
+  qual.aoMudar = (W, H, w, h) => { cam.cam.aspect = W / H; cam.cam.updateProjectionMatrix(); agua.aplicaQualidade(qual.q, w, h); };
+  await etapa(0.955, 'Compilando materiais…', () => aplicaQualidade(est.qualidade)); await pausa();
+  passo(1 / 60, true); try { await Promise.race([renderer.compileAsync(cena, cam.cam), new Promise((r) => setTimeout(r, 12000))]); } catch {} ui.progresso(0.985, 'Aquecendo o motor gráfico…'); await pausa();
+  { const y = cam.pos.y; U.uSubmerso.value = 1; part.malha.visible = part.susp.visible = part.raios.visible = true; renderer.render(cena, cam.cam); U.uSubmerso.value = 0; cam.pos.y = y; } // pré-compila o que só aparece debaixo d'água
+  ent = jogo.ent = new Entrada(tela, document.querySelector('#hud')); ent.sens = est.sens; ent.inverterY = est.inv; if (det.movel) { ent.toque = true; document.body.classList.add('toque'); }
+  diag = jogo.diag = new Diagnostico(jogo, { sai: () => vaiMenu() }); ligaInterface(det); ui.progresso(1, 'Pronto'); await pausa(); vaiMenu(); ui.fimCarga(); audio.volume(est.vol); audio.volumeAmbiente(est.amb);
+  let ant = performance.now(); const laco = (t) => { requestAnimationFrame(laco); if (jogo.manual || jogo.estado === 'perdido') { ant = t; return; } const dt = Math.min(0.25, Math.max(0.001, (t - ant) / 1000)); ant = t; if (document.hidden) return; quadro(dt); }; requestAnimationFrame(laco);
+  addEventListener('resize', () => qual.dimensiona()); jogo.pronto = true;
+}
+
+/** praia de areia perto da curva do rio, de frente para a água */
+function escolheInicio() { let m = null; for (let z = -80; z < 40; z += 2) for (let x = -40; x < 110; x += 2) { const h = alturaEm(x, z), mg = margemEm(x, z); if (h < 0.35 || h > 0.75 || mg < 3 || mg > 9 || praiaEm(x, z) < 0.6) continue; const gx = margemEm(x + 3, z) - margemEm(x - 3, z), gz = margemEm(x, z + 3) - margemEm(x, z - 3), r = Math.atan2(-gx, -gz), f = alturaEm(x + Math.sin(r) * 14, z + Math.cos(r) * 14), s = praiaEm(x, z) * 2 - Math.hypot(x - 30, z + 18) * 0.03 - Math.max(0, f + 2.5) - mataEm(x, z); if (!m || s > m.s) m = { x, z, rumo: r + 0.35, s }; } return m ?? { x: 0, z: 0, rumo: 0 }; }
+
+function aplicaQualidade(id) {
+  const q = QUALIDADES[id]; est.qualidade = id; qual.id = id; renderer.shadowMap.type = id === 'alta' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; ceu.configuraSombra(q); terreno.aplicaQualidade(q); veg.aplicaQualidade(q); part.aplicaQualidade(q); qual.define(id); agua.aplicaQualidade(q, qual.larg, qual.alt); veg.ultima.x = 1e9; jogo.sombraForcada = true;
+}
+
+async function trocaAnimal(id) {
+  if (modelo.id === id || jogo.trocando) return; jogo.trocando = true; ui.aviso(`Carregando ${MODELOS[id].nome}…`, 30);
+  try { const n = await Modelo.carrega(id, undefined, qual.q.aniso); modelo.raiz.removeFromParent(); const velho = modelo; modelo = jogo.modelo = n; cena.add(n.raiz); anim = jogo.anim = new Animador(n); ctl.troca(n, anim); ctl.poe(ctl.e.x, ctl.e.z, ctl.e.rumo); ligaAnim(); velho.descarta(); est.animal = id; ui.marcaAnimal?.(id); salva(); ui.aviso(MODELOS[id].nome); cam.pronta = false; diag?.trocouModelo(); } catch (e) { ui.aviso(e.message, 5); ui.marcaAnimal?.(modelo.id); } finally { jogo.trocando = false; }
+}
+
+// ------------------------------------------------------------------ eventos → som, partículas e ondas
+function solo(x, z) { const h = alturaEm(x, z); if (h < 0.02) return 'agua'; if (h < 0.35) return praiaEm(x, z) > 0.5 ? 'areia' : 'lama'; return 'capim'; }
+function ligaAnim() {
+  anim.eventos.pisar = (l, x, z, f) => { const s = diag?.ativo ? 'areia' : solo(x, z); if (ctl.e.submerso > 0.5) { part.lodo(x, alturaEm(x, z), z, 3); return; } audio.passo(s, f); if (s === 'agua') { const p = -alturaEm(x, z); if (p < 0.6) { agua.ondas?.gota(x, z, 0.16, -0.05 - 0.05 * f, 0.10 * f); for (let i = 0; i < 3 + 8 * f; i++) part.borrifo(x, z, ctl.e.vx * 0.5, ctl.e.vz * 0.5, 0.5 + f * 0.5); } } if (f > 0.8 && s !== 'agua') cam.treme(0.35); };
+  anim.eventos.estalo = () => { const T = anim.tresPontos.focinho, ag = T.y < 0.12 && ctl.meio !== 'terra' && !diag?.ativo; audio.mordida(ag && ctl.e.submerso < 0.5); cam.treme(1); if (ag) { if (ctl.e.submerso > 0.5) part.bolhas(T.x, T.y, T.z, 26, 0.2); else { part.respingo(T.x, T.z, 0.35); agua.ondas?.gota(T.x, T.z, 0.3, 0.16, 0.5); } } };
+  anim.eventos.respirar = (f) => { if (ctl.meio !== 'mergulho' && jogo.estado !== 'menu') audio.respira(f); };
+}
+function ligaEventos() {
+  ligaAnim(); ctl.eventos = {
+    aviso: (t) => ui.aviso(t), batida: (f) => { audio.batida(f); cam.treme(0.8); },
+    respingo: (x, z, f) => { part.respingo(x, z, f); audio.respingo(f); agua.ondas?.gota(x, z, 0.55, -0.22 * f, 0.9); cam.treme(f * 0.7); },
+    imersao: (d) => { const T = anim.tresPontos.cabeca; if (d) { part.bolhas(T.x, T.y, T.z, 40, 0.35); audio.bolhas(8); } else { audio.bufa(); part.respingo(T.x, T.z, 0.3); } },
+    meio: (m) => { if (m === 'funda' && !jogo.dicaMergulho) { jogo.dicaMergulho = true; ui.dica(ent?.toque ? 'Toque em Mergulhar para descer e em Superfície para respirar' : 'Ctrl ou Q para mergulhar, Espaço para subir'); } },
+  }; part.aoCair = (x, z) => agua.ondas?.gota(x, z, 0.10, 0.02);
+}
+
+// ------------------------------------------------------------------ interface
+function ligaInterface(det) {
+  ui.escolhas(est, { animal: trocaAnimal, qualidade: (id) => { ui.aviso('Aplicando qualidade…', 1.5); setTimeout(() => { aplicaQualidade(id); salva(); info(); }, 30); }, ajuste: (k, v) => { est[k] = v; if (k === 'auto') { qual.auto = v; if (!v) qual.define(qual.id); } else if (k === 'vol') audio.volume(v); else if (k === 'amb') audio.volumeAmbiente(v); else if (k === 'sens') ent.sens = v; else if (k === 'inv') ent.inverterY = v; salva(); } });
+  const info = () => ui.info(`${VERSAO} · ${det.nome || 'GPU não informada'} · ${qual.larg}×${qual.alt} px`); info();
+  qual.aoRebaixar = (id) => { aplicaQualidade(id); ui.marcaQualidade(id); ui.aviso(`Qualidade ajustada para ${QUALIDADES[id].nome} para manter a fluidez`, 4); salva(); };
+  Object.assign(ui.cb, {
+    jogar: joga, pausa: pausaJogo, continuar: retoma, config: () => { if (jogo.estado === 'jogando') { jogo.soConfig = true; pausaJogo(false); } info(); ui.abre('config'); }, controles: () => ui.abre('ajuda'), menu: () => { ui.fecha('pausa'); vaiMenu(); }, diag: () => { ui.fecha('pausa'); entraDiag(); }, interface: () => { ui.alternaUI(); if (ui.visivel && cam.def.cinema) { cam.muda(0, ctl.e.rumo); jogo.uiCinema = false; } }, ocultar: () => { retoma(); if (ui.visivel) ui.alternaUI(); },
+    reposicionar: () => { ctl.poe(inicio.x, inicio.z, inicio.rumo); ctl.oxigenio = 1; cam.muda(0, inicio.rumo); cam.alinha(inicio.rumo); retoma(); },
+    fechou: () => { if (jogo.soConfig && !ui.aberto().length) { jogo.soConfig = false; retoma(); } },
+  });
+  Object.assign(ent.acoes, {
+    morder: () => { if (ctl.morder()) audio.preparaMordida(); }, camera: () => { const d = cam.muda(undefined, ctl.e.rumo); ui.aviso(`Câmera: ${d.nome}`, 1.6); if (d.cinema && ui.visivel) { ui.alternaUI(); jogo.uiCinema = true; } else if (!d.cinema && jogo.uiCinema && !ui.visivel) { ui.alternaUI(); jogo.uiCinema = false; } }, interface: () => { ui.alternaUI(); jogo.uiCinema = false; },
+    pausa: () => { if (diag.ativo) return diag.fecha(); const a = ui.aberto(); if (a.length && a.at(-1) !== 'pausa') return ui.fecha(a.at(-1)); if (jogo.estado === 'jogando') pausaJogo(); else if (jogo.estado === 'pausado') retoma(); }, destravou: () => { if (jogo.estado === 'jogando') pausaJogo(); },
+  });
+  addEventListener('beforeunload', (e) => { if (jogo.estado === 'jogando' && !det.movel) e.preventDefault(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (jogo.estado === 'jogando') pausaJogo(); audio.pausa(true); } else audio.pausa(jogo.estado === 'pausado'); });
+}
+async function telaCheia() { if (!matchMedia('(pointer: coarse)').matches) return; try { await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); } catch {} try { await screen.orientation?.lock?.('landscape'); } catch {} try { jogo.wl = await navigator.wakeLock?.request('screen'); } catch {} }
+function joga() { audio.inicia(); telaCheia(); ui.mostra('menu', false); ui.mostra('hud', true); jogo.estado = 'jogando'; ent.ativo = true; cam.muda(0, ctl.e.rumo); cam.pitch = 0.24; ui.orientacao(true); if (!jogo.dica1) { jogo.dica1 = true; ui.dica(ent.toque ? 'Analógico para andar, arraste à direita para olhar' : 'WASD para andar, mouse para olhar, clique para morder', 7); } }
+function pausaJogo(janela = true) { if (jogo.estado !== 'jogando') return; jogo.estado = 'pausado'; ent.ativo = false; ent.solta(); if (document.pointerLockElement) document.exitPointerLock(); audio.pausa(true); if (janela !== false) ui.abre('pausa'); }
+function retoma() { document.querySelectorAll('.modal').forEach((m) => m.classList.add('oculto')); jogo.soConfig = false; if (jogo.estado === 'pausado') { jogo.estado = 'jogando'; ent.ativo = true; audio.pausa(false); } }
+function vaiMenu() { jogo.estado = 'menu'; ent.ativo = false; ent.solta(); if (!ui.visivel) ui.alternaUI(); ui.mostra('hud', false); ui.mostra('menu', true); ui.orientacao(false); audio.pausa(false); ctl.poe(inicio.x, inicio.z, inicio.rumo); cam.modo = 0; cam.alinha(ctl.e.rumo + 2.5); cam.pitch = 0.09; cam.dist = 5.2; jogo.giroMenu = 0; }
+function entraDiag() { audio.inicia(); jogo.estado = 'diagnostico'; ui.mostra('menu', false); ui.mostra('hud', false); ui.orientacao(true); ent.ativo = true; diag.abre(); }
+jogo.acoes = { joga, pausaJogo, retoma, vaiMenu, entraDiag, trocaAnimal, aplicaQualidade };
+
+// ------------------------------------------------------------------ laço principal
+const vazio = { mx: 0, my: 0, correr: false, mergulhar: false, subir: false, dx: 0, dy: 0, zoom: 0 }, dirC = new THREE.Vector3();
+function quadro(dt) { qual.mede(dt); passo(dt); }
+function passo(dt, primeira) {
+  const es = jogo.estado; if (es === 'pausado') { renderiza(0); return; } const E = jogo.entradaTeste ? { ...vazio, ...jogo.entradaTeste } : ent?.ativo ? ent.le() : { ...vazio };
+  U.uTempo.value += dt; if (diag?.ativo) { diag.atualiza(dt, E); renderiza(dt); return; }
+  if (es === 'menu' || primeira) { E.mx = E.my = 0; cam.livre = 9; E.dx = -dt * 0.05; }
+  // física em passos ≤ 1/30 s para manter estabilidade em quadros lentos
+  const n = Math.max(1, Math.ceil(dt / 0.034)), h = dt / n, def = cam.def; const ref = def.frente || def.cinema ? ctl.e.rumo : cam.yaw; for (let i = 0; i < n; i++) ctl.atualiza(h, E, ref, cam.pitch - 0.24);
+  cam.atualiza(dt, ctl, E, innerWidth < innerHeight ? 1.45 : 1); efeitos(dt); renderiza(dt); ui.hud(dt, ctl, qual.fps, est.fps);
+}
+
+const pts = [['focinho', 0.12, 0.05, 0.25], ['cabeca', 0.22, 0.09, 0.42], ['peito', 0.32, 0.10, 0.5], ['meio', 0.36, 0.10, 0.55], ['quadril', 0.32, 0.09, 0.5], ['caudaMeio', 0.18, 0.10, 0.34], ['ponta', 0.13, 0.09, 0.26]]; let tBolha = 3;
+function efeitos(dt) {
+  const T = anim.tresPontos, e = ctl.e; let i = 0; for (const [k, r, f, cr] of pts) {
+    const p = T[k]; U.uCroc.value[i++].set(p.x, p.y, p.z, cr); if (!agua.ondas || alturaEm(p.x, p.z) > 0.05) continue; const s = Math.exp(-((p.y + 0.02) * (p.y + 0.02)) / 0.05); if (s < 0.04) continue; const v = k === 'ponta' || k === 'caudaMeio' ? e.vel * 0.8 : e.vel; agua.ondas.corpo(k, p.x, p.z, r, f * s, s * suave(1.4, 4.6, v) * (k === 'peito' || k === 'caudaMeio' ? 0.10 : 0.045));
+  }
+  if (e.nadar > 0.5 && e.submerso < 0.4 && e.vel > 2.4) { const p = T.peito; if (Math.random() < dt * 22 * (e.vel / 5)) for (const l of [-1, 1]) part.borrifo(p.x + Math.cos(e.rumo) * 0.32 * l, p.z - Math.sin(e.rumo) * 0.32 * l, e.vx * 0.5 + Math.cos(e.rumo) * l, e.vz * 0.5 - Math.sin(e.rumo) * l, 0.5); if (T.caudaMeio.y > -0.35 && Math.random() < dt * 14) part.borrifo(T.caudaMeio.x, T.caudaMeio.z, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, 0.7); }
+  if (e.submerso > 0.5) { tBolha -= dt * (1 + e.vel * 0.3); if (tBolha < 0) { tBolha = 2 + Math.random() * 3; part.bolhas(T.focinho.x, T.focinho.y, T.focinho.z, 5 + Math.random() * 9, 0.07); if (Math.random() < 0.6) audio.bolhas(3); } if (e.vel > 2.2 && Math.random() < dt * 16) part.bolhas(T.meio.x, T.meio.y + 0.1, T.meio.z, 1, 0.3); const g = alturaEm(T.caudaMeio.x, T.caudaMeio.z); if (T.caudaMeio.y - g < 0.55 && e.vel > 0.7 && Math.random() < dt * 7) part.lodo(T.caudaMeio.x, g, T.caudaMeio.z, 3); }
+  part.atualiza(dt, cam.submersa, -cam.pos.y, qual.alt); audio.atualiza(dt, { submersa: cam.submersa, distAgua: Math.max(0, margemEm(cam.pos.x, cam.pos.z)), mata: mataEm(cam.pos.x, cam.pos.z), vel: e.vel, nadar: e.nadar, faseNado: anim.faseNado });
+}
+
+const AR = { cor: new THREE.Color(0.052, 0.058, 0.026), ext: new THREE.Vector3(1.05, 0.80, 1.25) }, SUB = { cor: new THREE.Color(0.205, 0.232, 0.092), ext: new THREE.Vector3(0.150, 0.108, 0.215) }; let nq = 0;
+function renderiza(dt) {
+  renderer.info.reset(); const sub = cam.submersa && !diag?.ativo; if (sub !== jogo.sub) { jogo.sub = sub; U.uSubmerso.value = sub ? 1 : 0; ui.submerso(sub); const s = sub ? SUB : AR; if (!diag?.ativo) { U.uAguaCor.value.copy(s.cor); U.uAguaExt.value.copy(s.ext); } }
+  if (!diag?.ativo) { cam.cam.getWorldDirection(dirC); terreno.atualiza(cam.pos); veg.atualiza(cam.pos, dirC, cam.cam.fov, cam.cam.aspect, ctl.e); agua.atualiza(dt, jogo._foco ??= new THREE.Vector3(), cam.pos); jogo._foco.set(ctl.e.x, ctl.e.y, ctl.e.z); }
+  ceu.segue(jogo._foco ?? cam.alvo); cena.updateMatrixWorld(); cena.matrixWorldAutoUpdate = false; const q = qual.q; if (!diag?.ativo && q.reflexo && !sub) agua.reflete(cena, cam.cam); else agua.u.uTemRefl.value = 0;
+  renderer.shadowMap.needsUpdate = nq++ % q.sombraCada === 0 || jogo.sombraForcada; jogo.sombraForcada = false; renderer.render(cena, cam.cam); cena.matrixWorldAutoUpdate = true;
+}
+jogo.passo = (dt = 1 / 30) => passo(dt); jogo.estat = () => ({ chamadas: renderer.info.render.calls, triangulos: renderer.info.render.triangles, programas: renderer.info.programs.length, geometrias: renderer.info.memory.geometries, texturas: renderer.info.memory.textures, res: [qual.larg, qual.alt], fps: qual.fps, ...veg.estat });
+
+inicia().catch((e) => { console.error(e); jogo.erros.push(String(e.message)); ui.erro(`${e.message} — verifique a conexão e recarregue a página. Se abriu o arquivo direto do aparelho, use a versão "arquivo único" ou o servidor local descritos no LEIA-ME.`); });
