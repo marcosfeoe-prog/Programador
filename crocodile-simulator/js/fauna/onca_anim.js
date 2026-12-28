@@ -31,7 +31,7 @@ export class AnimadorOnca {
     this.patas.forEach((l, i) => this.pernas[i].setFromMatrixPosition(l.c.matrixWorld)); this.pGarra.setFromMatrixPosition(this.patas[1].d.matrixWorld).lerp(_a.setFromMatrixPosition(this.patas[3].d.matrixWorld), 0.5);
   }
   /** longe da câmera: só acompanha a posição */
-  pausado(e) { const R = this.m.raiz; R.position.set(e.x, e.y, e.z); R.rotation.set(0, e.rumo, 0); R.updateMatrixWorld(true); this.#pontos(); this.reinicia = true; }
+  pausado(e) { const R = this.m.raiz; R.position.set(e.x, e.y, e.z); R.rotation.set(0, e.rumo, 0); R.updateMatrixWorld(true); this.#pontos(); this.reinicia = true; this.deita.fixa(e.deita ?? 0); this.agacha.fixa(e.agacha ?? 0); this.sono = e.dorme ?? 0; this.lambe = e.lambe ?? 0; /* volta à tela já na pose certa */ }
 
   /** e: x,y,z,rumo,vel,giro · agacha, deita, dorme, lambe, ameaca, come, nadar, voo (0…1 no ar), olha {x,y,z} */
   atualiza(dt, e, chao) {
