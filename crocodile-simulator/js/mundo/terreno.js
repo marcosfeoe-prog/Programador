@@ -45,7 +45,7 @@ export class Terreno {
     for (let k = 0; k < N * N; k++) { pesosSolo(k, w); for (let c = 0; c < 3; c++) ctl[4 * k + c] = clamp(w[c] * 255, 0, 255); ctl[4 * k + 3] = clamp(127.5 + 127.5 * (cerrado[k] - mangue[k]), 0, 255); }
     this.controle = new THREE.DataTexture(ctl, N, N, THREE.RGBAFormat); this.controle.minFilter = this.controle.magFilter = THREE.LinearFilter; this.controle.needsUpdate = true;
     this.tex = tex; this.indices = [1, 3, 5].map((p) => this.#indices(p));
-    this.material = null; this.aplicaQualidade(q); this.#blocos(); this.#anel();
+    this.material = null; this.aplicaQualidade(q); this.#blocos(); this.#distantes(); this.#anel();
   }
   #indices(p) {
     const V = LADO + 1, id = [], a = (i, j) => j * V + i;
@@ -70,6 +70,16 @@ export class Terreno {
       geos[0].computeBoundingSphere(); geos[1].boundingSphere = geos[2].boundingSphere = geos[0].boundingSphere;
       const m = new THREE.Mesh(geos[0], this.material); m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData = { geos, x: (bi + 0.5) * LADO - MEIO, z: (bj + 0.5) * LADO - MEIO, nivel: 0 };
       this.blocos.push(m); this.grupo.add(m);
+    }
+  }
+  /** longe da câmera, 3 × 3 blocos viram uma peça só (um desenho em vez de nove) */
+  #distantes() {
+    const G = 3, p = 5, n = LADO * G / p, V = n + 1, id = [], a = (i, j) => j * V + i; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const A = a(i, j), B = a(i + 1, j), C = a(i, j + 1), D = a(i + 1, j + 1); if ((i + j) & 1) id.push(A, C, B, B, C, D); else id.push(A, C, D, A, D, B); }
+    const b = V * V, s = (e, i) => b + e * V + i; for (let i = 0; i < n; i++) for (const [A, B, C, D] of [[a(i, 0), a(i + 1, 0), s(0, i), s(0, i + 1)], [a(i + 1, n), a(i, n), s(1, i + 1), s(1, i)], [a(0, i + 1), a(0, i), s(2, i + 1), s(2, i)], [a(n, i), a(n, i + 1), s(3, i), s(3, i + 1)]]) id.push(A, B, C, B, D, C); const ix = new THREE.BufferAttribute(new Uint16Array(id), 1); this.grandes = [];
+    for (let gj = 0; gj < NB / G; gj++) for (let gi = 0; gi < NB / G; gi++) {
+      const m = V * V + 4 * V, pos = new Float32Array(m * 3), nor = new Int8Array(m * 4); let q = 0; const poe = (i, j, dy) => { const I = Math.min(N - 1, gi * G * LADO + i * p), J = Math.min(N - 1, gj * G * LADO + j * p), k = J * N + I; pos[3 * q] = I - MEIO; pos[3 * q + 1] = altura[k] + dy; pos[3 * q + 2] = J - MEIO; for (let c = 0; c < 3; c++) nor[4 * q + c] = Math.round(normais[3 * k + c] * 127); q++; };
+      for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) poe(i, j, 0); for (let i = 0; i < V; i++) poe(i, 0, -1.4); for (let i = 0; i < V; i++) poe(i, n, -1.4); for (let i = 0; i < V; i++) poe(0, i, -1.4); for (let i = 0; i < V; i++) poe(n, i, -1.4);
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setIndex(ix); g.computeBoundingSphere(); const M = new THREE.Mesh(g, this.material); M.receiveShadow = false; M.matrixAutoUpdate = false; M.visible = false; M.userData = { x: (gi + 0.5) * G * LADO - MEIO, z: (gj + 0.5) * G * LADO - MEIO, membros: this.blocos.filter((o, k) => Math.floor((k % NB) / G) === gi && Math.floor(Math.floor(k / NB) / G) === gj) }; this.grandes.push(M); this.grupo.add(M);
     }
   }
   /** terra que continua para além do mapa, até a mata do horizonte */
@@ -126,11 +136,12 @@ export class Terreno {
           } }`);
       if (!q.padrao) s.fragmentShader = s.fragmentShader.replace('vec2 sp = vMundo.xz; vec2 dx = dFdx(sp), dy = dFdy(sp);', 'vec2 sp = vMundo.xz; vec2 uG = sp * 0.31, uF = sp * 0.36, uA = sp * 0.22, uL = sp * 0.24;').replace(/textureGrad\(t(\w), sp \* [\d.]+, dx \* [\d.]+, dy \* [\d.]+\)/g, 'texture2D(t$1, u$1)'); // gradiente explícito é caro em GPUs móveis
     }, 'terreno' + (std ? 1 : 0) + (q.relevoNormais ? 1 : 0));
-    this.material?.dispose(); this.material = m; for (const b of this.blocos) b.material = m; if (this.anel) this.anel.material = m;
+    this.material?.dispose(); this.material = m; for (const b of [...this.blocos, ...(this.grandes ?? [])]) b.material = m; if (this.anel) this.anel.material = m;
   }
   atualiza(cam) {
+    for (const M of this.grandes) { const u = M.userData, d = Math.max(Math.abs(cam.x - u.x), Math.abs(cam.z - u.z)) - LADO * 1.5; M.visible = d > this.lod[1] + 40 && d < 430; const perto = !M.visible && d < 430; for (const b of u.membros) b.visible = perto; }
     for (const b of this.blocos) {
-      const u = b.userData, d = Math.max(Math.abs(cam.x - u.x), Math.abs(cam.z - u.z)) - LADO / 2; b.visible = d < 430; if (!b.visible) continue; const n = d < this.lod[0] ? 0 : d < this.lod[1] ? 1 : 2;
+      if (!b.visible) continue; const u = b.userData, d = Math.max(Math.abs(cam.x - u.x), Math.abs(cam.z - u.z)) - LADO / 2, n = d < this.lod[0] ? 0 : d < this.lod[1] ? 1 : 2;
       if (n !== u.nivel) { u.nivel = n; b.geometry = u.geos[n]; }
     }
   }

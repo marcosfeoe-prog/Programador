@@ -17,7 +17,7 @@ export class AnimadorOnca {
       const l = { nome: g + L, tras: g === 'T', lado: L === 'E' ? 1 : -1, pai: a.parent, esc: g === 'F' ? o['escapula_' + L] : null, a, b, c, d, mb: o[`meia_${n[1]}_${L}`], mc: o[`meia_${n[2]}_${L}`], La: b.position.length(), Lb: c.position.length(), Lc: d.position.length(), a0: b.position.clone().normalize(), b0: c.position.clone().normalize(), c0: d.position.clone().normalize(), d0: (fim ? V().fromArray(fim).sub(D) : V().set(0, -0.02, 0.09)).normalize(), junta: absoluta(a), casa: D, p: V(), ini: V(), alvo: V(), no: true, s: 0, psi: 0, teta: 0, passo: 0 };
       l.psi0 = Math.atan2(l.c0.z, -l.c0.y); l.teta0 = Math.atan2(l.d0.y, l.d0.z); return l;
     });
-    this.tresPontos = { focinho: V(), cabeca: V(), peito: V(), meio: V(), quadril: V(), caudaMeio: V(), ponta: V() }; this.pGarra = V(); this.focinho = V().fromArray(modelo.info.focinho).sub(absoluta(o.cabeca));
+    this.tresPontos = { focinho: V(), cabeca: V(), peito: V(), meio: V(), quadril: V(), caudaMeio: V(), ponta: V() }; this.pernas = [V(), V(), V(), V()]; this.pGarra = V(); this.focinho = V().fromArray(modelo.info.focinho).sub(absoluta(o.cabeca));
     this.tempo = Math.random() * 40; this.fase = Math.random(); this.vira = new Mola(0, 6); this.agacha = new Mola(0, 7); this.deita = new Mola(0, 2.6); this.olhaY = new Mola(0, 5); this.olhaP = new Mola(0, 5); this.boca = new Mola(FECHA, 14); this.pit = new Mola(0, 7); this.nado = 0; this.voo = 0; this.arfa = 0; this.tM = -1; this.tG = -1; this.tC = 0; this.come = 0; this.golpeT = 9; this.golpeL = 1; this.golpeF = 0; this.orelha = 0; this.am = 0; this.esturroT = -1; this.lambe = 0; this.sono = 0; this.reinicia = true;
   }
   mordida() { if (this.tM >= 0 || this.mole) return false; this.tM = 0; this._mordeu = false; return true; }
@@ -28,7 +28,7 @@ export class AnimadorOnca {
   desossa(e, chao, imp) { if (!this.mole) { this.mole = new RagdollOnca(this); this.mole.inicia(e, chao, imp); } }
   #pontos() {
     const o = this.o, T = this.tresPontos; T.cabeca.setFromMatrixPosition(o.cabeca.matrixWorld); T.focinho.copy(this.focinho).applyMatrix4(o.cabeca.matrixWorld); T.peito.setFromMatrixPosition(o.peito.matrixWorld); T.meio.setFromMatrixPosition(o.lombar.matrixWorld).lerp(T.peito, 0.4); T.quadril.setFromMatrixPosition(o.quadril.matrixWorld); T.caudaMeio.setFromMatrixPosition(this.cauda[3].matrixWorld); T.ponta.setFromMatrixPosition(this.cauda[7].matrixWorld);
-    this.pGarra.setFromMatrixPosition(this.patas[1].d.matrixWorld).lerp(_a.setFromMatrixPosition(this.patas[3].d.matrixWorld), 0.5);
+    this.patas.forEach((l, i) => this.pernas[i].setFromMatrixPosition(l.c.matrixWorld)); this.pGarra.setFromMatrixPosition(this.patas[1].d.matrixWorld).lerp(_a.setFromMatrixPosition(this.patas[3].d.matrixWorld), 0.5);
   }
   /** longe da câmera: só acompanha a posição */
   pausado(e) { const R = this.m.raiz; R.position.set(e.x, e.y, e.z); R.rotation.set(0, e.rumo, 0); R.updateMatrixWorld(true); this.#pontos(); this.reinicia = true; }
