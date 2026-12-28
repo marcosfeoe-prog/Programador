@@ -1,7 +1,8 @@
 // Água: superfície com reflexos, espuma de margem, simulação de ondas (esteira em V) e visão por baixo (janela de Snell).
 import * as THREE from 'three';
 import { U, GLSL_VERT, GLSL_FRAG } from '../graficos/atmosfera.js';
-import { GLSL_CEU } from './ceu.js';
+import { GLSL_CEU, uCeuTex } from './ceu.js';
+import { N, MEIO } from './relevo.js';
 import { clamp } from '../nucleo/util.js';
 
 const AREA = 22, NP = 14, CEL = 1.35; // metros cobertos, fontes por quadro, velocidade da onda (m/s)
@@ -22,7 +23,7 @@ class Ondas {
         vec2 p = (vUv - 0.5) * ${AREA.toFixed(1)};
         for (int i = 0; i < ${NP}; i++) { if (i >= uN) break; vec4 a = uNovo[i], b = uVelho[i]; vec2 da = p - a.xy, db = p - b.xy; float g = exp(-dot(da, da) / (a.z * a.z)), q = exp(-dot(db, db) / (b.z * b.z)); h += (g - q) * a.w; f += g * b.w; }
         vec2 borda = smoothstep(vec2(0.0), vec2(0.06), vUv) * smoothstep(vec2(0.0), vec2(0.06), 1.0 - vUv); float m = borda.x * borda.y;
-        float solo = texture2D(tAlt, (p + uC + 180.5) / 361.0).r; float terra = smoothstep(-0.02, 0.05, solo); h *= 1.0 - 0.35 * terra; f *= 1.0 - 0.2 * terra;
+        float solo = texture2D(tAlt, (p + uC + ${MEIO}.5) / ${N}.0).r; float terra = smoothstep(-0.02, 0.05, solo); h *= 1.0 - 0.35 * terra; f *= 1.0 - 0.2 * terra;
         gl_FragColor = vec4(clamp(h, -0.35, 0.35) * m, c.r * m, clamp(f, 0.0, 1.0) * m, 1.0);
       }` });
     this.cena = new THREE.Scene(); this.cena.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat)); this.cam = new THREE.Camera(); this.limpa();
@@ -49,9 +50,9 @@ class Ondas {
 }
 
 export class Agua {
-  constructor(renderer, tex, tCeu) {
+  constructor(renderer, tex) {
     this.r = renderer; this.ondas = null; this.refl = null; this.camR = new THREE.PerspectiveCamera(); this.camR.layers.set(2); this.mR = new THREE.Matrix4();
-    this.u = { ...U, tCeu: { value: tCeu }, tNorm: { value: tex.agua_n }, tOnda: { value: null }, uOnda: { value: new THREE.Vector4(0, 0, AREA, 0) }, uOndaPx: { value: 1 / 128 }, tRefl: { value: null }, uReflM: { value: this.mR }, uTemRefl: { value: 0 }, uCentro: { value: new THREE.Vector2() }, tAlt: U.uAlturaTex };
+    this.u = { ...U, tCeu: uCeuTex, tNorm: { value: tex.agua_n }, tOnda: { value: null }, uOnda: { value: new THREE.Vector4(0, 0, AREA, 0) }, uOndaPx: { value: 1 / 128 }, tRefl: { value: null }, uReflM: { value: this.mR }, uTemRefl: { value: 0 }, uCentro: { value: new THREE.Vector2() }, tAlt: U.uAlturaTex };
     this.mat = new THREE.ShaderMaterial({
       uniforms: this.u, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
       vertexShader: /* glsl */`${GLSL_VERT}
@@ -63,7 +64,7 @@ export class Agua {
       fragmentShader: /* glsl */`${GLSL_FRAG} ${GLSL_CEU}
         uniform sampler2D tNorm, tOnda, tRefl, tAlt, uSombraTex; uniform vec4 uOnda; uniform float uOndaPx, uTemRefl; uniform vec3 uSol, uCorSol; varying vec4 vRefl;
         void main(){
-          vec2 p = vMundo.xz; float prof = -texture2D(tAlt, (p + 180.5) / 361.0).r; if (prof < -0.10) discard;
+          vec2 p = vMundo.xz; float prof = -texture2D(tAlt, UV_ALT(p)).r; if (prof < -0.10) discard;
           vec3 V = cameraPosition - vMundo; float dist = length(V); V /= dist; float t = uTempo;
           vec2 na = texture2D(tNorm, p * 0.061 + vec2(t * 0.006, t * 0.009)).rg, nb = texture2D(tNorm, p.yx * 0.19 + vec2(-t * 0.016, t * 0.011)).rg, nc = texture2D(tNorm, p * 0.53 + vec2(t * 0.036, -t * 0.028)).rg;
           vec2 n = (na * 0.55 + nb * 0.8 + nc * 0.9 - 1.125) * 0.26; float vento = 0.55 + 0.9 * texture2D(uRuido, p * 0.0063 + t * 0.0016).r;   // manchas de brisa
@@ -76,8 +77,8 @@ export class Agua {
           if (cameraPosition.y < 0.0) {                                   // vista por baixo
             vec3 I = -V, Nd = normalize(vec3(-n.x * 1.4, -1.0, -n.y * 1.4)); vec3 T = refract(I, Nd, 1.333); vec3 c;
             vec3 fundo = uAguaCor * 0.85;
-            if (dot(T, T) < 0.01) c = fundo; else { float k = 1.0 - pow(1.0 - max(dot(I, vec3(0.0, 1.0, 0.0)), 0.0), 4.0); vec3 sky = corCeu(normalize(vec3(T.x, max(T.y, 0.02), T.z))); sky = mix(vec3(0.05, 0.07, 0.03), sky, smoothstep(0.10, 0.50, T.y + (texture2D(uRuido, p * 0.09).r - 0.5) * 0.35)); float s = max(dot(T, uSol), 0.0); c = mix(fundo, sky * 0.75 + uCorSol * (pow(s, 60.0) * 0.8 + pow(s, 8.0) * 0.10), k); }
-            c += espuma * vec3(0.25, 0.26, 0.20);
+            if (dot(T, T) < 0.01) c = fundo; else { float k = 1.0 - pow(1.0 - max(dot(I, vec3(0.0, 1.0, 0.0)), 0.0), 4.0); vec3 sky = corCeu(normalize(vec3(T.x, max(T.y, 0.02), T.z))); sky = mix(vec3(0.05, 0.07, 0.03) * uDia, sky, smoothstep(0.10, 0.50, T.y + (texture2D(uRuido, p * 0.09).r - 0.5) * 0.35)); float s = max(dot(T, uSol), 0.0); c = mix(fundo, sky * 0.75 + uCorSol * (pow(s, 60.0) * 0.8 + pow(s, 8.0) * 0.10), k); }
+            c += espuma * vec3(0.25, 0.26, 0.20) * uDia;
             gl_FragColor = vec4(aplicaAr(c, vec3(p.x, -0.002, p.y)), 1.0);
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
@@ -86,13 +87,13 @@ export class Agua {
           vec3 R = reflect(-V, N); R.y = abs(R.y) + 0.015; vec3 refl = corCeu(normalize(R));
           float ab = 0.0; if (uTemRefl > 0.5) { vec2 ur = vRefl.xy / vRefl.w + n * 0.050 * vec2(1.0, 1.5) * min(1.0, 9.0 / dist + 0.35); vec4 q = texture2D(tRefl, clamp(ur, 0.002, 0.998)); refl = mix(refl, q.rgb / max(q.a, 1e-3), clamp(q.a, 0.0, 1.0)); ab = q.a; }
           else { // sem reflexo planar: silhueta suave da mata
-            float el = R.y; float mata = 1.0 - smoothstep(0.05, 0.17, el + (texture2D(uRuido, vec2(atan(R.x, R.z) * 1.6, 0.3)).r - 0.5) * 0.12); refl = mix(refl, vec3(0.055, 0.068, 0.030), mata * 0.82); }
-          float sol = texture2D(uSombraTex, clamp((p + 180.0) / 360.0, 0.0, 1.0)).r;
+            float el = R.y; float mata = 1.0 - smoothstep(0.05, 0.17, el + (texture2D(uRuido, vec2(atan(R.x, R.z) * 1.6, 0.3)).r - 0.5) * 0.12); refl = mix(refl, vec3(0.055, 0.068, 0.030) * uDia, mata * 0.82); }
+          float sol = texture2D(uSombraTex, clamp(UV_SOM(p), 0.0, 1.0)).r;
           vec3 H = normalize(uSol + V); vec3 Ne = normalize(vec3(n.x * 1.15, 1.0, n.y * 1.15)); float br = pow(max(dot(Ne, H), 0.0), mix(420.0, 140.0, smoothstep(5.0, 90.0, dist))); vec3 esp = uCorSol * br * 5.0 * sol * (1.0 - 0.9 * ab);
           // espuma discreta: margem e esteira
           float nr = texture2D(uRuido, p * 0.55 + vec2(t * 0.02, -t * 0.013)).r, nb2 = texture2D(uRuido, p * 1.9 - t * 0.02).b; float linha = prof + 0.020 * sin(t * 0.8 + p.x * 0.7 + p.y * 0.5);
           float mg = smoothstep(0.075, 0.0, linha) * smoothstep(-0.03, 0.01, linha) * smoothstep(0.42, 0.66, nr) * 0.42; float es = clamp(smoothstep(0.10, 0.75, espuma * (0.45 + nr * 0.95 + nb2 * 0.35)), 0.0, 1.0) * 0.80; float fo = max(mg, es);
-          vec3 cE = (uCorSol * 0.085 * mix(0.35, 1.0, sol) + vec3(0.17, 0.19, 0.20));
+          vec3 cE = (uCorSol * 0.085 * mix(0.35, 1.0, sol) + vec3(0.17, 0.19, 0.20) * uDia + uIV * 0.12 / (1.0 + dist * dist * 0.010));
           vec3 c = refl * F + esp; float a = F; c = mix(c, vNevoa.rgb * F, vNevoa.a);
           float raso = smoothstep(-0.02, 0.07, prof); c *= raso; a *= raso; float lum = dot(c, vec3(0.3, 0.6, 0.1));
           float A = clamp(pow(max(a, 0.0), 0.62) + min(max(lum - a * 1.5, 0.0), 1.0), 0.0, 1.0); vec3 cc = c / max(a + min(max(lum - a * 1.5, 0.0), 1.0), 1e-3); cc = min(cc, vec3(6.0));

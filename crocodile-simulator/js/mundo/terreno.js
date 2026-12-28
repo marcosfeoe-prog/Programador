@@ -1,10 +1,10 @@
 // Terreno em blocos com LOD, mistura de materiais (capim, serrapilheira, areia, lama) e faixa úmida nas margens.
 import * as THREE from 'three';
 import { atmosfera, U } from '../graficos/atmosfera.js';
-import { N, MEIO, altura, normais, praia, mata, brejo, margem } from './relevo.js';
+import { N, MEIO, altura, normais, praia, mata, brejo, cerrado, mangue } from './relevo.js';
 import { clamp, suave, ruido, lerp } from '../nucleo/util.js';
 
-const LADO = 45, NB = 8;
+const LADO = 45, NB = (N - 1) / LADO;
 
 export function texturaAltura() {
   const d = new Uint16Array(N * N); for (let k = 0; k < d.length; k++) d[k] = THREE.DataUtils.toHalfFloat(altura[k]);
@@ -12,7 +12,7 @@ export function texturaAltura() {
   t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
 
-/** pesos: R capim, G serrapilheira, B areia, A lama */
+/** pesos: capim, serrapilheira, areia, lama (somam 1; na textura a lama é o que falta e o canal A leva o bioma) */
 export function pesosSolo(k, saida) {
   const i = k % N, j = (k / N) | 0, h = altura[k], p = praia[k], x = i - MEIO, z = j - MEIO, n = ruido(x * 0.11, z * 0.11) * 0.5 + 0.5;
   const incl = 1 - normais[3 * k + 1];
@@ -23,6 +23,7 @@ export function pesosSolo(k, saida) {
     const seco = suave(0.52, 0.8, p) * suave(0.45, 0.75, n) * (1 - mata[k]) * 0.55; ar += seco * (1 - beira);
     fo = mata[k] * (1 - beira * 0.8) * lerp(0.75, 1.25, n); ca = Math.max(0.02, (1 - beira) * (1.05 - fo) + 0.25 * beira * n);
     la += brejo[k] * 0.9; ar *= 1 - brejo[k];
+    const ce = cerrado[k], mg = mangue[k]; if (ce > 0) { la += ce * (suave(0.52, 0.78, n) * 0.55 + suave(0.05, 0.16, incl) * 1.6); fo *= 1 - 0.7 * ce; } if (mg > 0) { la = lerp(la, 1.3, mg); ca = lerp(ca, 0.32 * suave(0.45, 0.8, h) + 0.02, mg); fo = lerp(fo, 0.40 * suave(0.3, 0.7, n), mg); ar *= 1 - mg; }
   }
   const s = 1 / (ar + la + ca + fo + 1e-5); saida[0] = ca * s; saida[1] = fo * s; saida[2] = ar * s; saida[3] = la * s; return saida;
 }
@@ -31,7 +32,7 @@ export class Terreno {
   constructor(tex, q) {
     this.grupo = new THREE.Group(); this.grupo.name = 'terreno'; this.blocos = [];
     const ctl = new Uint8Array(N * N * 4), w = [0, 0, 0, 0];
-    for (let k = 0; k < N * N; k++) { pesosSolo(k, w); for (let c = 0; c < 4; c++) ctl[4 * k + c] = clamp(w[c] * 255, 0, 255); }
+    for (let k = 0; k < N * N; k++) { pesosSolo(k, w); for (let c = 0; c < 3; c++) ctl[4 * k + c] = clamp(w[c] * 255, 0, 255); ctl[4 * k + 3] = clamp(127.5 + 127.5 * (cerrado[k] - mangue[k]), 0, 255); }
     this.controle = new THREE.DataTexture(ctl, N, N, THREE.RGBAFormat); this.controle.minFilter = this.controle.magFilter = THREE.LinearFilter; this.controle.needsUpdate = true;
     this.tex = tex; this.indices = [1, 3, 5].map((p) => this.#indices(p));
     this.material = null; this.aplicaQualidade(q); this.#blocos(); this.#anel();
@@ -85,20 +86,20 @@ export class Terreno {
         .replace('#include <map_fragment>', /* glsl */`
         vec2 sp = vMundo.xz; vec2 dx = dFdx(sp), dy = dFdy(sp);
         vec3 r1 = texture2D(uRuido, sp * 0.0131).rgb, r2 = texture2D(uRuido, sp * 0.093).rgb;
-        vec4 w = texture2D(tCtl, (sp + 180.5) / 361.0);
+        vec4 w = texture2D(tCtl, UV_ALT(sp)); float cer = clamp(w.a * 2.0 - 1.0, 0.0, 1.0), mng = clamp(1.0 - w.a * 2.0, 0.0, 1.0); w.a = max(0.0, 1.0 - w.r - w.g - w.b);
         w = max(w + (r2.r - 0.5) * 1.15 * w * (1.0 - w) * vec4(1.0, -1.0, 1.0, -1.0) * 2.0, 0.0); w *= w; w /= dot(w, vec4(1.0)) + 1e-4; gPeso = w;
         vec3 c = vec3(0.0);
-        if (w.r > 0.02) c += w.r * textureGrad(tG, sp * 0.31, dx * 0.31, dy * 0.31).rgb * mix(vec3(1.18, 1.05, 0.72), vec3(0.72, 0.86, 0.70), smoothstep(0.3, 0.7, r1.r));
-        if (w.g > 0.02) c += w.g * textureGrad(tF, sp * 0.36, dx * 0.36, dy * 0.36).rgb * 0.82;
-        if (w.b > 0.02) c += w.b * textureGrad(tA, sp * 0.22, dx * 0.22, dy * 0.22).rgb * vec3(0.92, 0.88, 0.80);
-        if (w.a > 0.02) c += w.a * textureGrad(tL, sp * 0.24, dx * 0.24, dy * 0.24).rgb * vec3(0.98, 0.95, 0.88);
+        if (w.r > 0.02) c += w.r * textureGrad(tG, sp * 0.31, dx * 0.31, dy * 0.31).rgb * mix(mix(vec3(1.18, 1.05, 0.72), vec3(0.72, 0.86, 0.70), smoothstep(0.3, 0.7, r1.r)), mix(vec3(1.75, 1.18, 0.58), vec3(1.30, 0.98, 0.55), r1.g), cer);
+        if (w.g > 0.02) c += w.g * textureGrad(tF, sp * 0.36, dx * 0.36, dy * 0.36).rgb * mix(vec3(0.82), vec3(1.10, 0.78, 0.55), cer) * mix(1.0, 0.72, mng);
+        if (w.b > 0.02) c += w.b * textureGrad(tA, sp * 0.22, dx * 0.22, dy * 0.22).rgb * mix(vec3(0.92, 0.88, 0.80), vec3(1.04, 0.80, 0.58), cer);
+        if (w.a > 0.02) c += w.a * textureGrad(tL, sp * 0.24, dx * 0.24, dy * 0.24).rgb * mix(mix(vec3(0.98, 0.95, 0.88), vec3(1.95, 0.92, 0.52), cer), vec3(0.74, 0.75, 0.72), mng);
         c *= mix(0.74, 1.24, r1.r * 0.6 + r2.r * 0.4) * mix(0.9, 1.1, r2.b);
-        gUmido = 1.0 - smoothstep(0.03, 0.30 + 0.34 * (r2.r - 0.35), vMundo.y);
+        gUmido = 1.0 - smoothstep(0.03, 0.30 + 0.34 * (r2.r - 0.35), vMundo.y - 0.34 * mng * r1.g);
         gUmido = max(gUmido, w.a * smoothstep(0.52, 0.75, r2.r) * 0.85 * smoothstep(1.2, 0.4, vMundo.y));
         c *= mix(vec3(1.0), vec3(0.60, 0.565, 0.52), gUmido);
         if (vMundo.y < 0.0) c = mix(c, c * vec3(0.78, 0.86, 0.58), smoothstep(0.0, -1.2, vMundo.y));
         diffuseColor.rgb = c;
-        { vec2 uvS = (sp + 180.0) / 360.0; vec4 sh = texture2D(uSombraTex, uvS); gLuz = sh.rg;
+        { vec2 uvS = UV_SOM(sp); vec4 sh = texture2D(uSombraTex, uvS); gLuz = sh.rg;
           float longe = smoothstep(uFoco.w * 0.72, uFoco.w * 0.98, distance(sp, uFoco.xz)); gLuz.x = mix(1.0, gLuz.x, longe); }
         `)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.97, 0.52 + 0.25 * r2.b, gUmido * step(0.0, vMundo.y));')

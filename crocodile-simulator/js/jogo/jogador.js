@@ -1,17 +1,54 @@
-// O animal do jogador visto pela fauna: vida, dano, alimentação e derrota.
-import { MODELOS } from '../config.js';
-import { clamp } from '../nucleo/util.js';
+// O animal do jogador: vida, fome, calor do corpo, crescimento e grupo. O progresso de cada espécie fica salvo.
+import { clamp, suave, amortece } from '../nucleo/util.js';
+import { alturaEm } from '../mundo/relevo.js';
 import { pontosCroc } from '../fauna/crocodilo.js';
+import { FASES, porteDe, progresso, vidaDe, danoDe, saciedade } from './crescimento.js';
 
 export class Jogador {
-  constructor(jogo) { this.j = jogo; this.tipo = 'croc'; this.id = 'jogador'; this.jogador = true; this.nome = 'Você'; this.vivo = true; this.submisso = 0; this.grupo = null; this.dominante = false; this.tHit = 99; this.eventos = {}; this.combate = 0; this.trocou(); }
-  get e() { return this.j.ctl.e; } get anim() { return this.j.anim; } get m() { return this.j.modelo; } get S() { return this.m.escala; } get especie() { return this.m.id; } get dano() { return this.m.cfg.dano; }
-  trocou() { const f = this.hpMax ? this.hp / this.hpMax : 1; this.hpMax = MODELOS[this.m.id].vida; this.hp = Math.max(1, Math.round(this.hpMax * f)); this.m.uFerida.value = clamp(1 - f, 0, 1); }
+  constructor(jogo, est, salva) { this.j = jogo; this.est = est; this.salva = salva; est.vidas ??= {}; this.tipo = 'croc'; this.id = 'jogador'; this.jogador = true; this.nome = 'Você'; this.vivo = true; this.submisso = 0; this.grupo = null; this.tHit = 99; this.eventos = {}; this.combate = 0; this.vitrine = null; this.pos = 0; this.trocou(); }
+  get e() { return this.j.ctl.e; } get anim() { return this.j.anim; } get m() { return this.j.modelo; } get S() { return this.m.escala; } get especie() { return this.m.id; }
+  /** vida salva da espécie atual */
+  get v() { return (this.est.vidas[this.m.id] ??= { pts: 0, fome: 0.70, calor: 0.62, dias: 0 }); }
+  get fase() { return this.alvo_.fase; } get faseNome() { return FASES[this.fase].nome; } get progresso() { return progresso(this.v.pts); }
+  get dominante() { return this.fase === 5; } get alfa() { return !!this.grupo && this.grupo.membros.length > 0; }
+  get dano() { return danoDe(this.m.cfg, this.S, this.dominante) * (this.v.fome < 0.12 ? 0.8 : 1); } get comprimento() { return this.m.cfg.comprimento * this.S; }
+  get estado() { return this.combate > 0 && this.ultimo?.vivo ? 'luta' : ''; } get alvo() { return this.ultimo; }
+  /** porte na tela (loja e diagnóstico mostram o adulto) */
+  mostra(p) { this.vitrine = p; this.#porte(true); }
+  trocou() { this.#porte(true); this.hp = Math.min(this.hpMax, Math.max(1, Math.round(this.hpMax * (this.fracao ?? 1)))); this.m.uFerida.value = 0; if (this.grupo) this.j.fauna?.dissolve(this.grupo); }
+  #porte(ja) {
+    const a = this.vitrine ?? porteDe(this.m.cfg, this.v.pts), m = this.m; this.alvo_ = { fase: 4, ...a }; const S = ja ? a.S : m.escala + clamp(a.S - m.escala, -0.12 * this._dt, 0.12 * this._dt); if (!ja && Math.abs(S - m.escala) < 1e-5) return;
+    const f = ja ? 1 : 1 - Math.exp(-3 * this._dt), rob = (m.robusto - 1) + (a.robusto - (m.robusto - 1)) * f, inf = (m.infantil ?? 0) + (a.infantil - (m.infantil ?? 0)) * f; m.porte(S, rob, inf); this.anim.medidas(S); this.j.ctl.troca(m, this.anim); const h = this.hpMax; this.hpMax = vidaDe(m.cfg, S, this.dominante); if (h && this.hp !== undefined) this.hp = Math.min(this.hpMax, this.hp * this.hpMax / h);
+  }
   pontos(o) { return pontosCroc(this.anim.tresPontos, this.S, o); }
-  restaura() { this.vivo = true; this.hp = this.hpMax; this.tHit = 99; this.combate = 0; this.submisso = 0; this.m.uFerida.value = 0; this.e.morto = 0; }
-  fere(d, de, lado) { if (!this.vivo || this.imune) return; this.hp = Math.max(0, this.hp - d); this.tHit = 0; this.combate = 8; this.agressor = de; this.anim.impacto(lado, clamp(d / 45, 0.4, 1)); this.anim.ocioso = 0; this.m.uFerida.value = clamp(1.1 * (1 - this.hp / this.hpMax), 0, 1); this.eventos.ferido?.(d, de); if (this.hp <= 0) { this.vivo = false; this.eventos.derrota?.(de); } }
-  alimenta(p) { const h = this.hp; this.hp = Math.min(this.hpMax, this.hp + this.hpMax * (p.m.cfg.valor ?? 0.12)); this.eventos.comeu?.(p, this.hp - h); }
+  restaura() { this.vivo = true; this.hp = this.hpMax; this.tHit = 99; this.combate = 0; this.submisso = 0; this.m.uFerida.value = 0; this.m.murcha = 0; this.e.morto = 0; }
+  /** depois de uma derrota: perde o que juntou na fase atual e recomeça com fome moderada */
+  recomeca() { const v = this.v; v.pts = FASES[this.fase].pts; v.fome = Math.max(v.fome, 0.45); v.calor = Math.max(v.calor, 0.55); this.#porte(true); this.salva(); }
+  novaVida() { this.est.vidas[this.m.id] = { pts: 0, fome: 0.70, calor: 0.62, dias: 0 }; this.#porte(true); this.hp = this.hpMax; this.salva(); }
+  fere(d, de, lado) {
+    if (!this.vivo || this.imune) return; d = Math.min(d, this.hpMax * 0.45); this.hp = Math.max(0, this.hp - d); this.tHit = 0; this.combate = 8; this.agressor = de; this.anim.impacto(lado, clamp(d / (0.14 * this.hpMax), 0.4, 1)); this.anim.ocioso = 0; this.m.uFerida.value = clamp(1.1 * (1 - this.hp / this.hpMax), 0, 1); this.eventos.ferido?.(d, de); if (this.grupo) this.j.fauna.alerta(this, de);
+    if (this.hp <= 0) { this.#morre(de, lado); }
+  }
+  #morre(de, lado = 1) { this.vivo = false; const e = this.e, q = de?.e, dx = q ? e.x - q.x : 0, dz = q ? e.z - q.z : 0, l = Math.hypot(dx, dz) || 1; this.anim.desossa(e, alturaEm, { x: dx / l, z: dz / l, f: 1.3, lado }); this.causa = de ? 'luta' : 'fome'; this.eventos.derrota?.(de); }
+  /** come uma porção: mata a fome, cura e dá pontos de crescimento */
+  alimenta(p, massa = p.massa ?? p.m?.cfg.massa ?? 1) {
+    const v = this.v, g = saciedade(massa, this.comprimento), h = this.hp, f0 = this.fase; v.fome = Math.min(1, v.fome + g); this.hp = Math.min(this.hpMax, this.hp + this.hpMax * g * 0.45); const pt = 30 * g * (v.calor < 0.25 ? 0.6 : 1); v.pts += pt; this.alvo_ = { ...porteDe(this.m.cfg, v.pts) }; this.eventos.comeu?.(p, this.hp - h, pt); if (this.fase > f0) { this.salva(); this.eventos.cresceu?.(this.fase); }
+  }
   vitima(b) { this.combate = 8; if (b.tipo === 'croc') this.ultimo = b; }
   ameacado() { this.combate = Math.max(this.combate, 4); }
-  atualiza(dt) { this.tHit += dt; this.combate = Math.max(0, this.combate - dt); if (this.vivo && this.tHit > 8 && this.hp < this.hpMax) { this.hp = Math.min(this.hpMax, this.hp + this.hpMax * dt * (this.anim.deitar > 0.7 ? 0.045 : 0.012)); this.m.uFerida.value = clamp(1.1 * (1 - this.hp / this.hpMax), 0, 1); } }
+  /** 0 visível … 1 quase invisível: parado, submerso ou no meio das plantas */
+  get escondido() { const e = this.e; return clamp((e.submerso > 0.5 ? 0.5 : 0) + 0.35 * (1 - suave(0.1, 1.2, Math.abs(e.vel))) + 0.25 * (1 - suave(0.3, 0.8, this.S)) + 0.25 * (this.j.tempo?.escuro ?? 0), 0, 0.9); }
+
+  atualiza(dt, ctl, tempo, jogando) {
+    this._dt = dt; this.tHit += dt; this.combate = Math.max(0, this.combate - dt); if (!this.vivo) return; if (!this.vitrine) this.#porte(false); const v = this.v, e = this.e;
+    if (jogando && !this.imune) {
+      const corre = Math.abs(e.vel) > this.anim.vCorre * 0.6; v.fome = Math.max(0, v.fome - dt / 560 * (corre ? 1.7 : 1) * (this.anim.deitar > 0.7 ? 0.7 : 1));
+      // calor do corpo: sol aquece em terra; água e noite esfriam
+      const agua = e.nadar > 0.4, sol = tempo.calor, alvo = tempo.deDia ? (agua ? 0.46 + 0.20 * sol : 0.52 + 0.48 * sol * (this.anim.deitar > 0.5 ? 1 : 0.8)) : agua ? 0.36 : 0.17; v.calor = amortece(v.calor, alvo, alvo > v.calor ? (agua ? 0.010 : 0.026) : 0.0085, dt);
+      ctl.fator = (0.74 + 0.26 * suave(0.10, 0.42, v.calor)) * (0.80 + 0.20 * suave(0.02, 0.16, v.fome));
+      if (v.fome <= 0) { this.hp -= this.hpMax * dt / 170; this.m.uFerida.value = clamp(1.1 * (1 - this.hp / this.hpMax), 0, 1); if (this.hp <= 0) { this.hp = 0; this.#morre(null); return; } }
+      this._sv = (this._sv ?? 5) - dt; if (this._sv < 0) { this._sv = 5; this.salva(); }
+    }
+    if (this.tHit > 8 && this.hp < this.hpMax && (v.fome > 0.15 || !jogando)) { const q = this.hpMax * dt * (this.anim.deitar > 0.7 ? 0.040 : 0.010) * suave(0.12, 0.5, v.calor); this.hp = Math.min(this.hpMax, this.hp + q); if (jogando) v.fome = Math.max(0, v.fome - q / this.hpMax * 0.12); this.m.uFerida.value = clamp(1.1 * (1 - this.hp / this.hpMax), 0, 1); }
+  }
 }

@@ -2,7 +2,7 @@
 import { clamp, lerp } from '../nucleo/util.js';
 
 export class Audio {
-  constructor() { this.ctx = null; this.vol = 0.8; this.volAmb = 1; this.sub = 0; this.prox = { ave: 2, sapo: 5, resp: 0 }; this.ligado = false; }
+  constructor() { this.ctx = null; this.vol = 0.8; this.volAmb = 1; this.sub = 0; this.prox = { ave: 2, sapo: 5, grilo: 1, raro: 14, longe: 60, mangue: 3 }; this.ligado = false; }
   /** precisa ser chamado dentro de um gesto do usuário */
   inicia() {
     if (this.ctx) { this.ctx.resume?.().catch(() => {}); return; } const AC = globalThis.AudioContext || globalThis.webkitAudioContext; if (!AC) return; let c; try { c = this.ctx = new AC({ latencyHint: 'interactive' }); } catch { return; }
@@ -48,7 +48,36 @@ export class Audio {
   missao() { if (!this.ok) return;[392, 523.3, 659.3, 784].forEach((f, i) => { this.#tom('triangle', f, f, 0.13, 0.5, 0.01, this.direto, i * 0.12); this.#tom('sine', f * 2, f * 2, 0.04, 0.5, 0.01, this.direto, i * 0.12); }); this.moeda(4); }
   derrota() { if (!this.ok) return;[196, 174.6, 146.8].forEach((f, i) => this.#tom('triangle', f, f * 0.98, 0.16, 0.8, 0.03, this.direto, i * 0.32)); }
 
+  /** rugido: vibração grave com pulsos, mais grave quanto maior o animal; filhotes só piam. `d` = distância, `lado` = posição lateral */
+  rugido(comp, v = 1, d = 0, lado = 0) {
+    if (!this.ok || v < 0.02) return; const c = this.ctx, R = Math.random, pan = this.#pan(clamp(lado / 30, -0.85, 0.85), this.fx), lp = c.createBiquadFilter(), eco = c.createGain(); lp.type = 'lowpass'; lp.frequency.value = lerp(3200, 340, clamp(d / 150, 0, 1)); lp.connect(pan); eco.gain.value = 0.25 + 0.75 * clamp(d / 70, 0, 1); lp.connect(eco); eco.connect(this.eco);
+    if (comp < 1.55) { const f = 620 * (1.2 / comp); for (let i = 0; i < 4; i++) { const at = i * 0.21 + R() * 0.03; this.#tom('triangle', f * 0.7, f * 1.45, 0.20 * v, 0.07, 0.01, lp, at); this.#tom('sawtooth', f * 1.45, f * 0.62, 0.09 * v, 0.10, 0.008, lp, at + 0.055); } return; }
+    const t = c.currentTime, f0 = 66 * Math.pow(4.4 / comp, 0.75), dur = 1.5 + 0.16 * comp + R() * 0.3, g = c.createGain(), dist = c.createWaveShaper(), curva = new Float32Array(257); for (let i = 0; i < 257; i++) { const x = i / 128 - 1; curva[i] = Math.tanh(x * 3.2); } dist.curve = curva;
+    const f1 = c.createBiquadFilter(), f2 = c.createBiquadFilter(); f1.type = 'peaking'; f1.frequency.setValueAtTime(f0 * 3.2, t); f1.frequency.linearRampToValueAtTime(f0 * 5.2, t + dur * 0.35); f1.frequency.linearRampToValueAtTime(f0 * 2.6, t + dur); f1.gain.value = 13; f1.Q.value = 1.6; f2.type = 'lowpass'; f2.frequency.setValueAtTime(900, t); f2.frequency.linearRampToValueAtTime(420, t + dur); f2.Q.value = 0.8;
+    const fonte = (tipo, k, vol) => { const o = c.createOscillator(), a = c.createGain(); o.type = tipo; o.frequency.setValueAtTime(f0 * k * 0.86, t); o.frequency.linearRampToValueAtTime(f0 * k * 1.14, t + dur * 0.3); o.frequency.linearRampToValueAtTime(f0 * k * 0.74, t + dur); a.gain.value = vol; o.connect(a).connect(dist); o.start(t); o.stop(t + dur + 0.1); }; fonte('sawtooth', 1, 0.42); fonte('sawtooth', 1.011, 0.30); fonte('square', 0.5, 0.26);
+    const n = c.createBufferSource(), ng = c.createGain(); n.buffer = this.marrom; n.loop = true; ng.gain.value = 0.55; n.connect(ng).connect(dist); n.start(t, R() * 3); n.stop(t + dur + 0.1);
+    const am = c.createOscillator(), ag = c.createGain(), mod = c.createGain(); am.type = 'triangle'; am.frequency.setValueAtTime(f0 * 0.50, t); am.frequency.linearRampToValueAtTime(f0 * 0.34, t + dur); ag.gain.value = 0.42; mod.gain.value = 0.58; am.connect(ag).connect(mod.gain); am.start(t); am.stop(t + dur + 0.1);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.95 * v, t + 0.22); g.gain.setValueAtTime(0.95 * v, t + dur * 0.45); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); dist.connect(mod).connect(f1).connect(f2).connect(g).connect(lp); this.#ruido('bandpass', 700, 380, 0.7, 0.26 * v, dur * 0.8, 0.12, lp);
+  }
+  pulinho(v = 1) { if (this.ok && v > 0.05) this.#ruido('bandpass', 900, 420, 1.2, 0.07 * v, 0.06, 0.004); }
+  revoa(v = 1) { if (!this.ok || v < 0.03) return; for (let i = 0; i < 7; i++) this.#ruido('bandpass', 620, 260, 0.9, 0.20 * v * (1 - i * 0.09), 0.13, 0.03, this.fx, i * 0.155); for (let i = 0; i < 2; i++) this.#tom('sawtooth', 420, 300, 0.05 * v, 0.20, 0.03, this.eco, 0.1 + i * 0.3); }
+  cresceu() { if (!this.ok) return; [261.6, 329.6, 392, 523.3].forEach((f, i) => { this.#tom('triangle', f, f, 0.12, 0.9 - i * 0.1, 0.02, this.direto, i * 0.10); this.#tom('sine', f / 2, f / 2, 0.10, 0.9, 0.02, this.direto, i * 0.10); }); }
+  tubo(liga) { if (!this.ok) return; this.#tom('sine', liga ? 900 : 5200, liga ? 7800 : 700, 0.022, liga ? 0.9 : 0.25, 0.05, this.direto); this.#ruido('bandpass', 2600, 2100, 3, 0.05, 0.05, 0.002, this.direto); }
+
   // ---- fauna distante (sintetizada) ----
+  #noturno(e) { // corujas, urutau, sapo-boi, estalos na mata
+    const R = Math.random, d = this.#pan(R() * 1.6 - 0.8, this.eco), k = R(); if (k < 0.30) { const f = 340 + R() * 50, n = (du, at, x = 1) => { this.#tom('sine', f * x, f * x * 0.94, 0.11, du, du * 0.3, d, at); this.#tom('sine', f * 2 * x, f * 1.9 * x, 0.018, du, du * 0.3, d, at); }; n(0.42, 0); n(0.16, 0.72); n(0.16, 0.96); n(0.62, 1.22, 0.97); }
+    else if (k < 0.55) { [880, 760, 640, 530, 430].forEach((f, i) => { this.#tom('sine', f * 1.02, f * 0.90, 0.085 - i * 0.009, 0.62, 0.12, d, i * 0.74); this.#tom('triangle', f * 1.02, f * 0.90, 0.020, 0.62, 0.12, d, i * 0.74); }); }
+    else if (k < 0.82) { const f = 118 + R() * 40; for (let i = 0; i < 2 + R() * 3; i++) { this.#tom('sawtooth', f, f * 1.35, 0.10, 0.42, 0.12, d, i * 0.85); this.#tom('sine', f * 2, f * 2.6, 0.07, 0.42, 0.12, d, i * 0.85); } }
+    else { this.#ruido('bandpass', 2600, 900, 2, 0.16 * (0.4 + e.mata), 0.05, 0.001, d); this.#ruido('bandpass', 1500, 500, 1.5, 0.10 * (0.4 + e.mata), 0.09, 0.002, d, 0.06); }
+  }
+  #perereca() { const R = Math.random, d = this.#pan(R() * 1.8 - 0.9, this.eco), k = R(), v = 0.030 + R() * 0.025; if (k < 0.5) { const f = 2100 + R() * 900; for (let i = 0; i < 3 + R() * 5; i++) this.#tom('triangle', f, f * 1.08, v, 0.05, 0.004, d, i * 0.17); } else { const f = 1050 + R() * 240; for (let i = 0; i < 4 + R() * 6; i++) { this.#tom('sine', f, f, v * 1.2, 0.09, 0.002, d, i * 0.42); this.#tom('sine', f * 2.7, f * 2.7, v * 0.4, 0.05, 0.002, d, i * 0.42); } } }
+  #grilo() { const R = Math.random, d = this.#pan(R() * 1.8 - 0.9, this.amb), f = 4100 + R() * 1200, n = 3 + Math.floor(R() * 3); for (let i = 0; i < n; i++) this.#tom('sine', f, f * 0.99, 0.013, 0.030, 0.006, d, i * 0.052); }
+  #bugio() { const R = Math.random, d = this.#pan(R() * 1.2 - 0.6, this.eco); for (let i = 0; i < 4; i++) { this.#ruido('bandpass', 280 + R() * 60, 420, 1.6, 0.42, 1.5, 0.5, d, i * 1.35, this.marrom); this.#tom('sawtooth', 92 + R() * 12, 118, 0.045, 1.4, 0.5, d, i * 1.35); } }
+  #seriema() { const R = Math.random, d = this.#pan(R() * 1.6 - 0.8, this.eco); let at = 0; for (let i = 0; i < 13; i++) { const f = 1250 - i * 34 + R() * 40; this.#tom('sawtooth', f * 0.82, f, 0.030, 0.13, 0.03, d, at); this.#tom('triangle', f, f * 0.74, 0.050, 0.15, 0.02, d, at + 0.09); at += 0.31 - i * 0.012; } }
+  #trovao() { const d = this.eco, R = Math.random; for (let i = 0; i < 4; i++) this.#ruido('lowpass', 130 - i * 14, 46, 0.7, 0.50 - i * 0.09, 2.6 + R() * 1.6, 0.25 + i * 0.1, d, i * (0.5 + R() * 0.5), this.marrom); }
+  #salto() { const d = this.#pan(Math.random() * 1.4 - 0.7, this.eco); this.#ruido('lowpass', 1900, 420, 0.6, 0.15, 0.22, 0.006, d); this.#gota(0.10, 0.05, d); this.#gota(0.19, 0.03, d); }
+  #estalosMangue() { const R = Math.random, d = this.#pan(R() * 1.8 - 0.9, this.amb); for (let i = 0; i < 2 + R() * 5; i++) this.#ruido('bandpass', 2600 + R() * 2600, 1800, 6, 0.09, 0.018, 0.001, d, i * (0.05 + R() * 0.16)); }
   #ave() {
     const c = this.ctx, R = Math.random, d = this.#pan(R() * 1.8 - 0.9, this.eco), seco = this.#pan(R() * 1.6 - 0.8, this.amb), v = 0.022 + R() * 0.04, k = Math.floor(R() * 6); const n = (f0, f1, du, at, vv = v, tp = 'sine') => { this.#tom(tp, f0, f1, vv, du, du * 0.25, d, at); this.#tom(tp, f0, f1, vv * 0.35, du, du * 0.25, seco, at); };
     if (k === 0) { const f = 2300 + R() * 700; for (let i = 0; i < 4 + R() * 5; i++) n(f * (1 + 0.05 * R()), f * 1.28, 0.10, i * 0.17); }            // pio repetido
@@ -63,7 +92,14 @@ export class Audio {
   atualiza(dt, e) {
     if (!this.ok) return; const c = this.ctx, t = c.currentTime, set = (p, v, k = 0.25) => p.setTargetAtTime(v, t, k); const sub = e.submersa ? 1 : 0; if (sub !== this.sub) { this.sub = sub; set(this.abafa.frequency, sub ? 360 : 19000, sub ? 0.05 : 0.10); this.abafa.Q.value = sub ? 1.2 : 0.4; } set(this.fundo.v.gain, sub ? 0.60 : 0, 0.18); set(this.fundo2.v.gain, sub ? 0.018 + 0.012 * Math.sin(t * 0.7) : 0, 0.3);
     const raj = 0.5 + 0.35 * Math.sin(t * 0.23) + 0.25 * Math.sin(t * 0.61 + 1); set(this.vento.v.gain, 0.10 + 0.13 * raj, 0.6); set(this.vento.f.frequency, 300 + 260 * raj, 0.6); set(this.folhas.v.gain, (0.004 + 0.016 * raj) * (0.5 + e.mata), 0.5); const ag = Math.exp(-Math.max(0, e.distAgua) * 0.09); set(this.rio.v.gain, 0.030 * ag, 0.5); set(this.rio2.v.gain, 0.12 * ag, 0.5);
-    const nv = e.nadar * clamp(e.vel / 4.5, 0, 1); set(this.esteira.v.gain, (sub ? 0.35 : 0.16) * nv * (0.75 + 0.25 * Math.sin(e.faseNado * 6.283 * 2)), 0.08); set(this.esteira.f.frequency, 480 + 900 * nv, 0.1); for (const i of this.insetos) set(i.a.gain, i.base * 0.9 * (0.6 + 0.4 * Math.sin(t * 0.13 + i.base * 900)), 0.5);
-    if (!sub) { this.prox.ave -= dt; if (this.prox.ave < 0) { this.#ave(); this.prox.ave = 1.4 + Math.random() * 5.5; } this.prox.sapo -= dt; if (this.prox.sapo < 0) { if (Math.random() < 0.25 + ag * 0.6) this.#sapo(); this.prox.sapo = 4 + Math.random() * 9; } if (ag > 0.6 && Math.random() < dt * 0.6) this.#gota(0, 0.012, this.amb); }
+    const nv = e.nadar * clamp(e.vel / 4.5, 0, 1); set(this.esteira.v.gain, (sub ? 0.35 : 0.16) * nv * (0.75 + 0.25 * Math.sin(e.faseNado * 6.283 * 2)), 0.08); set(this.esteira.f.frequency, 480 + 900 * nv, 0.1); const esc = e.escuro ?? 0, dia = 1 - esc, cer = e.cerrado ?? 0, mg = e.mangue ?? 0, aurora = Math.exp(-(((e.h ?? 12) - 6.3) ** 2) * 0.9);
+    this.insetos.forEach((i, k) => { const base = i.base * (k === 0 ? 0.35 + 1.5 * dia * (e.calor ?? 0.5) + 0.5 * cer : 0.5 + 1.5 * esc); set(i.v.gain, base, 0.8); set(i.a.gain, base * 0.9 * (0.6 + 0.4 * Math.sin(t * 0.13 + i.base * 900)), 0.5); }); set(this.vento.v.gain, (0.10 + 0.13 * raj) * (1 + 0.7 * cer), 0.6); if (mg > 0.05) set(this.rio.v.gain, 0.030 * ag + 0.028 * mg * Math.max(0, Math.sin(t * 0.75)) ** 2, 0.4);
+    if (sub) return; const p = this.prox, R = Math.random, vez = (k, a, b) => { p[k] -= dt; if (p[k] > 0) return false; p[k] = a + R() * b; return true; };
+    if (vez('ave', lerp(1.4, 26, esc) * lerp(1, 0.35, aurora), lerp(5.5, 30, esc) * lerp(1, 0.4, aurora))) this.#ave();
+    if (vez('sapo', lerp(5, 0.9, esc), lerp(11, 2.8, esc)) && R() < 0.25 + ag * 0.7 + esc * 0.2) { if (R() < 0.35 + 0.35 * esc) this.#perereca(); else this.#sapo(); }
+    if (vez('grilo', lerp(4, 0.22, esc), lerp(7, 0.6, esc)) && R() < 0.3 + esc) this.#grilo();
+    if (vez('raro', lerp(16, 9, esc), lerp(26, 16, esc))) { if (esc > 0.5) this.#noturno(e); else if (cer > 0.4 && R() < 0.7) this.#seriema(); else if (ag > 0.4) this.#salto(); }
+    if (vez('longe', 95, 150)) { if (aurora > 0.3) this.#bugio(); else this.#trovao(); } if (aurora > 0.6 && !this._bug) { this._bug = true; setTimeout(() => this.ok && this.#bugio(), 9000); } if (aurora < 0.1) this._bug = false;
+    if (mg > 0.35 && vez('mangue', 0.7, 2.6)) this.#estalosMangue(); if (ag > 0.6 && R() < dt * 0.6) this.#gota(0, 0.012, this.amb);
   }
 }

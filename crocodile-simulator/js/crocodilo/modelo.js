@@ -27,7 +27,7 @@ export class Modelo {
   static async carrega(id, prog, aniso = 1, opt = {}) { return new Modelo(id, await carregaModelo(defs(id).arquivo, prog), { aniso, ...opt }); }
 
   constructor(id, cena, { aniso = 1, escala = 1, robusto = 0, compartilha = false } = {}) {
-    this.id = id; this.cfg = defs(id); this.escala = escala; this.robusto = 1 + robusto; this.compartilha = compartilha; this.uMolhado = { value: 0 }; this.uRobusto = { value: robusto }; this.uFerida = { value: 0 }; this.uSkin = { value: new THREE.Color(1, 1, 1) }; this.uSkinP = { value: new THREE.Vector2(0, 0.1) };
+    this.id = id; this.cfg = defs(id); this.escala = escala; this.robusto = 1 + robusto; this.compartilha = compartilha; this.uMolhado = { value: 0 }; this.uRobusto = { value: robusto }; this.uFerida = { value: 0 }; this.uSkin = { value: new THREE.Color(1, 1, 1) }; this.uSkin2 = { value: new THREE.Color(1, 1, 1) }; this.uSkinP = { value: new THREE.Vector3(0, 0.1, 0) };
     this.raiz = new THREE.Group(); this.raiz.name = 'animal'; this.raiz.rotation.order = 'YXZ'; this.raiz.scale.setScalar(escala); this.raiz.add(cena); this.ossos = {}; const todas = [];
     cena.traverse((o) => { if (o.isBone) this.ossos[o.name] = o; if (o.isSkinnedMesh) todas.push(o); }); this.esqueleto = todas[0].skeleton;
     this.info = (this.ossos.quadril ?? this.ossos.corpo).userData; const rv = this.info.raio_ventral ?? {}; for (const k in rv) rv[k] = Math.abs(rv[k]);
@@ -46,19 +46,21 @@ export class Modelo {
   }
 
   #pele(s, pele, uPata, uEixo) {
-    Object.assign(s.uniforms, { uMolhado: this.uMolhado, uLinha, uCalor, uRobusto: this.uRobusto, uFerida: this.uFerida, uPata, uEixo, uSkin: this.uSkin, uSkinP: this.uSkinP });
-    s.vertexShader = 'uniform float uCalor, uRobusto, uPata, uEixo; varying float vCalor;\n' + s.vertexShader
+    Object.assign(s.uniforms, { uMolhado: this.uMolhado, uLinha, uCalor, uRobusto: this.uRobusto, uFerida: this.uFerida, uPata, uEixo, uSkin: this.uSkin, uSkin2: this.uSkin2, uSkinP: this.uSkinP });
+    s.vertexShader = 'uniform float uCalor, uRobusto, uPata, uEixo; varying float vCalor; varying vec3 vLoc;\n' + s.vertexShader
       .replace('#include <begin_vertex>', /* glsl */`#include <begin_vertex>
+        vLoc = position;
         if (uRobusto != 0.0) { float pt = 0.0; if (uPata > 0.0) for (int i = 0; i < 4; i++) if (skinIndex[i] > uPata - 0.5) pt += skinWeight[i]; float g = uRobusto * (1.0 - pt); transformed.x *= 1.0 + g; transformed.y = uEixo + (transformed.y - uEixo) * (1.0 + g * 0.62); }`)
       .replace('#include <skinbase_vertex>', '#include <skinbase_vertex>\n vCalor = 0.0; if (uCalor > -0.5) for (int i = 0; i < 4; i++) if (abs(skinIndex[i] - uCalor) < 0.5) vCalor += skinWeight[i];');
-    s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uMolhado, uLinha, uCalor, uFerida; uniform vec3 uSkin; uniform vec2 uSkinP; varying float vCalor; float gM;\nvoid main() {')
+    s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uMolhado, uLinha, uCalor, uFerida; uniform vec3 uSkin, uSkin2, uSkinP; varying float vCalor; varying vec3 vLoc; float gM;\nvoid main() {')
       .replace('#include <roughnessmap_fragment>', /* glsl */`
         #include <roughnessmap_fragment>
         { float n = texture2D(uRuido, vMundo.xz * 0.9 + vMundo.y).b * 0.55 + ${pele ? 'texture2D(uRuido, vMapUv * 5.0).r' : '0.5'} * 0.45;
           gM = smoothstep(n * 0.75, n * 0.75 + 0.35, uMolhado * 1.12);
           gM = max(gM, 1.0 - smoothstep(uLinha, uLinha + 0.035 + 0.03 * n, vMundo.y));
           float sub = smoothstep(0.03, -0.02, vMundo.y);
-          ${pele ? `if (uSkinP.x > 0.0) { float l = dot(diffuseColor.rgb, vec3(0.30, 0.59, 0.11)) / uSkinP.y; diffuseColor.rgb = mix(diffuseColor.rgb, min(uSkin * pow(max(l, 0.001), 0.92), vec3(0.92)), uSkinP.x); }
+          ${pele ? `if (uSkinP.x > 0.0) { float l = dot(diffuseColor.rgb, vec3(0.30, 0.59, 0.11)) / uSkinP.y; vec3 cs = uSkin; if (uSkinP.z > 1.5) { float q = texture2D(uRuido, vLoc.xz * 0.35 + vLoc.y * 0.21).r - 0.5, t = sin(vLoc.z * 13.0 + q * 11.0 + abs(vLoc.x) * 3.0); cs = mix(uSkin, uSkin2, smoothstep(0.05, 0.42, t + q * 0.8)); } else if (uSkinP.z > 0.5) { float q = texture2D(uRuido, vLoc.zx * 0.34 + vec2(vLoc.y * 0.4, 0.17)).r * 0.75 + texture2D(uRuido, vLoc.zy * 0.9 + vLoc.x).g * 0.25; cs = mix(uSkin, uSkin2, smoothstep(0.475, 0.535, q)); }
+            diffuseColor.rgb = mix(diffuseColor.rgb, min(cs * pow(max(l, 0.001), 0.92), vec3(0.92)), uSkinP.x); }
           diffuseColor.rgb = pow(diffuseColor.rgb, vec3(mix(1.0, 1.16, gM))) * mix(vec3(1.02), vec3(0.62, 0.64, 0.62), gM);
           if (uFerida > 0.0) { float w = texture2D(uRuido, vMapUv * 2.3 + 0.31).r * 0.6 + texture2D(uRuido, vMapUv * 9.0).b * 0.4; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.15, 0.035, 0.025), smoothstep(1.0 - uFerida * 0.42, 1.04 - uFerida * 0.36, w + 0.18) * 0.52); }` : 'diffuseColor.rgb *= mix(0.9, 0.75, gM);'}
           roughnessFactor = mix(max(roughnessFactor, 0.52), ${pele ? '0.20 + 0.22 * n' : '0.22'}, gM * 0.92);
@@ -71,7 +73,9 @@ export class Modelo {
   }
 
   /** aplica uma skin da loja (null = cor natural) */
-  pinta(id) { const s = SKINS[this.id], c = s?.cores.find((x) => x.id === id); this.skin = c?.id ?? null; if (c) { this.uSkin.value.set(c.cor).multiplyScalar(c.tom ?? 1); this.uSkinP.value.set(c.forca, s.lum); } else this.uSkinP.value.x = 0; }
+  pinta(id) { const s = SKINS[this.id], c = s?.cores.find((x) => x.id === id); this.skin = c?.id ?? null; if (c) { this.uSkin.value.set(c.cor).multiplyScalar(c.tom ?? 1); this.uSkin2.value.set(c.cor2 ?? c.cor).multiplyScalar(c.tom ?? 1); this.uSkinP.value.set(c.forca, s.lum, c.tipo ?? 0); } else this.uSkinP.value.x = 0; }
+  /** porte do animal: escala, robustez e proporção de filhote (0 adulto … 1 recém-nascido, cabeça maior) */
+  porte(escala, robusto = 0, infantil = 0) { this.escala = escala; this.robusto = 1 + robusto; this.uRobusto.value = robusto; this.infantil = infantil; this.raiz.scale.setScalar(escala); this.ossos.cabeca?.scale.setScalar(1 + 0.26 * infantil); }
   /** escolhe o nível de detalhe visível: 'malha' | 'medio' | 'nivel1' | 'nivel2' */
   detalhe(n) { if (!this.niveis[n]) n = Object.keys(this.niveis)[0]; if (n === this.nivelAtual) return; this.nivelAtual = n; for (const k in this.niveis) for (const m of this.niveis[k]) m.visible = k === n; this.malhas = this.niveis[n]; }
   indiceOsso(nome) { return this.esqueleto.bones.findIndex((b) => b.name === nome); }

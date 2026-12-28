@@ -3,6 +3,7 @@
 //          → cabeça/olhar → respiração, garganta e mandíbula.
 import * as THREE from 'three';
 import { clamp, lerp, suave, amortece, anguloCurto, PI2, Mola, ruido } from '../nucleo/util.js';
+import { Ragdoll } from './ragdoll.js';
 
 const V = () => new THREE.Vector3(), Qt = () => new THREE.Quaternion();
 const _m = new THREE.Matrix4(), _a = V(), _b = V(), _c = V(), _d = V(), _t = V(), _p = V(), _k = V(), _n = V(), _u = V(), _w = V(), _q = Qt(), _q2 = Qt(), _qa = Qt(), _qb = Qt(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), Y = new THREE.Vector3(0, 1, 0);
@@ -15,17 +16,16 @@ function baseFC(f, c, alvo) { _w.copy(f).addScaledVector(c, -f.dot(c)).normalize
 const FRENTE = ['lombar', 'torax_1', 'torax_2', 'peito'], PESCOCO = ['pescoco_1', 'pescoco_2', 'cabeca'];
 const NC = 18, HIST = 256;
 
+/** velocidade relativa ao porte: filhotes são lentos em m/s, mas rápidos para o tamanho */
+export const velPorte = (S) => (S < 1 ? Math.pow(S, 0.42) : Math.sqrt(S));
+
 export class Animador {
   constructor(modelo) {
     this.m = modelo; const o = this.o = modelo.ossos, c = this.cfg = modelo.cfg, inf = this.info = modelo.info;
     this.cauda = Array.from({ length: NC }, (_, i) => o[`cauda_${String(i + 1).padStart(2, '0')}`]);
-    const S = this.S = modelo.escala ?? 1; this.raioCauda = this.cauda.map((b) => inf.raio_ventral[b.name] * 0.92 * S);
-    this.segCauda = this.cauda.map((b, i) => (i < NC - 1 ? Math.abs(this.cauda[i + 1].position.z) : Math.abs(b.position.z)) * S);
+    const S = modelo.escala ?? 1; this.raioCauda = new Array(NC).fill(0); this.segCauda = new Array(NC).fill(0);
     this.dorsal = {}; for (const n of [...FRENTE, ...PESCOCO]) this.dorsal[n] = o[n].position.clone();
-    this.tronco = FRENTE.reduce((s, n) => s + o[n].position.z, 0) * S;           // quadril → cintura escapular
-    this.centro = this.tronco * 0.5;
-    this.compPescoco = PESCOCO.reduce((s, n) => s + o[n].position.z, 0) * S;
-    this.focinhoZ = inf.focinho[2] - (this.tronco + this.compPescoco) / S; this.ventre = inf.ventre * S; this.largura = inf.meia_largura * S * (modelo.robusto ?? 1);
+    this.tronco0 = FRENTE.reduce((s, n) => s + o[n].position.z, 0); this.pescoco0 = PESCOCO.reduce((s, n) => s + o[n].position.z, 0); this.focinhoZ = inf.focinho[2] - this.tronco0 - this.pescoco0;
     this.boca0 = (inf.boca_repouso ?? 0) * G;                                  // alguns modelos foram esculpidos de boca aberta
     this.meias = Object.keys(o).filter((n) => n.startsWith('meia_')).map((n) => [o[n], o[n.slice(5)]]);
     this.eixo0 = inf.altura_eixo;
@@ -35,34 +35,46 @@ export class Animador {
       const t0 = rB.clone().add(rC).normalize(), p0 = rB.clone().addScaledVector(t0, -rB.dot(t0)), polo = new THREE.Vector3(lado * 0.8, 0.45, tras ? 0.4 : -0.45);
       polo.addScaledVector(t0, -polo.dot(t0)).normalize(); if (p0.length() < 0.14 * rB.length()) p0.copy(polo); else p0.normalize(); // perna quase reta: usa o plano anatômico
       const n0 = new THREE.Vector3().crossVectors(p0, t0).normalize(), up = new THREE.Vector3(...p.up).normalize(), fr = new THREE.Vector3(...p.frente).normalize();
-      const l = { id, a, b, c: cc, d, lado, tras, pai: a.parent, dB: rB.clone().normalize(), dC: rC.clone().normalize(), dD: rD.clone().normalize(), polo: p0.clone().lerp(polo, 0.35).normalize(), l1: rB.length() * S, l2: rC.length() * S, sola: -p.sola * S,
+      const l = { id, a, b, c: cc, d, lado, tras, pai: a.parent, dB: rB.clone().normalize(), dC: rC.clone().normalize(), dD: rD.clone().normalize(), polo: p0.clone().lerp(polo, 0.35).normalize(), r1: rB.length(), r2: rC.length(), rS: -p.sola, rP: Math.hypot(rD.x, rD.z), l1: 0, l2: 0, sola: 0, tApoio: 0, forca: false,
         invA: base(rB.clone().normalize(), n0, Qt()).clone().invert(), invB: base(rC.clone().normalize(), n0, Qt()).clone().invert(), invP: baseFC(fr, up, Qt()).clone().invert(),
         eixoPe: new THREE.Vector3().crossVectors(up, fr).normalize(), dedos0: p.dedos0 ?? 0, qa: Qt(), qb: Qt(), qc: Qt(), fa: Qt(), fb: Qt(), fc: Qt(),
         fixo: V(), de: V(), para: V(), rumo: 0, rumoDe: 0, modo: 'apoio', t: 1, normal: new THREE.Vector3(0, 1, 0), rol: 0, alto: 0, pronto: false };
-      l.L = l.l1 + l.l2; l.comp = Math.max(0.07 * S, Math.hypot(rD.x, rD.z) * S * 1.1); return l;
+      return l;
     };
     this.patas = [L('HL', 'coxa_E', 'perna_E', 'pe_E', 'dedos_pe_E', 1, true), L('HR', 'coxa_D', 'perna_D', 'pe_D', 'dedos_pe_D', -1, true), L('FL', 'braco_E', 'antebraco_E', 'mao_E', 'dedos_mao_E', 1, false), L('FR', 'braco_D', 'antebraco_D', 'mao_D', 'dedos_mao_D', -1, false)];
-    // a passada nunca pede mais alcance do que a perna tem: sobra sempre uma dobra no joelho
-    this.cApoio = c.apoio * S; this.cCorrida = c.apoioCorrida * S; this.cDeitado = c.deitado * S;
-    const alcance = (apoio, fr) => { const v = this.patas.map((l) => { const lat = ((l.tras ? c.latTras : c.latFrente) - Math.abs(l.a.position.x)) * S, dy = apoio + l.a.position.y * S - (l.tras ? 0 : (c.baixaFrente ?? 0.03) * S) - l.sola, off = Math.abs(l.tras ? c.zTras : c.zFrente) * S, m = (fr * l.L) ** 2 - lat * lat - dy * dy; return Math.max(0.05 * S, Math.sqrt(Math.max(m, 0)) - off * 0.5) * 2; }); return 0.55 * Math.min(...v) + 0.45 * v.reduce((a, b) => a + b, 0) / v.length; };
-    this.excAnda = Math.min(c.exc * S, alcance(this.cApoio, 0.955)); this.excCorre = Math.min(c.exc * S * 1.5, alcance(this.cCorrida, 0.97) * 1.15);
-    this.fase = 0; this.faseNado = 0; this.tempo = 0; this.kr = 0; this.andar = 0; this.deitar = 0; this.ocioso = 0; this.apoio = this.cApoio; this.baixaFrente = (c.baixaFrente ?? 0.03) * S;
+    this.fase = 0; this.faseNado = 0; this.tempo = 0; this.kr = 0; this.andar = 0; this.deitar = 0; this.ocioso = 0; this.abaixa = 0; this.tRugido = -1; this.ru = 0; this.mole = null;
     this.hist = new Float32Array(HIST * 2); this.hi = 0; this.ht = 0; this.histPronto = false;
     this.rhoC = new Float32Array(NC); this.pit = new Mola(0, 7); this.rol = new Mola(0, 6); this.dobra = new Mola(0, 6); this.olhoY = new Mola(0, 5); this.olhoP = new Mola(0, 6); this.pesc = new Mola(0, 7); this.flex = new Mola(0, 6);
     this.resp = 0; this.respF = 0.22; this.esforco = 0; this.boca = new Mola(0, 9); this.bocejo = 0; this.proxBocejo = 11; this.tMordida = -1; this.abano = 0; this.abanoT = 4; this.abanoA = 0; this.nadoB = 0; this.dobras = 0; this.golpeT = 9; this.golpeL = 1; this.golpeF = 0; this.am = 0; this.mo = 0;
     this.eventos = { pisar: null, estalo: null, respirar: null }; this.escalaTempo = 1;
-    this.tresPontos = { cabeca: V(), focinho: V(), peito: V(), quadril: V(), meio: V(), ponta: V(), caudaMeio: V() };
+    this.tresPontos = { cabeca: V(), focinho: V(), peito: V(), quadril: V(), meio: V(), ponta: V(), caudaMeio: V() }; this.medidas(S); this.apoio = this.cApoio;
   }
-  morder() { if (this.tMordida >= 0 && this.tMordida < 0.55) return false; this.tMordida = 0; this._estalou = false; return true; }
+  /** tudo o que depende do porte; chamado de novo quando o animal cresce */
+  medidas(S = this.m.escala) {
+    const c = this.cfg, inf = this.info, rz = Math.sqrt(S); this.S = S; for (let i = 0; i < NC; i++) { const b = this.cauda[i]; this.raioCauda[i] = inf.raio_ventral[b.name] * 0.92 * S; this.segCauda[i] = (i < NC - 1 ? Math.abs(this.cauda[i + 1].position.z) : Math.abs(b.position.z)) * S; }
+    this.tronco = this.tronco0 * S; this.centro = this.tronco * 0.5; this.compPescoco = this.pescoco0 * S; this.ventre = inf.ventre * S; this.largura = inf.meia_largura * S * (this.m.robusto ?? 1);
+    for (const l of this.patas) { l.l1 = l.r1 * S; l.l2 = l.r2 * S; l.L = l.l1 + l.l2; l.sola = l.rS * S; l.comp = Math.max(0.07 * S, l.rP * S * 1.1); }
+    // a passada nunca pede mais alcance do que a perna tem: sobra sempre uma dobra no joelho
+    this.cApoio = c.apoio * S; this.cCorrida = c.apoioCorrida * S; this.cDeitado = c.deitado * S;
+    const alcance = (apoio, fr) => { const v = this.patas.map((l) => { const lat = ((l.tras ? c.latTras : c.latFrente) - Math.abs(l.a.position.x)) * S, dy = apoio + l.a.position.y * S - (l.tras ? 0 : (c.baixaFrente ?? 0.03) * S) - l.sola, off = Math.abs(l.tras ? c.zTras : c.zFrente) * S, m = (fr * l.L) ** 2 - lat * lat - dy * dy; return Math.max(0.05 * S, Math.sqrt(Math.max(m, 0)) - off * 0.5) * 2; }); return 0.55 * Math.min(...v) + 0.45 * v.reduce((a, b) => a + b, 0) / v.length; };
+    this.excAnda = Math.min(c.exc * S, alcance(this.cApoio, 0.955)); this.excCorre = Math.min(c.exc * S * 1.5, alcance(this.cCorrida, 0.97) * 1.15); this.baixaFrente = (c.baixaFrente ?? 0.03) * S;
+    const vm = velPorte(S); this.vAnda = c.anda * vm; this.vCorre = c.corre * vm; this.fMax = 3.6 / rz;                 // animais pequenos dão passos mais rápidos
+  }
+  /** rugido: ergue a cabeça, abre a boca e o corpo vibra; devolve false se já estiver ocupado */
+  rugir() { if (this.tRugido >= 0 || this.tMordida >= 0 || this.mole) return false; this.tRugido = 0; this._rugiu = false; return true; }
+  /** perde o tônus: o corpo passa a ser movido só pela física (ver ragdoll.js) */
+  desossa(e, chao, golpe) { if (!this.mole) { this.tMordida = this.tRugido = -1; this.mole = new Ragdoll(this); this.mole.inicia(e, chao, golpe); } }
+  morder() { if (this.mole || (this.tMordida >= 0 && this.tMordida < 0.55)) return false; this.tRugido = -1; this.tMordida = 0; this._estalou = false; return true; }
   get mordendo() { return this.tMordida >= 0; }
   /** solavanco no corpo ao levar uma mordida: lado -1/1, força 0..1 */
   impacto(lado, f) { this.golpeT = 0; this.golpeL = lado; this.golpeF = f; }
   /** animal fora de vista: só mantém a raiz e os pontos de contato, sem calcular ossos */
   pausado(e) {
+    if (this.mole) return;
     const T = this.tresPontos, s = Math.sin(e.rumo), c = Math.cos(e.rumo), H = this.centro, em = (v, o, dy = 0) => v.set(e.x + s * o, e.y + dy, e.z + c * o), cp = H + this.compPescoco; this.m.raiz.position.set(e.x, e.y, e.z); this.m.raiz.rotation.set(0, e.rumo, 0);
-    em(T.peito, H); em(T.quadril, -H); em(T.meio, 0); em(T.cabeca, cp); em(T.focinho, cp + this.focinhoZ * this.S); em(T.caudaMeio, -H - this.tronco * 0.9); em(T.ponta, -H - this.tronco * 1.9); this.histPronto = false; this._cp = false; for (const l of this.patas) l.pronto = false; if (this.tMordida >= 0) this.tMordida = -1; this.ocioso = e.erguer ? 0 : 3;
+    em(T.peito, H); em(T.quadril, -H); em(T.meio, 0); em(T.cabeca, cp); em(T.focinho, cp + this.focinhoZ * this.S); em(T.caudaMeio, -H - this.tronco * 0.9); em(T.ponta, -H - this.tronco * 1.9); this.histPronto = false; this._cp = false; for (const l of this.patas) l.pronto = false; if (this.tMordida >= 0) this.tMordida = -1; this.tRugido = -1; this.ru = 0; this.ocioso = e.erguer ? 0 : 3;
   }
-  reposiciona() { this.histPronto = false; for (const l of this.patas) l.pronto = false; }
+  reposiciona() { this.histPronto = false; this._cp = false; this.tRugido = -1; if (this.mole) { this.mole.solta(); this.mole = null; } for (const l of this.patas) l.pronto = false; }
 
   #historico(tau, k) { // rumo (k=0) ou inclinação (k=1) há `tau` segundos
     const f = clamp(tau * 60, 0, HIST - 3), i = Math.floor(f), r = f - i, a = (this.hi - i + HIST) % HIST, b = (a - 1 + HIST) % HIST; return lerp(this.hist[2 * a + k], this.hist[2 * b + k], r);
@@ -74,21 +86,22 @@ export class Animador {
    * @param {(x:number,z:number)=>number} chao altura do solo
    */
   atualiza(dt, e, chao) {
+    if (this.mole) { this.mole.passo(dt, e, chao); return; }
     this.golpeT += dt; const gq = this.golpeF * this.golpeL * Math.exp(-4.6 * this.golpeT) * Math.sin(this.golpeT * 12), am = this.am = amortece(this.am, e.ameaca ?? 0, 3.2, dt), mo = this.mo = amortece(this.mo, e.morto ?? 0, 1.5, dt);
     const o = this.o, c = this.cfg, t = (this.tempo += dt), v = Math.max(e.vel, 0), av = Math.abs(e.vel), nadar = e.nadar, terra = 1 - nadar;
     // ---------- ritmo ----------
-    const vEf = av + Math.abs(e.giro) * 0.55 * this.tronco * 1.1, mov = vEf > 0.06;
-    this.kr = amortece(this.kr, suave(c.anda * 1.25, c.corre * 0.82, av), 6, dt); const kr = this.kr;
-    this.andar = amortece(this.andar, mov ? clamp(vEf / (c.anda * 0.8), 0, 1) : 0, 5, dt);
+    const vEf = av + Math.abs(e.giro) * 0.55 * this.tronco * 1.1, mov = vEf > 0.06 * Math.min(1, this.S * 1.4);
+    this.kr = amortece(this.kr, suave(this.vAnda * 1.25, this.vCorre * 0.82, av), 6, dt); const kr = this.kr;
+    this.andar = amortece(this.andar, mov ? clamp(vEf / (this.vAnda * 0.8), 0, 1) : 0, 5, dt);
     const duty = lerp(0.70, 0.47, kr), offF = lerp(0.38, 0.5, kr);
-    const E = lerp(this.excAnda * lerp(0.7, 1, clamp(vEf / c.anda, 0, 1)), this.excCorre, kr); let f = vEf * duty / E; f = Math.min(f, 3.1);
+    const E = lerp(this.excAnda * lerp(0.7, 1, clamp(vEf / this.vAnda, 0, 1)), this.excCorre, kr); let f = vEf * duty / E; f = Math.min(f, this.fMax);
     if (mov) this.fase = (this.fase + f * dt) % 1; this.freq = mov ? f : 0;
-    this.faseNado = (this.faseNado + dt * (0.42 + 0.44 * av) * (0.25 + 0.75 * suave(0.05, 0.6, av)) / Math.max(1, this.m.cfg.compNado ?? 1)) % 1000;
+    this.faseNado = (this.faseNado + dt * (0.42 + 0.44 * av / Math.sqrt(Math.min(1, this.S))) * (0.25 + 0.75 * suave(0.05, 0.6, av))) % 1000;
     // ocioso → deita com o ventre no chão
     if (mov || nadar > 0.5 || e.erguer) this.ocioso = 0; else this.ocioso += dt;
     const querDeitar = (this.ocioso > 2.6 || mo > 0.3) && nadar < 0.3 ? 1 : 0; this.deitar = amortece(this.deitar, querDeitar, querDeitar ? 1.5 : 6.5, dt); if (this.deitar < 0.001) this.deitar = 0;
-    const balanco = Math.sin(this.fase * PI2 * 2 + 0.6) * lerp(0.006, 0.020, kr) * this.andar * terra;
-    this.apoio = lerp(lerp(this.cApoio, this.cCorrida, kr), this.cDeitado, suave(0, 1, this.deitar)) + balanco;
+    const balanco = Math.sin(this.fase * PI2 * 2 + 0.6) * lerp(0.006, 0.020, kr) * Math.min(1, this.S) * this.andar * terra;
+    this.apoio = lerp(lerp(this.cApoio, this.cCorrida, kr), this.cDeitado, suave(0, 1, this.deitar)) + balanco - this.abaixa;
 
     // ---------- histórico de rumo (a cauda segue a trajetória do corpo) ----------
     if (!this.histPronto) { for (let i = 0; i < HIST; i++) { this.hist[2 * i] = e.rumo; this.hist[2 * i + 1] = 0; } this._ru = e.rumo; this.histPronto = true; this.ht = 0; }
@@ -97,7 +110,7 @@ export class Animador {
 
     // ---------- inclinação do tronco ----------
     const sx = Math.sin(Rumo), cz = Math.cos(Rumo), H = this.centro;
-    const gT = chao(e.x - sx * H, e.z - cz * H), gF = chao(e.x + sx * H, e.z + cz * H), gM = chao(e.x, e.z), gC = chao(e.x + sx * (H + this.compPescoco + 0.35), e.z + cz * (H + this.compPescoco + 0.35));
+    const cb = H + this.compPescoco + 0.35 * this.S, gT = chao(e.x - sx * H, e.z - cz * H), gF = chao(e.x + sx * H, e.z + cz * H), gM = chao(e.x, e.z), gC = chao(e.x + sx * cb, e.z + cz * cb);
     const lar = this.largura, gE = chao(e.x + cz * lar, e.z - sx * lar), gD = chao(e.x - cz * lar, e.z + sx * lar);
     const pSolo = Math.atan2(gF - gT, 2 * H) - this.baixaFrente * (1 - this.deitar) / this.tronco + kr * 0.03 * Math.sin(this.fase * PI2 * 2 + 1.2);
     const pAgua = clamp(Math.atan2(e.vy, Math.max(av, 0.9)), -0.95, 0.85) + (1 - e.submerso) * 0.045 + 0.012 * Math.sin(t * 0.9);
@@ -123,16 +136,19 @@ export class Animador {
       if (fe >= 1 && !this._estalou) { this._estalou = true; this.eventos.estalo?.(); }
       if (b > 0.75) this.tMordida = -1;
     }
+    // ---------- rugido ----------
+    if (this.tRugido >= 0) { this.tRugido += dt; const q = this.tRugido; if (q > 0.42 && !this._rugiu) { this._rugiu = true; this.eventos.rugido?.(); } this.ru = suave(0, 0.5, q) * (1 - suave(2.3, 3.0, q)); if (q > 3.05) this.tRugido = -1; } else this.ru = amortece(this.ru, 0, 6, dt);
+    const ru = this.ru, trem = ru > 0.01 && this._rugiu ? Math.sin(t * 74) * ru : 0;
     // ---------- pescoço e cabeça ----------
     const parado = 1 - this.andar, lento = parado * (1 - e.submerso * 0.4);
     const micY = (ruido(t * 0.17, 2.2) * 0.30 + ruido(t * 0.05, 9.1) * 0.35) * lento, micP = ruido(t * 0.13, 5.5) * 0.06 * lento;
     const oy = this.olhoY.passo(clamp(e.olharY * lerp(0.62, 1, parado), -0.75, 0.75) + micY + dob * 0.30, dt, this.tMordida >= 0 ? 13 : 4), op = this.olhoP.passo(clamp(e.olharP, -0.3, 0.35) * 0.6 + micP, dt, 5);
     // altura da cabeça: acompanha o relevo à frente e fica acima da lâmina d'água ao nadar
-    const yPeito = e.y + Math.sin(pitch) * H, xis = this.compPescoco + 0.30, folga = this.ventre * 0.62;
+    const yPeito = e.y + Math.sin(pitch) * H, xis = this.compPescoco + 0.30 * this.S, folga = this.ventre * 0.62;
     const sobe = Math.max(gC + folga - (yPeito + Math.sin(pitch) * xis), 0) / xis; const erg = lerp(0.12, 0.05, this.deitar) + 0.05 * kr;
     const pTerra = clamp(erg + sobe, -0.25, 0.75), pNado = lerp(c.pescocoNado ?? 0.16, 0.0, e.submerso) - e.submerso * pitch * 0.25;
-    const pe = this.pesc.passo(lerp(pTerra, pNado, nadar) * (1 - mo) + am * 0.26, dt);
-    const nivela = -am * 0.10 + lerp(pe * 0.85 + pitch * 0.75 * (1 - e.submerso), pe * 0.7 + pitch * 0.9 * (1 - e.submerso), nadar);   // cabeça volta ao horizonte
+    const pe = this.pesc.passo(lerp(pTerra, pNado, nadar) * (1 - mo) + am * 0.26 + ru * lerp(0.42, 0.30, nadar), dt);
+    const nivela = -am * 0.10 - ru * 0.34 + trem * 0.006 + lerp(pe * 0.85 + pitch * 0.75 * (1 - e.submerso), pe * 0.7 + pitch * 0.9 * (1 - e.submerso), nadar);   // cabeça volta ao horizonte
     const contra = -giroP * 0.92, yw = (contra + oy) * (1 - mo) + gq * 0.7 + am * 0.10 * Math.sin(t * 2.6); const wy = [0.30, 0.34, 0.36], wp = [0.55, 0.45, 0];
     for (let i = 0; i < 3; i++) { const b = o[PESCOCO[i]]; b.rotation.set(-(pe * wp[i]) - op * wy[i] - mP * [0.5, 0.35, 0.6][i] + (i === 2 ? nivela : 0), yw * wy[i], -rolar * 0.28 * (1 - e.submerso)); b.position.copy(this.dorsal[PESCOCO[i]]); }
     o.pescoco_1.position.z += mZ * 0.5; o.pescoco_2.position.z += mZ * 0.5;
@@ -142,9 +158,9 @@ export class Animador {
     this.respF = lerp(0.20, 0.72, this.esforco); const antes = this.resp; this.resp += dt * this.respF * (1 - e.submerso * 0.92) * (1 - mo);
     if (Math.floor(this.resp) !== Math.floor(antes) && e.submerso < 0.5) this.eventos.respirar?.(this.esforco);
     const r = this.resp % 1, insp = r < 0.38 ? suave(0, 0.38, r) : 1 - suave(0.42, 0.92, r), amp = lerp(0.030, 0.050, this.esforco) * (1 - 0.8 * e.submerso);
-    o.caixa_toracica.scale.set(1 + insp * amp * 1.25, 1 + insp * amp, 1); const bomba = Math.max(0, Math.sin(t * 2.3) * ruido(t * 0.21, 4)) * parado; o.garganta.position.y = this._gy ??= o.garganta.position.y; o.garganta.position.y = this._gy - 0.010 * bomba - 0.006 * insp;
+    o.caixa_toracica.scale.set(1 + insp * amp * 1.25 + ru * 0.035 + trem * 0.012, 1 + insp * amp + ru * 0.03 + trem * 0.012, 1); const bomba = Math.max(0, Math.sin(t * 2.3) * ruido(t * 0.21, 4)) * parado; o.garganta.position.y = this._gy ??= o.garganta.position.y; o.garganta.position.y = this._gy - 0.010 * bomba - 0.006 * insp - ru * 0.022 + trem * 0.005;
     if (this.ocioso > 5 && e.submerso < 0.5 && nadar < 0.5) { this.proxBocejo -= dt; if (this.proxBocejo < 0) { this.bocejo = 9; this.proxBocejo = 24 + 10 * (ruido(t, 1) + 1); } } else { this.bocejo = Math.min(this.bocejo, 0.3); this.proxBocejo = Math.max(this.proxBocejo, 7); }
-    this.bocejo = Math.max(0, this.bocejo - dt); const alvoB = (this.bocejo > 0 ? 17 + 1.5 * Math.sin(t * 0.8) : 0.25 + this.esforco * 3.2 * insp * terra) * G + (e.abrirBoca ?? 0) + am * (21 + 2.5 * Math.sin(t * 7)) * G + mo * 9 * G;
+    this.bocejo = Math.max(0, this.bocejo - dt); const alvoB = (this.bocejo > 0 ? 17 + 1.5 * Math.sin(t * 0.8) : 0.25 + this.esforco * 3.2 * insp * terra) * G + (e.abrirBoca ?? 0) + am * (21 + 2.5 * Math.sin(t * 7)) * G + mo * 9 * G + ru * (23 + 1.2 * Math.sin(t * 74)) * G;
     const bc = this.boca.passo(alvoB, dt, this.bocejo > 0 ? 2.2 : 5); this.aberta = mPeso ? Math.max(mJ, bc * (this.tMordida > 0.3 ? 0 : 1)) : bc; o.mandibula.rotation.x = this.aberta - this.boca0; if (mPeso && this.tMordida > 0.3) this.boca.fixa(0);
 
     // ---------- cauda ----------
@@ -163,7 +179,7 @@ export class Animador {
       // vertical: pousa no chão em terra; acompanha a trajetória na água
       const dxs = -Math.sin(th) * L, dzs = -Math.cos(th) * L, g = chao(px + dxs, pz + dzs) + this.raioCauda[Math.min(i + 1, NC - 1)];
       const rg = Math.asin(clamp((g - py) / L, -0.9, 0.9)); let ra = -this.#historico(tau * 0.8, 1) - 0.05 * (1 - e.submerso) * u; ra = Math.max(ra, rg);
-      let ro = lerp(rg, ra, nadar); ro = roA + clamp(ro - roA, -0.24, 0.24); this.rhoC[i] = ro = this._cp ? amortece(this.rhoC[i], ro, 14, dt) : ro; if (ro < rg - 0.02) this.rhoC[i] = ro = Math.min(rg, roA + 0.35);
+      let ro = lerp(rg, ra, nadar) + ru * 0.16 * Math.sin(Math.min(1, u * 1.6) * Math.PI) ; ro = roA + clamp(ro - roA, -0.24, 0.24); this.rhoC[i] = ro = this._cp ? amortece(this.rhoC[i], ro, 14, dt) : ro; if (ro < rg - 0.02) this.rhoC[i] = ro = Math.min(rg, roA + 0.35);
       rlA *= 0.80; _e.set(ro, th, rlA, 'YXZ'); _q2.setFromEuler(_e); this.cauda[i].quaternion.copy(_q).invert().multiply(_q2); _q.copy(_q2);
       const cr = Math.cos(ro); px += dxs * cr; pz += dzs * cr; py += Math.sin(ro) * L; thA = th; roA = ro; if (i === 8) this.tresPontos.caudaMeio.set(px, py, pz);
     }
@@ -177,7 +193,7 @@ export class Animador {
 
   #patas(dt, e, chao, k) {
     const { duty, offF, f, mov, kr, av, nadar, terra, sx, cz, Rumo, t } = k, cfg = this.cfg, H = this.centro, S = this.S, qR = this.m.raiz.quaternion;
-    const off = { HL: 0, HR: 0.5, FL: offF, FR: offF + 0.5 }; let balancando = 0; for (const l of this.patas) if (l.modo === 'balanco') balancando++;
+    const off = { HL: 0, HR: 0.5, FL: offF, FR: offF + 0.5 }; let balancando = 0, tenso = 0; for (const l of this.patas) if (l.modo === 'balanco') balancando++;
     const recolhe = this.recolhe = amortece(this.recolhe ?? 0, suave(0.25, 1.1, av), 2.6, dt), dl = this.deitar, nb = suave(0.05, 0.95, nadar);
     for (const l of this.patas) {
       if (nb < 1) {
@@ -187,32 +203,38 @@ export class Animador {
         const nx = e.x + cz * xc + sx * zc, nz = e.z - sx * xc + cz * zc, vx = e.vx + e.giro * (nz - e.z), vz = e.vz - e.giro * (nx - e.x);
         const meia = mov ? duty / (2 * Math.max(f, 0.2)) : 0, p = (this.fase + off[l.id]) % 1, abre = (l.tras ? cfg.abrePe : cfg.abreMao) * G;
         if (!l.pronto) { l.pronto = true; l.fixo.set(nx, 0, nz); l.modo = 'apoio'; l.rumo = Rumo; l.normal.set(0, 1, 0); }
-        const vMax = lerp(this.excAnda, this.excCorre, kr) * 0.5, lim = (alvo) => { const d = Math.hypot(alvo.x - nx, alvo.z - nz); if (d > vMax) { alvo.x = nx + (alvo.x - nx) * vMax / d; alvo.z = nz + (alvo.z - nz) * vMax / d; } return d; };
+        const vMax = lerp(this.excAnda, this.excCorre, kr) * 0.5, durB = mov ? Math.min(0.34, (1 - duty) / Math.max(f, 0.2)) : 0.34 * Math.sqrt(Math.min(1, S)), lim = (alvo) => { const d = Math.hypot(alvo.x - nx, alvo.z - nz); if (d > vMax) { alvo.x = nx + (alvo.x - nx) * vMax / d; alvo.z = nz + (alvo.z - nz) * vMax / d; } return d; };
         if (l.modo === 'apoio') {
           const erro = Math.hypot(l.fixo.x - nx, l.fixo.z - nz);
-          if ((mov && p >= duty) || (!mov && erro > 0.10 * S && balancando === 0) || erro > 1.1 * l.L + 0.2) { l.modo = 'balanco'; l.t = 0; l.de.copy(l.fixo); l.rumoDe = l.rumo; balancando++; } else if (mov && erro > vMax * 1.12) lim(l.fixo); // acabou o alcance: o pé cede em vez de a perna esticar
+          l.tApoio += dt; const estica = l.forca;   // acabou o alcance: dá o passo antes da hora (o pé plantado nunca desliza)
+          if ((mov && p >= duty) || (!mov && erro > 0.10 * S && balancando === 0) || estica || erro > 1.1 * l.L + 0.2 * S) { l.modo = 'balanco'; l.t = 0; l.de.copy(l.fixo); l.rumoDe = l.rumo; l.forca = false; l.cedo = !(mov && p >= duty); balancando++; }
         }
         if (l.modo === 'balanco') {
-          l.t = mov && p >= duty ? Math.max(l.t, (p - duty) / (1 - duty)) : l.t + dt / 0.34;
-          const resta = mov ? (1 - clamp(l.t, 0, 1)) * (1 - duty) / Math.max(f, 0.2) : 0; l.para.set(nx + vx * meia, 0, nz + vz * meia); lim(l.para); l.para.x += vx * resta; l.para.z += vz * resta;
+          l.t = mov && p >= duty && !l.cedo ? Math.max(l.t, (p - duty) / (1 - duty)) : l.t + dt / durB;
+          const resta = mov ? (1 - clamp(l.t, 0, 1)) * (l.cedo ? durB : (1 - duty) / Math.max(f, 0.2)) : 0; l.para.set(nx + vx * meia, 0, nz + vz * meia); lim(l.para);
+          { // o pé só pousa onde a perna alcança sem esticar
+            const gy = chao(l.para.x, l.para.z), dy = quadril.y - gy - l.sola, al = Math.sqrt(Math.max((0.965 * l.L) ** 2 - dy * dy, (0.25 * l.L) ** 2)), hx = l.para.x - quadril.x, hz = l.para.z - quadril.z, hd = Math.hypot(hx, hz); if (hd > al) { l.para.x = quadril.x + hx * al / hd; l.para.z = quadril.z + hz * al / hd; }
+          } l.para.x += vx * resta; l.para.z += vz * resta;
           const s = clamp(l.t, 0, 1), q = suave(0, 1, s); l.fixo.lerpVectors(l.de, l.para, q); const arco = Math.sin(Math.PI * Math.pow(s, 0.85)); l.alto = arco * (l.tras ? 0.085 : 0.075) * S * lerp(0.85, 1.4, kr) * (cfg.passo ?? 1);
           const fora = arco * 0.04 * S * l.lado; l.fixo.x += cz * fora; l.fixo.z -= sx * fora; l.rumo = l.rumoDe + anguloCurto(Rumo - l.rumoDe) * q; l.rol = lerp(l.rolIni ?? 0, -0.14, suave(0.1, 0.75, s)) * (1 - suave(0.85, 1, s));
-          if (l.t >= 1) { l.modo = 'apoio'; l.alto = 0; l.fixo.copy(l.para); l.rol = 0; l.rumo = Rumo; if (terra > 0.4) this.eventos.pisar?.(l, l.fixo.x, l.fixo.z, lerp(0.5, 1, kr)); }
+          if (l.t >= 1) { l.modo = 'apoio'; l.tApoio = 0; l.cedo = false; l.alto = 0; l.fixo.copy(l.para); l.rol = 0; l.rumo = Rumo; if (terra > 0.4) this.eventos.pisar?.(l, l.fixo.x, l.fixo.z, lerp(0.5, 1, kr)); }
         } else { l.alto = 0; const u = mov ? clamp((p / duty - 0.60) / 0.40, 0, 1) : 0; l.rol = amortece(l.rol, (l.tras ? 0.55 : 0.40) * u * u * this.andar, 22, dt); l.rolIni = l.rol; }
         // alvo do tornozelo no solo
-        const gx = l.fixo.x, gz = l.fixo.z, g = chao(gx, gz), eN = 0.10; _n.set(chao(gx - eN, gz) - chao(gx + eN, gz), 2 * eN, chao(gx, gz - eN) - chao(gx, gz + eN)).normalize(); l.normal.lerp(_n, 1 - Math.exp(-14 * dt)).normalize();
+        const gx = l.fixo.x, gz = l.fixo.z, g = chao(gx, gz), eN = 0.10 * Math.min(1, S); _n.set(chao(gx - eN, gz) - chao(gx + eN, gz), 2 * eN, chao(gx, gz - eN) - chao(gx, gz + eN)).normalize(); l.normal.lerp(_n, 1 - Math.exp(-14 * dt)).normalize();
         const ang = l.rumo + l.lado * abre; _a.set(Math.sin(ang), 0, Math.cos(ang)); const fr = _a.addScaledVector(l.normal, -_a.dot(l.normal)).normalize();
         const latv = _b.crossVectors(l.normal, fr).normalize();                                          // eixo de rolamento do pé
-        const cR = Math.cos(l.rol), sR = Math.sin(l.rol);                                                 // pivô na bola do pé
-        _t.set(gx, g + l.alto, gz).addScaledVector(l.normal, l.sola * cR + l.comp * sR).addScaledVector(fr, l.comp * (1 - cR) + l.sola * sR);
+        // pivô na bola do pé; no fim do apoio o calcanhar sobe o quanto for preciso para a perna continuar alcançando
+        const poe = () => { const cR = Math.cos(l.rol), sR = Math.sin(l.rol); return _t.set(gx, g + l.alto, gz).addScaledVector(l.normal, l.sola * cR + l.comp * sR).addScaledVector(fr, l.comp * (1 - cR) + l.sola * sR); };
+        poe(); if (l.modo === 'apoio') for (let q = 0, D = _t.distanceTo(quadril); q < 10 && l.rol < 1.1 && D > 0.984 * l.L; q++) { l.rol += 0.11; poe(); const n = _t.distanceTo(quadril); if (n >= D) { l.rol -= 0.11; poe(); l.forca = true; break; } D = n; }
         const cima = _c.copy(l.normal).applyAxisAngle(latv, l.rol), frr = _p.copy(fr).applyAxisAngle(latv, l.rol);
         const qPe = _q2.copy(baseFC(frr, cima, _qb).multiply(l.invP));
-        this.#ik(l, quadril, _t, _w.copy(l.polo).applyQuaternion(qR), qPe);
+        this.#ik(l, quadril, _t, _w.copy(l.polo).applyQuaternion(qR), qPe); if (l.modo === 'apoio') { if (l.dobra > 0.990) l.forca = true; tenso = Math.max(tenso, l.dobra); }
       }
       if (nb > 0) this.#remo(l, t, recolhe, e, chao);
       if (nb <= 0) { l.a.quaternion.copy(l.qa); l.b.quaternion.copy(l.qb); l.c.quaternion.copy(l.qc); } else if (nb >= 1) { l.a.quaternion.copy(l.fa); l.b.quaternion.copy(l.fb); l.c.quaternion.copy(l.fc); } else { l.a.quaternion.slerpQuaternions(l.qa, l.fa, nb); l.b.quaternion.slerpQuaternions(l.qb, l.fb, nb); l.c.quaternion.slerpQuaternions(l.qc, l.fc, nb); }
       l.d.quaternion.setFromAxisAngle(l.eixoPe, l.dedos0 - l.rol * 0.8 * (1 - nb));
     }
+    this.abaixa = amortece(this.abaixa, suave(0.955, 1.0, tenso) * 0.10 * this.cApoio * terra, 9, dt);   // pernas muito esticadas: o corpo baixa um pouco
     // ossos intermediários: metade da rotação da junta, para a pele dobrar sem torcer
     for (const [m, j] of this.meias) m.quaternion.identity().slerp(j.quaternion, 0.5);
   }
@@ -230,8 +252,8 @@ export class Animador {
 
   /** IK de dois ossos: comprimentos fixos e torção de repouso preservada */
   #ik(l, H, T, polo, qPe) {
-    const d = _d.copy(T).sub(H); let D = d.length(); const max = l.L * 0.992, mn = Math.abs(l.l1 - l.l2) + l.L * 0.12; l.falta = Math.max(0, D - max); if (D > max) { D = max; d.setLength(D); } else if (D < mn) { D = mn; d.setLength(D); }
-    const l1 = l.l1, l2 = l.l2, a = clamp((l1 * l1 - l2 * l2 + D * D) / (2 * D), -l1, l1), h = Math.sqrt(Math.max(l1 * l1 - a * a, 1e-6)); l.dobra = D / l.L;
+    const d = _d.copy(T).sub(H); let D = d.length(); const max = l.L * 0.992, mn = Math.abs(l.l1 - l.l2) + l.L * 0.12; l.falta = Math.max(0, D - max); const pede = D; if (D > max) { D = max; d.setLength(D); } else if (D < mn) { D = mn; d.setLength(D); }
+    const l1 = l.l1, l2 = l.l2, a = clamp((l1 * l1 - l2 * l2 + D * D) / (2 * D), -l1, l1), h = Math.sqrt(Math.max(l1 * l1 - a * a, 1e-6)); l.dobra = Math.min(pede / l.L, 1.2);
     const tt = _a.copy(d).divideScalar(D), pp = _b.copy(polo).addScaledVector(tt, -polo.dot(tt)).normalize(), nn = _c.crossVectors(pp, tt).normalize().clone();
     const K = pp.multiplyScalar(h).addScaledVector(tt, a).clone(), vv = d.clone().sub(K).normalize(); K.normalize();
     const QA = base(K, nn, Qt()).multiply(l.invA), QB = base(vv, nn, Qt()).multiply(l.invB);

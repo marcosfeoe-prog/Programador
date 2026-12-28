@@ -1,11 +1,14 @@
-// Cinco missões iniciais que rendem moedas. O progresso e as moedas ficam salvos no aparelho.
+// Oito missões que rendem moedas. O progresso e as moedas ficam salvos no aparelho.
 import { TERRITORIOS } from '../fauna/navegacao.js';
 
 export const MISSOES = [
   { id: 'folego', nome: 'Fôlego de crocodilo', texto: 'Passe 20 segundos debaixo d’água.', meta: 20, moedas: 50, un: 's' },
   { id: 'sol', nome: 'Banho de sol', texto: 'Descanse 15 segundos deitado em terra firme.', meta: 15, moedas: 60, un: 's' },
+  { id: 'crescer', nome: 'Deixar de ser filhote', texto: 'Coma até chegar à fase Jovem.', meta: 2, moedas: 100, un: '' },
   { id: 'explorar', nome: 'Reconhecer as águas', texto: 'Visite 4 águas diferentes do pantanal.', meta: 4, moedas: 100, un: '' },
+  { id: 'noite', nome: 'Primeira noite', texto: 'Sobreviva das 18h às 6h sem ser derrotado.', meta: 1, moedas: 120, un: '' },
   { id: 'caca', nome: 'Caçador do rio', texto: 'Abata um Mawsonia e coma 3 pedaços.', meta: 4, moedas: 150, un: '' },
+  { id: 'bando', nome: 'Alfa', texto: 'Já adulto, ruja perto de crocodilos da sua espécie e lidere 2.', meta: 2, moedas: 150, un: '' },
   { id: 'duelo', nome: 'Rei do pedaço', texto: 'Derrote um crocodilo dominante.', meta: 1, moedas: 300, un: '' },
 ];
 
@@ -20,9 +23,9 @@ export class Missoes {
 
   /** observa o jogo e avança as missões */
   atualiza(dt, jg, ctl, fauna) {
-    if (!jg.vivo) return; if (ctl.e.submerso > 0.6) this.soma('folego', dt); if (ctl.meio === 'terra' && jg.anim.deitar > 0.8) this.soma('sol', dt);
+    if (!jg.vivo) return; this.soma('crescer', Math.min(2, jg.fase), true); if (jg.grupo) this.soma('bando', Math.min(2, jg.grupo.membros.length), true); if (ctl.e.submerso > 0.6) this.soma('folego', dt); if (ctl.meio === 'terra' && jg.anim.deitar > 0.8) this.soma('sol', dt);
     this._t -= dt; if (this._t < 0) { this._t = 0.5; for (let i = 0; i < TERRITORIOS.length; i++) { const T = TERRITORIOS[i]; if (!this.est.visitas.includes(i) && ctl.e.nadar > 0.5 && Math.hypot(ctl.e.x - T.x, ctl.e.z - T.z) < T.r) { this.est.visitas.push(i); this.eventos.lugar?.(T); this.soma('explorar', this.est.visitas.length, true); this._sujo = true; } } if (this._sujo) { this._sujo = false; this.salva(); } }
   }
   /** para onde a seta da missão aponta */
-  rumo(jg, fauna) { const m = this.atual, e = jg.e; if (!m || !fauna.nav) return null; if (m.id === 'caca') return fauna.proximo((p) => true, fauna.peixes); if (m.id === 'duelo') return fauna.proximo((c) => c.dominante && c.vivo); if (m.id === 'explorar') { let b = null; TERRITORIOS.forEach((T, i) => { if (this.est.visitas.includes(i)) return; const d = Math.hypot(T.x - e.x, T.z - e.z); if (!b || d < b.d) b = { x: T.x, z: T.z, d, nome: T.nome }; }); return b; } if (m.id === 'folego' && jg.j.ctl.meio === 'terra') { const p = fauna.nav._perto ??= {}; if (!p.t || fauna.t - p.t > 2) { p.t = fauna.t; p.v = fauna.nav.fundo(fauna.r, { x: e.x, z: e.z, r: 24 }); } return p.v ? { ...p.v, d: Math.hypot(p.v.x - e.x, p.v.z - e.z) } : null; } return null; }
+  rumo(jg, fauna) { const m = this.atual, e = jg.e; if (!m || !fauna.nav) return null; if (m.id === 'caca') return fauna.proximo((p) => true, fauna.peixes); if (m.id === 'crescer') return jg.fase === 0 ? null : fauna.proximo((p) => p.vivo, fauna.kalawis); if (m.id === 'bando') return jg.fase >= 4 ? fauna.proximo((c) => c.vivo && c.especie === jg.especie && !c.dominante && !c.alfa && c.grupo !== jg.grupo) : null; if (m.id === 'duelo') return fauna.proximo((c) => c.dominante && c.vivo); if (m.id === 'explorar') { let b = null; TERRITORIOS.forEach((T, i) => { if (this.est.visitas.includes(i)) return; const d = Math.hypot(T.x - e.x, T.z - e.z); if (!b || d < b.d) b = { x: T.x, z: T.z, d, nome: T.nome }; }); return b; } if (m.id === 'folego' && jg.j.ctl.meio === 'terra') { const p = fauna.nav._perto ??= {}; if (!p.t || fauna.t - p.t > 2) { p.t = fauna.t; p.v = fauna.nav.fundo(fauna.r, { x: e.x, z: e.z, r: 24 }); } return p.v ? { ...p.v, d: Math.hypot(p.v.x - e.x, p.v.z - e.z) } : null; } return null; }
 }

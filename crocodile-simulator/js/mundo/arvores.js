@@ -5,6 +5,7 @@ import { sorteador, ruido, lerp, clamp, suave, PI2 } from '../nucleo/util.js';
 
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z), UP = v3(0, 1, 0);
 export const CEL = { escura: 0, clara: 1, amarelo: 2, rosa: 3, caranda: 4, acuri: 5, embauba: 6, arbusto: 7, capimAlto: 8, capimSeco: 9, taboa: 10, samambaia: 11, aguape: 12, casca: 13, cascaClara: 14, regia: 15 };
+const C = CEL;
 function uvCel(c, u, v) { const m = 0.004; return [((c % 4) + lerp(m, 1 - m, u)) / 4, 1 - (Math.floor(c / 4) + 1 - lerp(m, 1 - m, v)) / 4]; }
 
 /** acumula geometria com posição, normal, uv, tinta (oclusão) e vento */
@@ -36,8 +37,11 @@ function curva(a, b, n, r, torto) { const o = []; const s1 = r() * 9, s2 = r() *
 /** Árvore de copa larga. det: 0 = detalhada, 1 = simplificada */
 function frondosa(sem, det, o) {
   const r = sorteador(sem), m = new Molde(), H = o.h, hT = H * o.tronco, sw = (p) => suave(1.2, H, p.y) * 0.9 * (0.5 + 0.06 * Math.hypot(p.x, p.z));
-  const topo = v3(r.entre(-0.5, 0.5), hT, r.entre(-0.5, 0.5)), pts = curva(v3(0, -0.5, 0), topo, det ? 3 : 6, r, 0.12), R = o.raio, raizes = o.raizes ?? 0, fz = r() * 6;
+  const topo = v3(r.entre(-0.5, 0.5), hT, r.entre(-0.5, 0.5)), pts = curva(v3(0, o.escoras ? 1.15 : -0.5, 0), topo, det ? 3 : 6, r, o.torto ?? 0.12), R = o.raio, raizes = o.raizes ?? 0, fz = r() * 6;
   m.tubo(pts, (t, a) => R * (1 - 0.42 * t) * (1 + (raizes ? raizes * Math.exp(-t * 7) * (0.55 + 0.45 * Math.cos(a * 5 + fz)) : 0.35 * Math.exp(-t * 9))), det ? 6 : 10, o.casca, sw, 0.42);
+  if (o.escoras) for (let k = 0; k < o.escoras; k++) { // raízes-escora do mangue: arcos que descem até a lama
+    const a = k * 2.39996 + r() * 0.5, y0 = r.entre(1.0, 2.5), L = r.entre(0.9, 2.3) * (0.5 + y0 * 0.32), b = pts[0].clone().lerp(topo, clamp((y0 - 1.15) / (hT - 1.15), 0, 1)), g = [], n = det ? 3 : 6; for (let i = 0; i <= n; i++) { const t = i / n; g.push(v3(b.x + Math.cos(a) * L * t, y0 * (1 - Math.pow(t, 2.1)) + 0.22 * Math.sin(t * Math.PI) - 1.5 * t * t * t, b.z + Math.sin(a) * L * t)); } m.tubo(g, (t) => 0.062 * (1 - 0.30 * t), det ? 3 : 5, C.casca, () => 0, 0.6, 0.75);
+  }
   const c = v3(topo.x, hT + (H - hT) * 0.47, topo.z), Rx = o.copa, Ry = (H - hT) * 0.56, ocl = (p) => { const q = p.clone().sub(c); q.x /= Rx; q.z /= Rx; q.y /= Ry; return clamp(0.24 + 0.55 * Math.pow(q.length(), 1.5) + 0.24 * q.y, 0.16, 1); };
   const nb = o.galhos, folhas = det ? o.cartas1 : o.cartas0, pontas = [];
   for (let k = 0; k < nb; k++) { // galhos principais distribuídos em espiral
@@ -82,13 +86,31 @@ export function tora(sem, L, R) {
   for (let k = 0; k < 3; k++) { const q = pts[2 + k * 2], a = r() * PI2, e = q.clone().add(v3(Math.cos(a) * R * 3.2, Math.abs(Math.sin(a)) * R * 3.5 + R, r.entre(-0.6, 0.6))); m.tubo([q, q.clone().lerp(e, 0.6), e], (t) => R * 0.24 * (1 - 0.75 * t), 5, CEL.casca, () => 0, 0.5); }
   return m.fecha();
 }
+/** ninho de crocodilo: monte de folhas e lama com ovos à mostra */
+function ninho(sem) {
+  const r = sorteador(sem), m = new Molde(), c = v3(0, -0.6, 0); for (let k = 0; k < 40; k++) { const a = k * 2.4, d = Math.sqrt(k / 40) * 0.95, p = v3(Math.cos(a) * d, 0.42 * (1 - d * d * 0.9) - 0.03, Math.sin(a) * d), f = v3(Math.cos(a + r.entre(-1, 1)), r.entre(-0.45, 0.15), Math.sin(a + r.entre(-1, 1))).normalize(); m.carta(p, f, v3(r.entre(-0.3, 0.3), 1, r.entre(-0.3, 0.3)).normalize(), 0.62, 0.72, k % 3 ? C.arbusto : C.capimSeco, c, (q) => clamp(0.35 + q.y, 0.3, 0.8), () => 0, 0.1, 0.15); }
+  for (let k = 0; k < 9; k++) { const a = k * 2.4, d = 0.05 + 0.19 * Math.sqrt(k / 9), p = v3(Math.cos(a) * d, 0.47, Math.sin(a) * d), t = v3(Math.cos(a * 3), 0.2, Math.sin(a * 3)).normalize().multiplyScalar(0.045); m.tubo([p.clone().addScaledVector(t, -1), p.clone().addScaledVector(t, -0.4), p.clone().addScaledVector(t, 0.4), p.clone().add(t)], (q) => 0.034 * Math.sin(Math.PI * (0.12 + 0.76 * q)), 7, C.cascaClara, () => 0, 0.02, 1); }
+  return m.fecha();
+}
+/** ossada antiga: coluna, costelas e crânio */
+function ossada(sem) {
+  const r = sorteador(sem), m = new Molde(), nada = () => 0, col = curva(v3(0, 0.16, -1.5), v3(0.12, 0.10, 1.1), 10, r, 0.16); m.tubo(col, (t, a) => 0.05 * (1 + 0.35 * Math.cos(t * 62)) * (0.45 + 0.55 * Math.sin(Math.PI * (0.12 + 0.8 * t))), 6, C.cascaClara, nada, 0.6);
+  for (let k = 0; k < 8; k++) for (const s of [1, -1]) { if (r() < 0.16) continue; const p = col[3 + Math.floor(k * 0.75)].clone().add(v3(0, 0, (k % 2) * 0.12)), h = 0.52 * Math.sin(Math.PI * (0.25 + 0.6 * k / 8)); m.tubo([p, p.clone().add(v3(s * 0.26, h * 0.75, 0.02)), p.clone().add(v3(s * 0.44, h * 0.55, 0.05)), p.clone().add(v3(s * 0.46, h * 0.08, 0.10))], (t) => 0.020 * (1 - 0.5 * t), 4, C.cascaClara, nada, 0.6); }
+  m.tubo([v3(0.12, 0.13, 1.15), v3(0.15, 0.17, 1.35), v3(0.18, 0.13, 1.62), v3(0.22, 0.08, 2.05)], (t, a) => (0.15 - 0.10 * t) * (1 + 0.18 * Math.cos(a * 2)) * (t < 0.01 || t > 0.99 ? 0.4 : 1), 8, C.cascaClara, nada, 0.6); return m.fecha();
+}
+function hastes(sem, n, esp, h0, h1, R, cel, deitado = false) { const r = sorteador(sem), m = new Molde(); for (let k = 0; k < n; k++) { const a = k * 2.4 + r(), d = Math.sqrt(r()) * esp, p = v3(Math.cos(a) * d, deitado ? 0.02 + r() * 0.03 : -0.12, Math.sin(a) * d), L = r.entre(h0, h1), b = r() * PI2, e = deitado ? p.clone().add(v3(Math.cos(b) * L, r.entre(0, 0.05), Math.sin(b) * L)) : p.clone().add(v3(r.entre(-0.03, 0.03), L + 0.12, r.entre(-0.03, 0.03))); m.tubo([p, p.clone().lerp(e, 0.55).add(v3(0, deitado ? 0.03 : 0, 0)), e], (t) => R * (1 - 0.62 * t), 4, cel, () => 0, 0.7, 0.85); } return m.fecha(); }
+/** cipós pendurados na copa (o ponto de apoio fica em y = 0 e a planta desce) */
+function cipo(sem) { const r = sorteador(sem), m = new Molde(); for (let k = 0; k < 5; k++) { const a = k * 1.3 + r(), p = v3(Math.cos(a) * 0.5 * r(), 0, Math.sin(a) * 0.5 * r()), L = r.entre(2.2, 4.2), g = [0, 0.33, 0.66, 1].map((t) => v3(p.x + 0.16 * Math.sin(t * 5 + k), -L * t, p.z + 0.14 * Math.cos(t * 4 + k * 2))); m.tubo(g, () => 0.014, 3, C.casca, (q) => clamp(-q.y / 4, 0, 1) * 1.4, 0.6, 0.7); for (let i = 1; i < 4; i++) m.carta(g[i].clone().add(v3(0, 0.5, 0)), v3(r.entre(-0.2, 0.2), -1, r.entre(-0.2, 0.2)).normalize(), v3(Math.cos(a), 0, Math.sin(a)), 0.62, 0.95, C.clara, v3(0, -2, 0), () => 0.75, (q) => clamp(-q.y / 4, 0, 1) * 1.4, 0.8, 0, 0.3); } return m.fecha(); }
+/** cupinzeiro: torre de barro endurecido */
+export function cupim(sem) { const g = pedra(sem, 3), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 0.7, t = clamp((y + 1) / 2, 0, 1), k = lerp(0.92, 0.30, Math.pow(t, 1.3)) * (1 + 0.13 * ruido(p.getX(i) * 4 + sem, t * 6)); p.setXYZ(i, p.getX(i) * k, (t * 2.1 - 0.35) * (1 + 0.08 * ruido(p.getX(i) * 3, p.getZ(i) * 3 + sem)), p.getZ(i) * k); } g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere(); return g; }
+/** seixos: pedrinhas soltas na praia */
+export function seixos(sem) { const r = sorteador(sem), pos = [], nor = [], id = []; for (let k = 0; k < 12; k++) { const g = pedra(sem * 13 + k, 1), p = g.attributes.position, n = g.attributes.normal, a = k * 2.4, d = 0.12 + Math.sqrt(k / 12) * 0.75, s = r.entre(0.035, 0.13), b = pos.length / 3; for (let i = 0; i < p.count; i++) { pos.push(p.getX(i) * s + Math.cos(a) * d, p.getY(i) * s + s * 0.2, p.getZ(i) * s + Math.sin(a) * d); nor.push(n.getX(i), n.getY(i), n.getZ(i)); } for (const i of g.index.array) id.push(b + i); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(id); g.computeBoundingSphere(); g.computeBoundingBox(); return g; }
 export function pedra(sem, sub) {
   const g0 = new THREE.IcosahedronGeometry(1, sub), p = g0.attributes.position, mapa = new Map(), pos = [], id = []; const r = sorteador(sem), ax = r.entre(0.85, 1.25), ay = r.entre(0.55, 0.8), az = r.entre(0.8, 1.15), s = sem * 3.7;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = `${x.toFixed(4)},${y.toFixed(4)},${z.toFixed(4)}`; let j = mapa.get(k); if (j === undefined) { j = pos.length / 3; mapa.set(k, j); let d = 1 + 0.24 * ruido(x * 1.3 + s, y * 1.3 + z * 1.1) + 0.13 * ruido(x * 3.1 - s, z * 3.1 + y * 2.3) + 0.05 * ruido(x * 7 + z * 3, y * 7 + s); const c = Math.max(Math.abs(x * 0.9 + y * 0.35), Math.abs(z * 0.85 - y * 0.4), Math.abs(y)); d *= lerp(1, 0.86 / Math.max(c, 0.62), 0.45); pos.push(x * d * ax, y * d * ay, z * d * az); } id.push(j); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(id); g.computeVertexNormals(); g.computeBoundingSphere(); g.computeBoundingBox(); return g;
 }
 
-const C = CEL;
 /** espécies de árvores: função geradora por nível de detalhe */
 export const ESPECIES = [
   { nome: 'figueira', r: 0.62, gera: (d) => frondosa(11, d, { h: 12.5, tronco: 0.30, raio: 0.52, raizes: 0.95, copa: 6.4, galhos: 8, cartas0: 230, cartas1: 74, folha: 2.7, folhaCel: C.escura, casca: C.casca }) },
@@ -101,6 +123,10 @@ export const ESPECIES = [
   { nome: 'acuri', r: 0.24, gera: (d) => palmeira(101, d, { h: 2.6, inclina: 0.4, raio: 0.19, escamas: 1, casca: C.casca, comp: 3.9, larg: 0.42, f0: 22, f1: 11, folhaCel: C.acuri }) },
   { nome: 'embauba', r: 0.17, gera: (d) => embauba(113, d) },
   { nome: 'seca', r: 0.27, gera: (d) => seca(127, d) },
+  // Manguezal e Cerrado
+  { nome: 'mangue', r: 0.30, gera: (d) => frondosa(139, d, { h: 7.6, tronco: 0.44, raio: 0.17, escoras: d ? 8 : 13, copa: 3.3, galhos: 6, cartas0: 150, cartas1: 50, folha: 1.75, folhaCel: C.escura, casca: C.casca }) },
+  { nome: 'pautorto', r: 0.22, gera: (d) => frondosa(151, d, { h: 4.9, tronco: 0.40, raio: 0.19, torto: 0.42, copa: 2.5, galhos: 7, cartas0: 58, cartas1: 26, folha: 1.35, folhaCel: C.arbusto, casca: C.casca }) },
+  { nome: 'buriti', r: 0.27, gera: (d) => palmeira(163, d, { h: 11.2, inclina: 0.35, raio: 0.20, escamas: 1, casca: C.cascaClara, leque: true, comp: 2.15, larg: 1.02, f0: 32, f1: 14, folhaCel: C.caranda }) },
 ];
 /** plantas baixas: raio máximo de visão relativo e geometria única */
 export const PLANTAS = {
@@ -111,5 +137,14 @@ export const PLANTAS = {
   taboa: () => touceira(13, C.taboa, 5, 1.7, 1.95, 0.15, { raio: 0.45, vento: 0.6 }),
   aguape: () => touceira(17, C.aguape, 5, 0.75, 0.52, 0.5, { raio: 0.42, vento: 0.25 }),
   regia: () => flutuante(19, C.regia, 4, 1.25, 1.35),
+  capimOuro: () => touceira(29, C.capimSeco, 5, 1.25, 1.15, 0.30, { raio: 0.32, vento: 1.0 }),
+  florAmarela: () => touceira(31, C.amarelo, 3, 0.62, 0.62, 0.35, { raio: 0.14, vento: 0.5 }),
+  florRosa: () => touceira(37, C.rosa, 3, 0.58, 0.60, 0.35, { raio: 0.14, vento: 0.5 }),
+  bromelia: () => touceira(41, C.acuri, 6, 0.42, 0.95, 1.25, { raio: 0.06, vento: 0.1 }),
+  pneuma: () => hastes(43, 30, 1.25, 0.10, 0.34, 0.016, C.casca),
+  gravetos: () => hastes(47, 11, 0.8, 0.35, 1.1, 0.016, C.casca, true),
+  ossada: () => ossada(53),
+  ninho: () => ninho(59),
+  cipo: () => cipo(61),
   alga: () => touceira(23, C.capimAlto, 4, 0.9, 1.15, 0.4, { raio: 0.25, vento: 1.6 }),
 };

@@ -35,6 +35,14 @@ def solta(m,J,r,own,extra,prox=.5,nome='',tex=None):
             if not nx: break
             x=nx[0]; vis.add(x); c.append(x)
         cad.append((c,c[0] in viz[c[-1]] and len(c)>2))
+    V=V.copy()
+    for c_,fe_ in cad:      # tira o serrilhado do vinco: a borda vira uma curva
+        c_=np.array(c_)
+        for _ in range(6):
+            Z=V[c_].copy()
+            if fe_: V[c_]=Z*.4+.3*(np.roll(Z,1,0)+np.roll(Z,-1,0))
+            elif len(c_)>4: V[c_[1:-1]]=Z[1:-1]*.4+.3*(Z[:-2]+Z[2:])
+    cen=V[F].mean(1)
     inner=np.where(deg>=2)[0]; dup=np.full(len(V),-1); dup[inner]=len(V)+np.arange(len(inner)); 
     # todas as faces da parte solta (e proximais que so tocam o vertice) usam a copia
     usaT=np.zeros(len(V),bool); FF=F.copy(); rep=D[:,None]&(dup[F]>=0); FF[rep]=dup[F][rep]
@@ -43,50 +51,73 @@ def solta(m,J,r,own,extra,prox=.5,nome='',tex=None):
     lad=np.zeros(len(V2),np.int8); lad[np.unique(FF[D])]=1; tr=np.unique(FF[~D&~prx&perto]); lad[tr[lad[tr]==0]]=2; lad[inner]=5   # borda do tronco
     newF=[FF];newC=[m.C]; k=len(V2)
     ar3=np.linalg.norm(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),axis=1)/2; U=m.C[:,:,:2]; e1,e2=U[:,1]-U[:,0],U[:,2]-U[:,0]; aruv=np.abs(e1[:,0]*e2[:,1]-e1[:,1]*e2[:,0])/2; uc=U.mean(1)
-    # mapa de ilhas do atlas: margem livre (em texels) em torno de cada ponto
+    # cor da pele em volta do corte (media suave dos dois lados), para pintar a dobra
+    pele_=U[:,:,1].max(1)<2; px=lambda q:(np.clip((q[...,1]*TX).astype(int),0,TX-1),np.clip((q[...,0]*TX).astype(int),0,TX-1)); TX=tex.shape[0]
+    ok=np.where(perto&pele_)[0]; cor=np.zeros((len(F),3)); cor[ok]=tex[px(uc[ok])]
+    def vizinhanca(v,mask,raio=.32):
+        q=np.where(mask&pele_&(np.linalg.norm(cen-V[v],axis=1)<2.2*raio*r))[0]
+        if len(q)<3: q=np.where(mask&pele_)[0]; q=q[np.argsort(np.linalg.norm(cen[q]-V[v],axis=1))[:6]]
+        g_=np.exp(-(np.linalg.norm(cen[q]-V[v],axis=1)/(raio*r))**2)*ar3[q]+1e-12; return (cor[q]*g_[:,None]).sum(0)/g_.sum()
+    def normal_em(v,mask):
+        f_,i_=np.where((F==v)&(mask&pele_)[:,None]); return nrm(m.C[f_,i_,2:5].sum(0)) if len(f_) else np.zeros(3)
+    addV=[];addA=[];addE=[[] for _ in ex];addL=[];addB=[]; lat=np.array([np.sign(J[1][0]),0,0.]); NB=12
+    for c,fech in cad:
+        if len(c)<3: continue
+        c=np.array(c); P=V[c]; K=len(c); perna=np.array([dup[x] if dup[x]>=0 else x for x in c])
+        Nt=np.array([normal_em(x,~D) for x in c]); Nl=np.array([normal_em(x,D) for x in c]); Ct=np.array([vizinhanca(x,~D) for x in c]); Cl=np.array([vizinhanca(x,D) for x in c])
+        for _ in range(3):   # cor sem degraus ao longo da borda
+            for q_ in (Ct,Cl): z=q_.copy(); q_[1:-1]=(z[:-2]+2*z[1:-1]+z[2:])/4
+        if not fech:
+            # dobra continua: sai da borda do tronco, vai ate a linha entre as duas pontas do corte e volta pela borda da pata
+            sg=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; La=sg[-1]; sg/=La; M_=P[0]+(P[-1]-P[0])*sg[:,None]; Am=m.A[c[0]]+(m.A[c[-1]]-m.A[c[0]])*sg[:,None]; R=np.linalg.norm(P-M_,axis=1).max(); abre=nrm((P-M_).mean(0)); bs=np.linspace(0,1,NB+1); g=np.zeros((NB+1,K),int); g[0]=c; g[-1]=perna; Q=np.zeros((NB+1,K,3)); base=k
+            for l_,b_ in enumerate(bs):
+                t=1-abs(2*b_-1); t=t*t*(3-2*t)*.5+t*.5; bu=np.sin(2*np.pi*b_)*(.05 if b_<.5 else .10)*R*np.sin(np.pi*np.clip(sg,0,1)); Q[l_]=P*(1-t)+M_*t+lat*bu[:,None]
+                if 0<l_<NB:
+                    for i in range(K):
+                        if i in (0,K-1): g[l_,i]=c[i]; Q[l_,i]=P[i]; continue
+                        g[l_,i]=k; k+=1; addV.append(Q[l_,i]); addA.append(m.A[c[i]]*(1-t)+Am[i]*t); addL.append(3 if b_<=.5 else 4); addB.append((g[0,i],g[-1,i],b_))
+                        for q_,e in enumerate(ex): addE[q_].append(e[c].mean())
+            nn=sum(np.cross(Q[l_,i+1]-Q[l_,i],Q[l_+1,i]-Q[l_,i]) for l_ in range(NB//2) for i in range(K-1)); inv=(nn@lat)<0
+            def canto(l_,i):
+                b_=bs[l_]; N_=nrm((Nt[i] if l_==0 else lat)*max(0,1-2*b_)+(Nl[i] if l_==NB else -lat)*max(0,2*b_-1)+abre*np.sin(np.pi*b_)*.9+(Nt[i]*(1-b_)+Nl[i]*b_)*.25); return np.r_[sg[i],10.*(len(m.memb)+1)+b_,N_]
+            for l_ in range(NB):
+                for i in range(K-1):
+                    q4=[(l_,i),(l_,i+1),(l_+1,i),(l_+1,i+1)]
+                    for t in ((0,1,2),(1,3,2)):
+                        w=[q4[x] for x in ((t[0],t[2],t[1]) if inv else t)]; ids=[g[a_] for a_ in w]
+                        if len(set(ids))<3: continue
+                        newF.append(np.array([ids])); newC.append(np.array([[canto(*a_) for a_ in w]]))
+            Wd=np.linalg.norm(np.diff(Q[:,1:-1],axis=0),axis=2).sum(0).mean() if K>2 else R
+            m.memb.append(dict(tipo='dobra',sg=sg,Ct=Ct,Cl=Cl,La=La,Lm=np.linalg.norm(P[-1]-P[0]),Wd=Wd))
+        else:
+            ce=P.mean(0); R=np.linalg.norm(P-ce,axis=1).max(); arc=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.vstack([P,P[:1]]),axis=0),axis=1))]; te=2*np.pi*arc[:-1]/arc[-1]; AN=(1.,.80,.55,.28)
+            for sd in (0,1):
+                ids=perna if sd else c; alvo=-lat if sd else lat; nn=sum(np.cross(P[i]-ce,P[(i+1)%K]-ce) for i in range(K)); inv=(nn@alvo)<0; nn=nrm(nn)*(-1 if inv else 1); h=(.10 if sd else .05)*R; NN=Nl if sd else Nt
+                Q=[P]+[ce+a*(P-ce)+nn*h*(1-a*a) for a in AN[1:]]; base=k; idx=[ids]
+                for A_ in Q[1:]:
+                    idx.append(np.arange(k,k+K))
+                    for i,v_ in enumerate(A_): addV.append(v_); addA.append(m.A[c].mean(0)); addL.append(4 if sd else 3); addB.append((ids[i],ids[i],0.)); k+=1
+                    for q_,e in enumerate(ex): addE[q_]+=[e[c].mean()]*K
+                topo=k; k+=1; addV.append(ce+nn*h); addA.append(m.A[c].mean(0)); addL.append(4 if sd else 3); addB.append((ids[0],ids[K//2],.5)); [addE[q_].append(e[c].mean()) for q_,e in enumerate(ex)]
+                def canto(j,i):
+                    a_=AN[j] if j<len(AN) else 0.; N_=nrm(nn*(1.2-a_)+NN[i%K]*a_); return np.r_[.5+.5*a_*np.cos(te[i%K]),10.*(len(m.memb)+1)+.5+.5*a_*np.sin(te[i%K]),N_]
+                for j in range(len(AN)):
+                    for i in range(K):
+                        i2=(i+1)%K
+                        T_=[((j,i),(j,i2),(j+1,i)),((j,i2),(j+1,i2),(j+1,i))] if j<len(AN)-1 else [((j,i),(j,i2),(j+1,0))]
+                        for t in T_:
+                            w=(t[0],t[2],t[1]) if inv else t; newF.append(np.array([[idx[a_[0]][a_[1]] if a_[0]<len(AN) else topo for a_ in w]])); newC.append(np.array([[canto(*a_) for a_ in w]]))
+                m.memb.append(dict(tipo='disco',te=te,C=Cl if sd else Ct,R=R))
+    m.V=np.vstack([V2]+[np.array(addV)]) if addV else V2; m.A=np.vstack([A2,np.array(addA)]) if addA else A2; m.F=np.vstack(newF); m.C=np.vstack(newC); lad=np.r_[lad,np.array(addL,np.int8)]; n0=len(V2); m.dobra+=[(n0+i,int(a_),int(b_),float(t)) for i,(a_,b_,t) in enumerate(addB)]
+    ex=[np.r_[e,np.array(x)] if x else e for e,x in zip(ex,addE)]
+    print('  ',nome,'corte: arestas',len(cu),'cadeias',[(len(c),f) for c,f in cad][:6],'pele nova',len(addV),'faces soltas',int(D.sum())); return ex,lad
+def exemplar(m,J,r,n_,tex):
+    """trecho grande e continuo da pele do flanco: da o desenho das escamas da dobra"""
     from PIL import Image,ImageDraw; from scipy.ndimage import distance_transform_edt,minimum_filter,maximum_filter
     from scipy.sparse.csgraph import connected_components
-    TX=1024; ku=np.round(U.reshape(-1,2)*8192).astype(np.int64); _,iu=np.unique(ku[:,0]*100003+ku[:,1],return_inverse=True); iu=iu.reshape(-1,3); g_=sp.coo_matrix((np.ones(len(iu)*2),(np.r_[iu[:,0],iu[:,1]],np.r_[iu[:,1],iu[:,2]])),shape=(iu.max()+1,)*2); _,li=connected_components(g_,False); ilha=li[iu[:,0]]+1
+    V,F=m.V,m.F; U=m.C[:,:,:2]; q=np.where(U[:,:,1].max(1)<2)[0]; F=F[q];U=U[q]; TX=1024; ku=np.round(U.reshape(-1,2)*8192).astype(np.int64); _,iu=np.unique(ku[:,0]*100003+ku[:,1],return_inverse=True); iu=iu.reshape(-1,3); g_=sp.coo_matrix((np.ones(len(iu)*2),(np.r_[iu[:,0],iu[:,1]],np.r_[iu[:,1],iu[:,2]])),shape=(iu.max()+1,)*2); _,li=connected_components(g_,False); ilha=li[iu[:,0]]+1
     im=Image.new('I',(TX,TX),0); dr=ImageDraw.Draw(im)
-    for f in range(len(F)): dr.polygon([tuple(p_) for p_ in (U[f]%1.0)*TX],fill=int(ilha[f]))
-    im=np.asarray(im); marg=distance_transform_edt((minimum_filter(im,3)==maximum_filter(im,3))&(im>0)); px=lambda q:(np.clip((q[...,1]%1*TX).astype(int),0,TX-1),np.clip((q[...,0]%1*TX).astype(int),0,TX-1))
-    cor=tex[px(uc)] if tex is not None else np.zeros((len(F),3))
-    def retalho(mask,ce,fora,R,sd):
-        """area continua do atlas, do mesmo lado do corte e com a cor da pele vizinha, para vestir a tampa"""
-        q=np.where(mask&(np.linalg.norm(cen-ce,axis=1)<5.*r))[0]; ref=np.median(cor[np.where(mask&(np.linalg.norm(cen-ce,axis=1)<2.*r))[0]],axis=0) if sd==0 else np.median(cor[np.where(mask&(np.linalg.norm(cen-J[1],axis=1)<2.2*r)&((n*fora).sum(1)>.2))[0]],axis=0); best=None
-        for f in q[::max(1,len(q)//700)]:
-            loc=np.linalg.norm(cen-cen[f],axis=1)<.5*r; sc=np.sqrt(aruv[loc].sum()/max(ar3[loc].sum(),1e-9)); m_=marg[px(uc[f])]/TX; k_=min(1.,m_/(sc*R)); nota=k_-np.abs(cor[f]-ref).mean()/70.-.02*np.linalg.norm(cen[f]-ce)/r
-            if best is None or nota>best[0]: best=(nota,uc[f],sc*k_*.97,k_)
-        print('     retalho escala %.2f'%best[3]); return best[1],best[2]
-    addV=[];addA=[];addE=[[] for _ in ex];addL=[]; AN=(1.,.82,.60,.36,.14)
-    for c,fech in cad:
-        if len(c)<4: continue
-        c=np.array(c); P=V[c]; ce=P.mean(0); K=len(c); R=np.linalg.norm(P-ce,axis=1).max(); lat=np.array([np.sign(J[1][0]),0,0.])
-        for sd in (0,1):   # 0: tampa do tronco, 1: tampa da pata
-            mask=D if sd else ~D; ids=np.array([dup[x] if (sd and dup[x]>=0) else x for x in c]); alvo=-lat if sd else lat
-            nn=sum(np.cross(P[i]-ce,P[(i+1)%K]-ce) for i in range(K)); inv=(nn@alvo)<0; nn=nrm(nn)*(-1 if inv else 1); h=(.12 if sd else .05)*R
-            tu=nrm(np.cross(nn,[0,1.,0])); tv=np.cross(nn,tu); arc=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.vstack([P,P[:1]]),axis=0),axis=1))]; te=2*np.pi*arc[:-1]/arc[-1]*(-1 if inv else 1)   # angulo por comprimento de borda: a textura nao achata onde a superficie e ingreme
-            RL=max(np.linalg.norm(P-ce,axis=1).max(),arc[-1]/(2*np.pi)); rl=.5*np.linalg.norm(P-ce,axis=1)+.5*arc[-1]/(2*np.pi); uv0,sc=retalho(mask&perto&~prx,ce,lat,RL,sd)
-            Q=[P]+[ce+a*(P-ce)+nn*h*(1-a*a) for a in AN[1:]]+[(ce+nn*h)[None]]; base=k; 
-            for A_ in Q[1:]:
-                for v_ in A_: addV.append(v_); addA.append(m.A[c].mean(0)); addL.append(4 if sd else 3); k+=1
-                for q_,e in enumerate(ex): addE[q_]+=[e[c].mean()]*len(A_)
-            idx=[ids]+[np.arange(base+K*j,base+K*(j+1)) for j in range(len(AN)-1)]; topo=base+K*(len(AN)-1); tri=[]
-            for j in range(len(AN)-1):
-                for i in range(K):
-                    i2=(i+1)%K; a_,b_,c_,d_=idx[j][i],idx[j][i2],idx[j+1][i],idx[j+1][i2]; tri+=[(a_,b_,c_,(j,i),(j,i2),(j+1,i)),(b_,d_,c_,(j,i2),(j+1,i2),(j+1,i))]
-            for i in range(K): i2=(i+1)%K; tri.append((idx[-1][i],idx[-1][i2],topo,(len(AN)-1,i),(len(AN)-1,i2),(len(AN),0)))
-            pos=lambda t:Q[t[0]][t[1]]; Nn={}
-            for t in tri:
-                g_=np.cross(pos(t[4])-pos(t[3]),pos(t[5])-pos(t[3]))*(-1 if inv else 1)
-                for q_ in t[3:]: Nn[q_]=Nn.get(q_,0)+g_
-            def canto(q_):
-                p_=pos(q_)-ce; N_=nrm(Nn[q_]); 
-                if q_[0]==0:
-                    f_,i_=np.where((F==c[q_[1]])&mask[:,None]); N_=nrm(N_*.5+(m.C[f_,i_,2:5].mean(0) if len(f_) else 0))
-                r_=(AN[q_[0]]*rl[q_[1]] if q_[0]<len(AN) else 0.); t_=te[q_[1]] if q_[0]<len(AN) else 0.; return np.r_[uv0+sc*r_*np.array([np.cos(t_),np.sin(t_)]),N_]
-            for t in tri:
-                o_=(0,2,1) if inv else (0,1,2); newF.append(np.array([[t[q_] for q_ in o_]])); newC.append(np.array([[canto(t[3+q_]) for q_ in o_]]))
-    m.V=np.vstack([V2]+[np.array(addV)]) if addV else V2; m.A=np.vstack([A2,np.array(addA)]) if addA else A2; m.F=np.vstack(newF); m.C=np.vstack(newC); lad=np.r_[lad,np.array(addL,np.int8)]
-    ex=[np.r_[e,np.array(x)] if x else e for e,x in zip(ex,addE)]
-    print('  ',nome,'corte: arestas',len(cu),'cadeias',[(len(c),f) for c,f in cad][:6],'tampas',len(addV),'faces soltas',int(D.sum())); return ex,lad
+    for f in range(len(F)): dr.polygon([tuple(p_) for p_ in U[f]*TX],fill=int(ilha[f]))
+    im=np.asarray(im); marg=distance_transform_edt((minimum_filter(im,3)==maximum_filter(im,3))&(im>0)); cen=V[F].mean(1); N=nrm(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]])); e1,e2=U[:,1]-U[:,0],U[:,2]-U[:,0]; aruv=np.abs(e1[:,0]*e2[:,1]-e1[:,1]*e2[:,0]); ar3=np.linalg.norm(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),axis=1); uc=U.mean(1)
+    J=np.array(J); s_=np.sign(J[1][0]); d=np.linalg.norm(cen-(J[0]+[s_*.2,0,.5]),axis=1); q=np.where((N[:,0]*s_>.35)&(d<7*r))[0]; mg=marg[np.clip((uc[q][:,1]*TX).astype(int),0,TX-1),np.clip((uc[q][:,0]*TX).astype(int),0,TX-1)]; sc=np.sqrt(aruv[q]/np.maximum(ar3[q],1e-9)); nota=np.minimum(mg/TX/np.median(sc),1.1*r)/r-.05*d[q]/r; b=q[np.argmax(nota)]
+    mg=marg[int(uc[b][1]*TX),int(uc[b][0]*TX)]/TX; print('   exemplar',n_,'uv',uc[b].round(3),'margem px',round(mg*2048)); return uc[b],mg,float(np.median(sc))

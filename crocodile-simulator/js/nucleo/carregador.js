@@ -30,7 +30,7 @@ export async function carregaTexturas(aoProgredir) {
   await Promise.all(nomes.map(async (n) => {
     const d = await baixa(`assets/texturas/${n}.webp`, (b) => { rec[n] = b; aoProgredir(Object.values(rec).reduce((a, c) => a + c, 0)); });
     const t = new THREE.Texture(await imagem(d, 'image/webp', true)); t.flipY = false; t.name = n;
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = /_n$|ruido|ceu/.test(n) ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.needsUpdate = true; saida[n] = t;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = /_n$|ruido|nuvens/.test(n) ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.needsUpdate = true; saida[n] = t;
   }));
   saida.vegetacao.wrapS = saida.vegetacao.wrapT = THREE.ClampToEdgeWrapping;
   return saida;

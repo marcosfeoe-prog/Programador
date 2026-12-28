@@ -1,7 +1,7 @@
 import sys
 import pickle,io,json,numpy as np
 from geo import *; from unpose import sstep,seg,nrm; from unroll import planform,proj; from mouth import *; from glbw import write
-from solta import solta; from config_rig import CFG,JUNTAS,RAIO,BOCA_ABERTA; from PIL import Image
+from solta import solta,exemplar; from config_rig import CFG,JUNTAS,RAIO,BOCA_ABERTA; from PIL import Image
 from scipy.spatial import cKDTree
 class M:
     """malha soldada + atributos por canto (uv, normal) + atributos por vertice"""
@@ -97,7 +97,7 @@ def build(n):
     corte=dict(one=int(one.sum()),zero=int(zero.sum())); print('  mandibula',corte)
     return esqueleto(n,m,d,c,nW,hinge,jaw,dict(g=g,pl=pl,L=L,u0=u0,u1=u1,lip=lip,zcorner=zcorner,lowtri=lowtri,cut=cut,uv=uv_,mouth_f=mouth_f))
 def esqueleto(n,m,d,c,nW,hinge,jaw,bc):
-    tx=np.asarray(Image.open(f'in/{n}_base.png').convert('RGB').resize((1024,1024),Image.LANCZOS)).astype(float); nF0=len(m.F); solto=np.zeros((4,len(m.V)),np.int8)
+    tx=np.asarray(Image.open(f'in/{n}_base.png').convert('RGB').resize((1024,1024),Image.LANCZOS)).astype(float); nF0=len(m.F); m.memb=[]; m.dobra=[]; m.ex=exemplar(m,JUNTAS[n]['HL'],RAIO[n]['H'],n,tx); solto=np.zeros((4,len(m.V)),np.int8)
     for ki,k in enumerate(('FL','FR','HL','HR')):
         hw=np.clip(m.A[:,:nW],0,None); hw=hw/hw.sum(1,keepdims=True); own=hw[:,1+4*ki:5+4*ki].sum(1)
         ex,lad=solta(m,JUNTAS[n][k],RAIO[n][k[0]],own,[jaw]+list(solto.astype(float)),nome=k,tex=tx)
@@ -136,7 +136,7 @@ def esqueleto(n,m,d,c,nW,hinge,jaw,bc):
     # ---------- patas: cada junta tem uma fracao cumulativa (0 = lado do corpo, 1 = lado da ponta), suavizada na superficie
     legs=('FL','FR','HL','HR'); lw=np.stack([hw[:,1+4*k:5+4*k].sum(1) for k in range(4)],1); best=lw.argmax(1); peso=np.zeros((len(V),0)); trunk=np.ones(len(V)); Lw=[]
     for ki,k in enumerate(legs):
-        J=np.array(JUNTAS[n][k]); r=RAIO[n][k[0]]; own=np.where(best==ki,lw[:,ki],0); own=np.where(own<.04,0,own); lad=np.round(solto[ki]).astype(int); own=np.where((lad==1)|(lad==4),1,np.where((lad==2)|(lad==3)|(lad==5),0,own))
+        J=np.array(JUNTAS[n][k]); r=RAIO[n][k[0]]; own=np.where(best==ki,lw[:,ki],0); own=np.where(own<.04,0,own); lad=np.round(solto[ki]).astype(int); own=np.where((lad==1)|(lad==4),1,np.where((lad==2)|(lad==3)|(lad==5),0,own)); db=[q for q in m.dobra if lad[q[0]] in (3,4)]; dv=np.array([q[0] for q in db],int); da=np.array([q[1] for q in db],int); dp=np.array([q[2] for q in db],int); dt=np.array([q[3] for q in db]); own[dv]=np.where(own[da]==own[dp],own[da],dt)
         calc=J[2]+(J[2]-J[3])*np.array([1,0,1])*(.30 if k[0]=='H' else .12); calc[1]=.5*(J[2][1]+J[3][1])          # calcanhar acompanha o pe
         Ds=[seg(V,J[0],J[1])[0],seg(V,J[1],J[2])[0],np.minimum(seg(V,J[2],J[3])[0],seg(V,calc,J[3])[0]),seg(V,J[3],J[4])[0]]
         c1=sstep(-.55*r,.55*r,Ds[0]-np.minimum(np.minimum(Ds[1],Ds[2]),Ds[3])); c2=sstep(-.40*r,.40*r,np.minimum(Ds[0],Ds[1])-np.minimum(Ds[2],Ds[3]))
@@ -144,8 +144,9 @@ def esqueleto(n,m,d,c,nW,hinge,jaw,bc):
         c0=np.maximum(own,np.where(own>.25,c1,0)); viz=own>.02                                                             # fora da pata: zero
         c0=sstep(.04,.96,c0); c1=np.minimum(c1*viz,c0); c2=np.minimum(c2*viz,c1); c3=np.minimum(c3*viz,c2)
         def liso(x,h): return np.clip(sla.splu((sp.diags(S.M)+h*h*S.L).tocsc()).solve(S.M*x),0,1)
-        c0=liso(c0,.30*r); c1=np.minimum(liso(c1,.26*r),c0); c2=np.minimum(liso(c2,.20*r),c1); c3=np.minimum(liso(c3,.10*r),c2)
-        c0=np.where(lad==3,c0*.75,c0)                                     # a pele que fecha o flanco fica presa ao tronco
+        c0=liso(c0,(.42 if k[0]=='H' else .34)*r); c1=np.minimum(liso(c1,.26*r),c0); c2=np.minimum(liso(c2,.20*r),c1); c3=np.minimum(liso(c3,.10*r),c2)
+        if len(dv):
+            for q in (c0,c1,c2,c3): q[dv]=q[da]*(1-dt)+q[dp]*dt                # dobra: mistura gradual entre as duas bordas
         c1,c2,c3=np.minimum(c1,c0),np.minimum(c2,c0),np.minimum(c3,c0)
         for q in (c0,c1,c2,c3): q[q<.015]=0
         Lw.append((c0,c1,c2,c3))
@@ -248,8 +249,32 @@ def interior(n,g,pl,L,u0,u1,hinge,V,idx,nb,lip,zcorner):
     P=np.vstack(Vv); F=np.vstack(Ff); return dict(V=P,F=F,C=np.vstack(Cc),W=np.vstack(Ww),N=vnormals(P,F))
 def top4(W):
     o=np.argsort(-W,axis=1)[:,:4]; w=np.take_along_axis(W,o,1); w[w<.012]=0; w/=w.sum(1,keepdims=True); q=np.round(w*255).astype(int); q[:,0]+=255-q.sum(1); o=np.where(q>0,o,0); return o.astype(np.uint8),q.astype(np.uint8)
-def tex(n,k,size,q):
-    b=io.BytesIO(); Image.open(f'in/{n}_{k}.png').convert('RGB').resize((size,size),Image.LANCZOS).save(b,'WEBP',quality=q,method=6); return b.getvalue()
+def atlas(n,m,FX=.11):
+    """encolhe o atlas original em altura e pinta, na faixa livre de baixo, a pele das dobras: cor das bordas + escamas do exemplar"""
+    from scipy.ndimage import gaussian_filter as gfi,map_coordinates as mc
+    T=2048; H0=int(round(T*(1-FX))); I={k:np.asarray(Image.open(f'in/{n}_{k}.png').convert('RGB').resize((T,T),Image.LANCZOS)).astype(np.float32) for k in ('base','normal','mr')}
+    O={k:np.zeros((T,T,3),np.float32) for k in I}
+    for k in I: O[k][:H0]=np.asarray(Image.fromarray(I[k].astype(np.uint8)).resize((T,H0),Image.LANCZOS)); O[k][H0:]=O[k][H0-1:H0].mean(1,keepdims=True)
+    uc,mg,sc=m.ex; Hx=max(12.,mg*T*.90); cx,cy=uc[0]*T,uc[1]*T; dens=sc*T; B=I['base']; x0,x1,y0,y1=[int(np.clip(q,0,T)) for q in (cx-Hx-2,cx+Hx+3,cy-Hx-2,cy+Hx+3)]; crop=B[y0:y1,x0:x1]; sg_=Hx*.30; raz=np.clip(crop/np.maximum(np.stack([gfi(crop[...,c],sg_,mode='reflect') for c in range(3)],-1),4),.35,2.2); Lx=crop.mean()
+    am=lambda img,X,Y,ox=0,oy=0:np.stack([mc(img[...,c],[Y-oy,X-ox],order=1,mode='nearest') for c in range(3)],-1)
+    esp=lambda x:(np.abs((x+Hx)%(4*Hx)-2*Hx)-Hx,np.sign((x+Hx)%(4*Hx)-2*Hx))        # repeticao espelhada, sem emenda
+    alt=T-H0-10; tam=[]
+    for q in m.memb: w,h=(q['La']*dens,q['Wd']*dens) if q['tipo']=='dobra' else (2*q['R']*dens,)*2; tam.append([max(24,w),max(24,min(h,alt))])
+    tot=sum(t[0]+10 for t in tam); fe=min(1,(T-10)/max(tot,1)); x=6; rect=[]
+    for q,(w,h) in zip(m.memb,tam):
+        w=int(w*fe-(10*(1-fe))); h=int(h); rect.append((x,H0+5,w,h)); yy,xx=np.mgrid[-4:h+4,-4:w+4]; a=np.clip((xx+.5)/w,0,1); b=np.clip((yy+.5)/h,0,1)
+        if q['tipo']=='dobra':
+            t=1-np.abs(2*b-1); X=(a-.5)*(q['La']*(1-t)+q['Lm']*t)*dens; Y=(b-.5)*q['Wd']*dens; it=lambda C:np.stack([np.interp(a,q['sg'],C[:,c]) for c in range(3)],-1); s=(b*b*(3-2*b))[...,None]; low=it(q['Ct'])*(1-s)+it(q['Cl'])*s; low=low*(1-.10*np.sin(np.pi*b)**2)[...,None]
+        else:
+            dx,dy=a-.5,b-.5; r_=np.clip(2*np.hypot(dx,dy),0,1)[...,None]; te=np.arctan2(dy,dx)%(2*np.pi); X=dx*2*q['R']*dens; Y=dy*2*q['R']*dens; low=np.stack([np.interp(te,np.r_[q['te'],2*np.pi],np.r_[q['C'][:,c],q['C'][0,c]]) for c in range(3)],-1)*r_+q['C'].mean(0)*(1-r_)
+        (mx,sx),(my,sy)=esp(X),esp(Y); ys,xs=slice(H0+1,H0+9+h),slice(x-4,x+w+4)
+        O['base'][ys,xs]=np.clip(low*(1+(am(raz,cx+mx,cy+my,x0,y0)-1)*(1-.62*np.clip(abs(low.mean()-Lx)/60,0,1))),0,255); nn_=am(I['normal'],cx+mx,cy+my)/127.5-1; nn_[...,0]*=np.where(sx==0,1,sx)*.85; nn_[...,1]*=np.where(sy==0,1,sy)*.85; nn_/=np.linalg.norm(nn_,axis=-1,keepdims=True)+1e-6; O['normal'][ys,xs]=(nn_*.5+.5)*255; O['mr'][ys,xs]=am(I['mr'],cx+mx,cy+my); x+=w+10
+    C=m.C; nova=C[:,:,1].max(1)>2; C[~nova,:,1]*=H0/T
+    if nova.any():
+        D=C[nova]; k=np.floor(D[:,:,1]/10).astype(int)-1; R_=np.array(rect,float)[k]; D[:,:,0]=(R_[...,0]+D[:,:,0]*R_[...,2])/T; D[:,:,1]=(R_[...,1]+(D[:,:,1]-10*(k+1))*R_[...,3])/T; C[nova]=D
+    print('   dobras de pele',[(q['tipo'],r[2],r[3]) for q,r in zip(m.memb,rect)]); return O
+def tex(img,size,q):
+    b=io.BytesIO(); Image.fromarray(np.clip(img+.5,0,255).astype(np.uint8)).resize((size,size),Image.LANCZOS).save(b,'WEBP',quality=q,method=6); return b.getvalue()
 def feet(n,d,m,W,idx):
     """orientacao plana de cada pata: o lado que ja esta apoiado (mais horizontal) serve de referencia para o outro"""
     o={}; ang=lambda v:np.arctan2(v[1],v[2]) if abs(np.arctan2(v[1],v[2]))>np.pi/2 else np.arctan2(v[1],np.hypot(v[0],v[2]))
@@ -263,7 +288,7 @@ def feet(n,d,m,W,idx):
             o[a+k]=dict(up=up.round(4).tolist(),frente=fr.round(4).tolist(),sola=float(sola),dedos0=float(dd),fora=float(np.degrees(yaw)*(1 if k=='L' else -1))); print('   pata',a+k,'up',up.round(2),'frente',fr.round(2),'sola %.3f dedos0 %.0f fora %.0f'%(sola,np.degrees(dd),o[a+k]['fora']),len(P))
     return {k:o[k] for k in ('FL','FR','HL','HR')}
 def export(n,path):
-    m,W,B,idx,I,d,_=build(n); sc=CFG[n]['scale']; ft=feet(n,d,m,W,idx)
+    m,W,B,idx,I,d,_=build(n); sc=CFG[n]['scale']; TX_=atlas(n,m); ft=feet(n,d,m,W,idx)
     # separa vertices por canto (uv/normal distintos)
     key=np.c_[m.F.reshape(-1,1),np.round(m.C.reshape(-1,5)*[8192,8192,200,200,200]).astype(int)]; u,first,inv=np.unique(key,axis=0,return_index=True,return_inverse=True); vi=m.F.reshape(-1)[first]; C=m.C.reshape(-1,5)[first]; idxs=inv.ravel().reshape(-1,3)
     # copia invertida das abas dos dentes (visiveis por dentro)
@@ -286,7 +311,7 @@ def export(n,path):
         if q.sum()>4 and (nm.startswith(('cauda','torax','lombar','quadril','peito','pescoco'))): rb[nm]=round(float((p[1]-np.percentile(Q[q,1],3))*sc),4)
     meta['raio_ventral']=rb; meta['boca_repouso']=BOCA_ABERTA[n]['abertura'] if n in BOCA_ABERTA else 0; nodes[0]['extras']=meta
     nodes.append(dict(name='malha',mesh=0,skin=0)); S=2048
-    imgs=[(tex(n,'base',S,86),'image/webp','cor'),(tex(n,'normal',S,88),'image/webp','normal'),(tex(n,'mr',1024,80),'image/webp','rugosidade')]
+    imgs=[(tex(TX_['base'],S,86),'image/webp','cor'),(tex(TX_['normal'],S,88),'image/webp','normal'),(tex(TX_['mr'],1024,80),'image/webp','rugosidade')]
     mats=[dict(name='pele',doubleSided=True,pbrMetallicRoughness=dict(baseColorTexture=dict(index=0),metallicRoughnessTexture=dict(index=2),metallicFactor=0,roughnessFactor=1),normalTexture=dict(index=1)),dict(name='boca',doubleSided=True,pbrMetallicRoughness=dict(metallicFactor=0,roughnessFactor=.5))]
     write(path,[dict(attrs=a1,idx=F,material=0)]+([dict(attrs=a2,idx=I['F'],material=1)] if I else []),nodes=dict(nodes=nodes,roots=[0,len(nodes)-1]),skin=dict(joints=list(range(len(B))),ibm=np.array(ibm)),images=imgs,materials=mats[:2 if I else 1])
     import os; print(n,'OK: ossos',len(B),'verts',len(vi2),'tris',len(F),'MB %.2f'%(os.path.getsize(path)/1e6),'comprimento %.2f m'%meta['comprimento'],'texturas',[len(i[0])//1024 for i in imgs],'ventre',meta['ventre'],'dorso',meta['dorso'])

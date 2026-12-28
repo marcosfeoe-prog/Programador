@@ -14,7 +14,7 @@ tools/rig/gera.sh Marshside_Sentinel.glb Armored_Alligator.glb Armored_Prehistor
 | 1 | `insp.py`, `glb.py` | lê o GLB, extrai malha e texturas |
 | 2 | `spine.py`, `geo.py` | acha a linha central do corpo cortando a superfície |
 | 3 | `unpose.py`, `config_rig.py` | desfaz a curva da pose original e gera a pose neutra |
-| 4 | `solta.py` | separa joelho, canela e pé da barriga quando a escultura os trouxe soldados, e fecha os dois lados com pele |
+| 4 | `solta.py` | separa joelho, canela e pé da barriga quando a escultura os trouxe soldados, e liga os dois lados com uma dobra de pele própria, pintada a partir das cores em volta |
 | 5 | `finalize.py`, `mouth.py`, `unroll.py`, `lat.py`, `glbw.py` | ossos, pesos suaves, mandíbula, interior da boca e gravação |
 | 6 | `peixe.py` | cabeça, mandíbula, brânquias, 8 segmentos de cauda e 7 nadadeiras do Mawsonia |
 | 7 | `kalawi.py` | modela o Kalawi do zero: corpo, nadadeiras, escamas e esqueleto |

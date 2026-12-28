@@ -2,12 +2,15 @@
 // Todos os materiais do mundo passam por `atmosfera(material)`, então a transição
 // ar/água é única e contínua para terreno, plantas e crocodilo.
 import * as THREE from 'three';
-import { SOL } from '../config.js';
+import { GLSL_UV } from '../mundo/relevo.js';
 
 export const U = {
   uTempo: { value: 0 },
-  uSol: { value: new THREE.Vector3(...SOL.dir).normalize() },
-  uCorSol: { value: new THREE.Color(...SOL.cor).multiplyScalar(SOL.forca) },
+  uSol: { value: new THREE.Vector3(1, 0.1, 0).normalize() },      // direção da luz principal (sol de dia, lua à noite)
+  uCorSol: { value: new THREE.Color(1, 1, 1) },
+  uDia: { value: new THREE.Color(1, 1, 1) },                      // luz ambiente relativa: 1 no fim de tarde, ~0,01 à noite
+  uSolCeu: { value: new THREE.Vector3(1, 0, 0) }, uLuaCeu: { value: new THREE.Vector3(0, -1, 0) }, uNoite: { value: 0 },
+  uIV: { value: 0 },                                              // iluminador infravermelho da visão noturna
   uHorizonte: { value: null },            // textura 1D: cor do horizonte por azimute
   uNevoa: { value: 0.0034 },
   uAguaCor: { value: new THREE.Color(0.052, 0.058, 0.026) },   // luz espalhada pela água turva
@@ -24,7 +27,7 @@ export const U = {
   uCroc: { value: Array.from({ length: 7 }, () => new THREE.Vector4(0, -99, 0, 0)) },
 };
 
-export const GLSL_VERT = /* glsl */`
+export const GLSL_VERT = GLSL_UV + /* glsl */`
 varying vec3 vMundo; varying vec4 vNevoa;
 uniform sampler2D uHorizonte; uniform float uNevoa; uniform vec3 uSol;
 vec4 nevoaAr(vec3 wp){
@@ -39,9 +42,9 @@ vec4 nevoaAr(vec3 wp){
   return vec4(c, clamp(f, 0.0, 0.97));
 }`;
 
-export const GLSL_FRAG = /* glsl */`
+export const GLSL_FRAG = GLSL_UV + /* glsl */`
 varying vec3 vMundo; varying vec4 vNevoa;
-uniform vec3 uAguaCor, uAguaExt; uniform float uTempo, uEspelho, uSubmerso; uniform sampler2D uRuido;
+uniform vec3 uAguaCor, uAguaExt, uDia; uniform float uTempo, uEspelho, uSubmerso, uIV; uniform sampler2D uRuido;
 float causticas(vec2 p){
   float a = texture2D(uRuido, p * 0.16 + vec2(uTempo * 0.012, uTempo * 0.017)).g;
   float b = texture2D(uRuido, p * 0.19 + vec2(-uTempo * 0.015, uTempo * 0.009) + 0.37).g;
@@ -57,7 +60,7 @@ vec3 aplicaAr(vec3 c, vec3 wp){
     float prof = max(-py, 0.0);
     // luz do sol filtrada pela coluna d'água + cáusticas suaves
     vec3 filtro = exp(-uAguaExt * mix(0.34, 0.5, uSubmerso) * prof);
-    if (prof > 0.0 && prof < 5.0) filtro *= 1.0 + (causticas(wp.xz + wp.y * 0.6) - 0.28) * 1.7 * smoothstep(0.0, 0.25, prof) * exp(-prof * 0.55);
+    if (prof > 0.0 && prof < 5.0) filtro *= 1.0 + (causticas(wp.xz + wp.y * 0.6) - 0.28) * 1.7 * min(uDia.g * 1.3, 1.0) * smoothstep(0.0, 0.25, prof) * exp(-prof * 0.55);
     c *= filtro;
     vec3 tr = exp(-uAguaExt * uw);
     vec3 meio = uAguaCor * mix(1.0, exp(-max(-mix(py, cy, 0.5), 0.0) * 0.16), uSubmerso);
@@ -85,7 +88,10 @@ export function atmosfera(mat, extra, chave = '') {
       .replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = aplicaAr(gl_FragColor.rgb, vMundo);\n#include <tonemapping_fragment>');
     if (ambiente) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', /* glsl */`
       #include <lights_fragment_begin>
-      irradiance += PI * mix(uAmbChao, uAmbCeu, 0.5 + 0.5 * dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));`);
+      irradiance += PI * uDia * mix(uAmbChao, uAmbCeu, 0.5 + 0.5 * dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));`);
+    else s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n iblIrradiance *= uDia; radiance *= uDia;');
+    // iluminador da visão noturna: sai da câmera e cai com a distância
+    s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n if (uIV > 0.0) { float dI = length(vViewPosition); reflectedLight.directDiffuse += diffuseColor.rgb * uIV * (0.30 + 0.70 * abs(dot(normal, vViewPosition / dI))) / (1.0 + dI * dI * 0.010); }');
     if (extra) extra(s);
   };
   mat.customProgramCacheKey = () => mat.type + '|' + chave;

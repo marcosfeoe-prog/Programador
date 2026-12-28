@@ -3,6 +3,7 @@ import { clamp, lerp, suave, amortece, anguloCurto, Mola } from '../nucleo/util.
 import { colide } from '../mundo/colisao.js';
 import { LIMITE, OXIGENIO } from '../config.js';
 import { uLinha } from './modelo.js';
+import { velPorte } from './animador.js';
 
 const emp = { x: 0, z: 0 }, a_ = (c) => c.a.cApoio;
 
@@ -12,7 +13,7 @@ export class Controlador {
     this.e = { x: 0, y: 0, z: 0, rumo: 0, vel: 0, giro: 0, vx: 0, vz: 0, vy: 0, nadar: 0, submerso: 0, olharY: 0, olharP: 0, erguer: false };
     this.rumoVel = 0; this.mergulhando = false; this.subindo = false; this.oxigenio = 1; this.exausto = false; this.meio = 'terra'; this.prof = 0; this.yM = new Mola(0, 10); this.molhado = 0; this.impulso = 0; this.tempo = 0; this.bateu = 0; this.toque = 0; this.colisao = true; this.distancia = 0;
   }
-  troca(modelo, anim) { this.m = modelo; this.a = anim; this.cfg = modelo.cfg; const S = modelo.escala; this.flutua = -(modelo.info.dorso - (modelo.cfg.emerso ?? 0.066)) * S; this.ventre = modelo.info.ventre * S; this.vm = Math.sqrt(S); this.agil = modelo.cfg.agil ?? 1; this.sondas = [[anim.centro + anim.compPescoco + 0.30, 0.15], [anim.centro + 0.12, 0.24], [0, 0.28], [-anim.centro, 0.26], [-anim.centro - 0.55, 0.18]].map(([o, r]) => [o, r * S]); }
+  troca(modelo, anim) { this.m = modelo; this.a = anim; this.cfg = modelo.cfg; const S = modelo.escala; this.flutua = -(modelo.info.dorso - (modelo.cfg.emerso ?? 0.066)) * S; this.ventre = modelo.info.ventre * S; this.vm = velPorte(S) * (this.bonusV ?? 1); this.k = clamp(S, 0.3, 1); this.agil = (modelo.cfg.agil ?? 1) * (this.bonusA ?? 1) * (1 + 0.55 * Math.max(0, 1 - S)); this.sondas = [[anim.centro + anim.compPescoco + 0.30 * S, 0.15], [anim.centro + 0.12 * S, 0.24], [0, 0.28], [-anim.centro, 0.26], [-anim.centro - 0.55 * S, 0.18]].map(([o, r]) => [o, r * S]); }
   poe(x, z, rumo) {
     const e = this.e; Object.assign(e, { x, z, rumo, vel: 0, giro: 0, vx: 0, vz: 0, vy: 0, nadar: 0, submerso: 0 }); this.rumoVel = rumo; const g = this.#solo(); e.y = Math.max(g + a_(this), this.flutua); this.yM.fixa(e.y); this.mergulhando = this.subindo = false; this.a.reposiciona();
   }
@@ -23,7 +24,7 @@ export class Controlador {
     const e = this.e, c = this.cfg, a = this.a; this.tempo += dt;
     const forca = Math.min(1, Math.hypot(ent.mx, ent.my)), quer = forca > 0.08, corre = ent.correr && quer;
     const g = this.#solo(); this.prof = Math.max(0, -this.chao(e.x, e.z));
-    const yChao = g + a.apoio, nadaAlvo = suave(0.0, 0.20, this.flutua - yChao);
+    const yChao = g + a.apoio, nadaAlvo = suave(0.0, 0.20 * this.k, this.flutua - yChao);
     // ---------- direção ----------
     const agua = e.nadar; let giroAlvo = 0, fator = 1;
     if (quer) {
@@ -36,15 +37,15 @@ export class Controlador {
     // ---------- velocidade: aceleração progressiva e inércia ----------
     const vmT = (corre ? c.corre : c.anda) * this.vm, vmA = (corre ? c.nadaRapido : c.nada) * this.vm; const sx = Math.sin(e.rumo), cz = Math.cos(e.rumo);
     const incl = (this.chao(e.x + sx * 1.2, e.z + cz * 1.2) - this.chao(e.x - sx * 0.4, e.z - cz * 0.4)) / 1.6;
-    const molha = suave(0.05, 0.45, this.prof) * (1 - agua); let vm = lerp(vmT * clamp(1 - Math.max(incl, 0) * 1.25 + Math.max(-incl, 0) * 0.25, 0.3, 1.12) * (1 - 0.25 * molha), vmA, agua);
-    let va = quer ? vm * forca * fator * (1 - suave(0.25, 0.7, a.deitar)) : 0; if (a.mordendo && agua < 0.5) va *= 0.5;
+    const molha = suave(0.05, 0.45, this.prof) * (1 - agua); let vm = lerp(vmT * clamp(1 - Math.max(incl, 0) * 1.25 + Math.max(-incl, 0) * 0.25, 0.3, 1.12) * (1 - suave(0.80, 1.15, incl)) * (1 - 0.25 * molha), vmA, agua);
+    let va = quer ? vm * forca * fator * (this.fator ?? 1) * (1 - suave(0.25, 0.7, a.deitar)) : 0; if (a.mordendo && agua < 0.5) va *= 0.5; if (a.tRugido >= 0) va *= 0.25;
     const ac = va > e.vel ? lerp(corre ? 2.3 : 1.5, corre ? 2.6 : 1.5, agua) : lerp(3.4, 0.85 + 0.35 * e.vel, agua); e.vel += clamp(va - e.vel, -ac * dt, ac * dt);
     if (this.impulso > 0) { this.impulso -= dt; if (this.impulso < 0.36 && this.impulso > 0.20) e.vel += lerp(7.5, 13, agua) * dt; }
     this.rumoVel += anguloCurto(e.rumo - this.rumoVel) * (1 - Math.exp(-lerp(11, 2.6, agua) * dt));
     e.vx = Math.sin(this.rumoVel) * e.vel; e.vz = Math.cos(this.rumoVel) * e.vel; e.x += e.vx * dt; e.z += e.vz * dt; this.distancia += e.vel * dt;
     if (this.colisao) this.#colisoes(dt);
     // ---------- vertical ----------
-    const sF = a.centro * 1.35 + e.vel * 0.10, min = Math.max(this.gMax, agua > 0.5 ? this.chao(e.x + Math.sin(e.rumo) * sF, e.z + Math.cos(e.rumo) * sF) - 0.05 : -99) + this.ventre * 0.96, podeMergulhar = this.flutua - min > 0.30 && agua > 0.6, submAntes = e.submerso;
+    const sF = a.centro * 1.35 + e.vel * 0.10, min = Math.max(this.gMax, agua > 0.5 ? this.chao(e.x + Math.sin(e.rumo) * sF, e.z + Math.cos(e.rumo) * sF) - 0.05 : -99) + this.ventre * 0.96, podeMergulhar = this.flutua - min > 0.30 * this.k && agua > 0.6, submAntes = e.submerso;
     if (ent.mergulhar && !this.mergulhando && podeMergulhar && !this.exausto) { this.mergulhando = true; this.subindo = false; this.toque = 0.95; } else if (ent.mergulhar && !this._mAnt && !this.mergulhando) { if (agua > 0.4 && !podeMergulhar) this.eventos.aviso?.('Raso demais para mergulhar'); else if (this.exausto) this.eventos.aviso?.('Sem fôlego — respire na superfície'); }
     this._mAnt = ent.mergulhar; this.toque = Math.max(0, this.toque - dt);
     if (ent.subir && this.mergulhando) this.subindo = true;
@@ -56,11 +57,11 @@ export class Controlador {
       if (nadaAlvo < 0.5) { this.mergulhando = false; this.yM.fixa(y); } e.y = y; e.nadar = amortece(e.nadar, 1, 5, dt);
       if (y - min < 0.10 && Math.abs(e.vel) < 0.7 && !this.subindo) e.noFundo = true; else e.noFundo = false;
     } else {
-      e.noFundo = false; const bal = 0.014 * Math.sin(this.tempo * 1.1) + 0.008 * Math.sin(this.tempo * 1.9 + 1), afunda = 0.035 * suave(2.2, 4.6, e.vel) * -1;
+      e.noFundo = false; const bal = (0.014 * Math.sin(this.tempo * 1.1) + 0.008 * Math.sin(this.tempo * 1.9 + 1)) * this.k, afunda = 0.035 * suave(2.2, 4.6, e.vel) * -1;
       const nA = e.nadar; e.nadar = amortece(e.nadar, nadaAlvo, 4.2, dt); const alvo = Math.max(yChao, lerp(yChao, this.flutua + bal - afunda, nadaAlvo)), ant = e.y; e.y = this.yM.passo(alvo, dt, yChao > e.y ? 13 + 2 * Math.abs(e.vel) : lerp(13, 5.5, e.nadar)); e.vy = (e.y - ant) / Math.max(dt, 1e-3) * (e.nadar > 0.5 ? 0.35 : 0);
       if (nA < 0.5 && e.nadar >= 0.5 && e.vel > 1.0) this.eventos.respingo?.(e.x + sx * a.centro * 1.4, e.z + cz * a.centro * 1.4, clamp(e.vel / 3.2, 0.25, 1));
     }
-    e.submerso = suave(0.10, 0.55, this.flutua - e.y); if (submAntes < 0.5 && e.submerso >= 0.5) this.eventos.imersao?.(true); if (submAntes >= 0.5 && e.submerso < 0.5) this.eventos.imersao?.(false);
+    e.submerso = suave(0.10 * this.k, 0.55 * this.k, this.flutua - e.y); if (submAntes < 0.5 && e.submerso >= 0.5) this.eventos.imersao?.(true); if (submAntes >= 0.5 && e.submerso < 0.5) this.eventos.imersao?.(false);
     // ---------- oxigênio ----------
     if (e.submerso > 0.6) { this.oxigenio = Math.max(0, this.oxigenio - dt / OXIGENIO * (corre ? 1.7 : 1)); if (this.oxigenio === 0 && !this.exausto) { this.exausto = true; this.subindo = true; this.eventos.aviso?.('Fôlego esgotado — subindo'); } } else { this.oxigenio = Math.min(1, this.oxigenio + dt / 9); if (this.oxigenio > 0.3) this.exausto = false; }
     // ---------- meio e pele molhada ----------
@@ -68,9 +69,10 @@ export class Controlador {
     if (e.nadar > 0.4) this.molhado = Math.min(1, this.molhado + dt * 2); else this.molhado = Math.max(0, this.molhado - dt / 30); this.m.uMolhado.value = this.molhado; uLinha.value = 0.015;
     // ---------- olhar ----------
     const rel = anguloCurto(camY - e.rumo), pes = Math.abs(rel) < 2.0 ? 1 : 0; e.olharY = amortece(e.olharY, (quer ? clamp(anguloCurto(camY + Math.atan2(-ent.mx, ent.my) - e.rumo), -0.9, 0.9) * 0.8 : clamp(rel, -0.7, 0.7) * pes), 4, dt); if (this.errBote !== null) e.olharY = amortece(e.olharY, clamp(this.errBote * 1.3, -0.85, 0.85), 16, dt); e.olharP = amortece(e.olharP, clamp(camP, -0.3, 0.3) * pes * 0.5, 4, dt); e.erguer = quer;
-    if (this.semAnimacao) { a.pausado(e); this.dtA = 0; } else if ((this.passo ?? 1) > 1) { this.dtA = (this.dtA ?? 0) + dt; if (this.vez) { a.atualiza(Math.min(this.dtA, 0.12), e, this.chao); this.dtA = 0; } else this.m.raiz.position.set(e.x, e.y, e.z); } else a.atualiza(dt, e, this.chao);
+    if (this.semAnimacao) { a.pausado(e); this.dtA = 0; } else if ((this.passo ?? 1) > 1) { this.dtA = (this.dtA ?? 0) + dt; if (this.vez) { a.atualiza(Math.min(this.dtA, 0.12), e, this.chao); this.dtA = 0; } } else a.atualiza(dt, e, this.chao);
   }
   /** presa: ponto do corpo visado (opcional) — gira o bote na direção dele */
+  rugir() { if (!this.a.rugir()) return false; this.a.ocioso = Math.min(this.a.ocioso, 1.5); return true; }
   morder(presa = null) { if (this.a.morder()) { this.presa = presa; this.impulso = 0.55; this.a.ocioso = Math.min(this.a.ocioso, 1.5); return true; } return false; }
   #colisoes(dt) {
     const e = this.e; this.bateu = Math.max(0, this.bateu - dt);
