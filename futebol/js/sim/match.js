@@ -14,11 +14,12 @@ import { keeperThink, keeperSave } from './keeper.js';
 export const DT = 1 / 60;
 const norm = (v) => clamp((v - 35) / 60, 0, 1);
 
+// skill/react/noise: rivais; tk: chance de roubarem do usuário; aim: ajuda na escolha do passe
 export const DIFF = {
-  facil: { name: 'Amador', skill: 0.86, react: 0.34, noise: 0.05 },
-  normal: { name: 'Profissional', skill: 0.95, react: 0.24, noise: 0.028 },
-  dificil: { name: 'Craque', skill: 1.02, react: 0.17, noise: 0.016 },
-  lenda: { name: 'Lenda', skill: 1.09, react: 0.11, noise: 0.008 },
+  facil: { name: 'Amador', skill: 0.86, react: 0.34, noise: 0.05, tk: 0.6, aim: 12, gap: 1.9, cut: 0.62, lag: 0.4 },
+  normal: { name: 'Profissional', skill: 0.95, react: 0.24, noise: 0.028, tk: 0.78, aim: 9, gap: 1.4, cut: 0.8, lag: 0.2 },
+  dificil: { name: 'Craque', skill: 1.02, react: 0.17, noise: 0.016, tk: 0.92, aim: 7, gap: 1.1, cut: 0.93, lag: 0.05 },
+  lenda: { name: 'Lenda', skill: 1.09, react: 0.11, noise: 0.008, tk: 1.02, aim: 5, gap: 0.95, cut: 1.0, lag: 0 },
 };
 
 export class Match {
@@ -64,6 +65,7 @@ export class Match {
   makeTeam(c, i) {
     const user = this.cfg.user === i;
     const d = DIFF[this.cfg.diff] || DIFF.normal;
+    this.lvl = d;
     const hasUser = this.cfg.user === 0 || this.cfg.user === 1;
     const ai = !hasUser ? { skill: 1, react: 0.18, noise: 0.018 } : user ? { skill: 1, react: 0.16, noise: 0.014 } : d;
     const T = {

@@ -58,5 +58,6 @@ for (let i = 0; i < N; i++) {
 console.log(results);
 const out = {};
 for (const k in sum) out[k] = Math.round((sum[k] / N) * 100) / 100;
-console.log('médias por partida (dois times somados):', out);
+if (process.argv[6]) console.log('médias por partida (dois times somados):', out);
+console.log(`por jogo: gols ${out.gols}, chutes ${out.sh}, no alvo ${out.on}, xG ${out.xg}, defesas ${out.sv}, escanteios ${out.co}, faltas ${out.fo}, impedimentos ${out.of}, desarmes ${out.tk}, cartões ${out.yc}/${out.rc}`);
 console.log(`${((Date.now() - t0) / N / 1000).toFixed(2)} s por partida; passes certos ${((sum.ok / sum.pa) * 100).toFixed(0)}%`);

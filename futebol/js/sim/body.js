@@ -178,7 +178,7 @@ export function runAct(m, p) {
   } else if (a.k === 'throw' || a.k === 'gkthrow' || a.k === 'punt') {
     if (!a.done && a.t >= a.c) {
       a.done = true;
-      a.fn();
+      if (a.fn) a.fn();
     }
   } else if (a.k === 'tackle') {
     if (!a.done && a.t >= a.c) {
@@ -322,7 +322,7 @@ export function contact(m) {
     // Adversário colado na bola: só rouba se ela estiver longe do pé do dono.
     const dc = hyp(b.x - m.ctrl.x, b.z - m.ctrl.z);
     if (m.ctrl.team === p.team) return;
-    if (dc < nd + 0.42 && dc < 1.15) return;
+    if (dc < nd + 0.58 && dc < 1.25) return;
     p.tk++;
     m.T(p).st.tk++;
   } else if (!mine && m.kick.live !== false && age < 4) {
@@ -330,6 +330,7 @@ export function contact(m) {
     const block = m.kick.kind === 'shot';
     let pr = block ? (nd < 0.42 ? 0.72 : 0.22) : clamp(1.06 - (rel - 7) * 0.046 + p.n.def * 0.34 - (age < 0.18 ? 0.35 : 0) - (nd > 0.6 ? 0.12 : 0), 0.12, 0.97);
     if (block && age < 0.1) pr *= 0.6;
+    if (!block && m.user.team === m.kick.team) pr *= m.lvl.cut;
     if (!m.rng.chance(pr)) {
       p.miss = m.kick.id;
       return;
@@ -350,7 +351,9 @@ export function contact(m) {
   const wasLoose = m.ctrl !== p;
   gain(m, p);
   const err = rel * (0.05 + 0.2 * (1 - p.n.ctl)) * (0.4 + m.rng.next() * 0.9) * (m.kick.to === p ? 0.75 : 1);
-  const dir = hyp(p.dx, p.dz) > 0.2 && p.sp > 1 ? Math.atan2(p.dx, p.dz) : p.face;
+  const mine0 = m.user.sel === p && p.tchDir !== null && p.tchDir !== undefined;
+  const dir = mine0 ? p.tchDir : hyp(p.dx, p.dz) > 0.2 && p.sp > 1 ? Math.atan2(p.dx, p.dz) : p.face;
+  p.tchDir = null;
   const a = dir + m.rng.gauss(0, 0.5);
   b.vx = p.vx * 0.85 + Math.sin(a) * (0.6 + err);
   b.vz = p.vz * 0.85 + Math.cos(a) * (0.6 + err);
@@ -405,7 +408,8 @@ function dribble(m, p) {
   if (since < 0.1 || !(since > T || (turn > 0.35 && since > 0.12) || (lag && since > 0.14) || (!moving && v > p.mv + 0.6))) return;
   if (!touch(m, p, 'dribble')) return;
   const press = m.nearOpp && m.nearOpp.p === p ? m.nearOpp.d : 9;
-  const lead = moving ? 0.36 + sp * (p.sprint ? 0.07 : 0.042) : 0.4;
+  // Apertado, protege: encurta o toque.
+  const lead = (moving ? 0.36 + sp * (p.sprint ? 0.07 : 0.042) : 0.4) * (press < 2 ? 0.8 : 1);
   const h = moving ? T : 0.22;
   // Velocidade média do corpo até o próximo toque, já com a inércia da virada.
   const dvx = Math.sin(dir) * sp - p.vx;
@@ -448,8 +452,8 @@ function standTackle(m, p) {
   const rel = Math.atan2(c.x - p.x, c.z - p.z);
   const behind = Math.cos(angDiff(c.face, rel)); // 1 = por trás
   if (d < 0.92 && b.y < 0.9) {
-    const pr = clamp(0.4 + 0.46 * (p.n.def - c.n.dri) + (dc - 0.55) * 0.4 - Math.max(0, behind) * 0.2 + (0.5 - c.br) * 0.08, 0.08, 0.92);
-    if (m.rng.chance(pr)) {
+    const pr = clamp(0.28 + 0.46 * (p.n.def - c.n.dri) + (dc - 0.55) * 0.4 - Math.max(0, behind) * 0.2 + (0.5 - c.br) * 0.08, 0.08, 0.92);
+    if (m.rng.chance(pr * (m.user.sel === c ? m.lvl.tk : 1))) {
       touch(m, p);
       p.tk++;
       m.T(p).st.tk++;

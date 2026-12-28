@@ -36,8 +36,8 @@ export function keeperThink(m, p, inp) {
     if (sh.gkT === undefined) {
       const fast = m.restart && m.restart.type === 'penalty' && m.t - m.restart.t < 9 && sh.xg > 0.7;
       sh.pen = fast;
-      sh.gkT = m.t + (0.11 + 0.17 * (1 - p.n.gk) + m.rng.next() * 0.07) / Math.max(0.8, T.ai.skill);
-      const e = 0.1 + 0.42 * (1 - p.n.gk) + (m.env.fog ? 0.12 : 0) + m.env.rain * 0.06;
+      sh.gkT = m.t + (0.1 + 0.16 * (1 - p.n.gk) + m.rng.next() * 0.07) / Math.max(0.8, T.ai.skill);
+      const e = 0.09 + 0.38 * (1 - p.n.gk) + (m.env.fog ? 0.12 : 0) + m.env.rain * 0.06;
       sh.ez = m.rng.gauss(0, e);
       sh.ey = m.rng.gauss(0, e * 0.5);
       if (fast) {
@@ -110,7 +110,7 @@ export function keeperThink(m, p, inp) {
   const tx = gx + (dx / d) * out;
   const tz = clamp((b.z / d) * out, -3.1, 3.1);
   const e = hyp(tx - p.x, tz - p.z);
-  goTo(p, tx, tz, e > 6 ? 5.6 : d < 25 ? 3.8 : 2.4, b.x, b.z);
+  goTo(p, tx, tz, e > 6 ? 5.6 : d < 25 ? 4.6 : 2.6, b.x, b.z);
 }
 
 function save(m, p, sh, s, gx) {
@@ -139,12 +139,20 @@ function save(m, p, sh, s, gx) {
   const back = Math.abs(gx - p.x);
   const zGoal = hit.z + (b.vz / Math.max(4, vx)) * back;
   if ((Math.abs(zGoal) > F.GW + 0.9 || hit.y > F.GH + 0.9) && !sh.pen) return;
-  let z = hit.z + sh.ez;
-  let y = Math.max(0.15, hit.y + sh.ey);
+  // Quanto mais tempo vendo a bola, menor o erro de leitura.
+  const seen = clamp(1.2 - (m.t - m.kick.t) * 0.55, 0.12, 1);
+  let z = hit.z + sh.ez * seen;
+  let y = Math.max(0.15, hit.y + sh.ey * seen);
   if (sh.pen) {
     z = sh.guess * (2.2 + m.rng.next() * 0.9);
     if (sh.guess === Math.sign(hit.z) && m.rng.chance(0.3 + p.n.gk * 0.4)) z = hit.z + sh.ez;
     y = Math.max(0.2, hit.y * 0.6 + 0.2);
+  }
+  // Chute fraco: vai ao encontro da bola em vez de esperar na linha.
+  if (!sh.pen && hyp(b.vx, b.vz) < 11 && p.ip && p.ip.y < 1.7 && inBox(p, s, p.ip.x, p.ip.z)) {
+    goTo(p, p.ip.x, p.ip.z, p.vmax, b.x, b.z);
+    if (hyp(b.x - p.x, b.z - p.z) < 1.6 && !p.act) startAct(p, b.y < 0.7 ? 'scoop' : 'catch', { d: 0.6, h: b.y });
+    return;
   }
   const dz = z - p.z;
   const ad = Math.abs(dz);
@@ -164,7 +172,7 @@ function save(m, p, sh, s, gx) {
     return;
   }
   // Se há tempo, desloca antes de saltar.
-  const jumpT = 0.3 + ad * 0.085;
+  const jumpT = 0.28 + ad * 0.1;
   if (hit.t > jumpT && !sh.pen) {
     p.dx = 0;
     p.dz = Math.sign(dz);
@@ -173,7 +181,7 @@ function save(m, p, sh, s, gx) {
     p.look = Math.atan2(b.x - p.x, b.z - p.z);
     return;
   }
-  const vmax = 4 + 2.8 * p.n.gk;
+  const vmax = 4.3 + 2.6 * p.n.gk;
   const need = (ad - 0.95) / Math.max(0.12, hit.t);
   const v = clamp(need, 1.4, vmax);
   p.vx = s * 0.5;
@@ -203,8 +211,8 @@ export function keeperSave(m) {
     let d;
     if (a && a.k === 'dive') {
       // Corpo esticado: segmento do quadril até as mãos
-      const g = sat(a.t / 0.26);
-      const L = 0.35 + 1.0 * g;
+      const g = sat(a.t / 0.21);
+      const L = 0.38 + 1.05 * g;
       const l = hyp(a.hx, a.hz) || 1;
       // As mãos vão até onde ele acha que a bola passa, no limite do alcance.
       const ext = a.tz === undefined ? L : clamp((a.tz - p.z) * a.side, 0.25, L);
@@ -216,7 +224,8 @@ export function keeperSave(m) {
       d -= 0.13 + p.n.gk * 0.05;
     } else {
       const top = (a && (a.k === 'claim' || a.k === 'catch' || a.k === 'jump') ? 2.35 : 2.05) * p.hk + p.y;
-      d = seg3(b, p.x, 0.2 + p.y, p.z, p.x, top, p.z) - (0.26 + p.n.gk * 0.12);
+      const arms = a && (a.k === 'scoop' || a.k === 'catch') ? 0.22 : 0;
+      d = seg3(b, p.x, 0.2 + p.y, p.z, p.x, top, p.z) - (0.26 + p.n.gk * 0.12 + arms);
     }
     if (d > R) continue;
     if (m.ctrl === p && !m.shot) continue;

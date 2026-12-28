@@ -119,7 +119,7 @@ function shape(m, T) {
   const a = (T.ph + 1) / 2; // 0 defendendo, 1 atacando
   const ment = T.tac.ment;
   const line = (T.tac.line - 0.5) * 12 + ment * 2;
-  const dDef = clamp(bx * 0.58 - 12.5 + line, -40, 5);
+  const dDef = clamp(bx * 0.58 - 9.5 + line, -40, 8);
   const dAtt = clamp(bx * 0.6 - 17 + line * 0.7, -36, 13);
   const dl = lerp(dDef, dAtt, a);
   const len = lerp(31, 44 + ment * 1.5, a);
@@ -199,6 +199,8 @@ function defend(m, T, owner) {
     press = T.chase;
   }
   T.press = press;
+  // Contra o usuário, a dificuldade regula a folga e o atraso da marcação.
+  const soft = m.user.team >= 0 && !T.user ? m.lvl : { gap: 1, lag: 0 };
   // 2) Marcação: cada adversário perigoso recebe o defensor livre mais próximo.
   const threats = O.pl
     .filter((q) => alive(q) && !q.gk && q !== owner && q.x * s < bx + 22)
@@ -207,7 +209,7 @@ function defend(m, T, owner) {
   const taken = new Set();
   for (const { q } of threats) {
     let best = null;
-    let bd = 13;
+    let bd = 10.5;
     for (const p of free) {
       if (taken.has(p) || p.role !== 'shape') continue;
       const slotFx = FORMATIONS[T.form][p.slot][1];
@@ -222,9 +224,9 @@ function defend(m, T, owner) {
     best.mark = q;
     const dg = hyp(gx - q.x, q.z) || 1;
     const dBall = hyp(q.x - b.x, q.z - b.z);
-    const gap = clamp(1 + dBall * 0.07, 1.1, 3.6) * (q.x * s < -30 ? 0.65 : 1);
+    const gap = soft.gap * clamp(1 + dBall * 0.07, 1.1, 3.6) * (q.x * s < -30 ? 0.65 : 1);
     // Marcador reage com atraso: quem se movimenta ganha espaço.
-    const lagT = 0.42 - 0.22 * best.n.def;
+    const lagT = 0.42 - 0.22 * best.n.def + soft.lag;
     const mx = q.x - q.vx * lagT + ((gx - q.x) / dg) * gap;
     const mz = q.z - q.vz * lagT + ((0 - q.z) / dg) * gap;
     const w = q.x * s < -20 ? 0.88 : 0.62;
@@ -257,7 +259,7 @@ function support(m, T, owner) {
       p.role = 'run';
       continue;
     }
-    if (owner && !owner.gk && running < 2 && fx > 0.42 && p.br > 0.35 && bx > -18 && m.rng.chance((0.02 + fx * 0.05) * (1 + T.tac.ment * 0.2))) {
+    if (owner && !owner.gk && running < 3 && fx > 0.42 && p.br > 0.35 && bx > -18 && m.rng.chance((0.03 + fx * 0.075) * (1 + T.tac.ment * 0.2))) {
       const space = F.L - 4 - T.offX;
       if (space > 6 || bx > 26) {
         p.run = m.t + 1.6 + m.rng.next() * 1.1;
@@ -376,7 +378,7 @@ export function playerThink(m, p) {
   goTo(p, p.tx, p.tz, sp, b.x, b.z);
 }
 
-function aerial(m, p) {
+export function aerial(m, p) {
   if (p.y > 0 || p.act || m.ctrl || m.holder) return;
   const b = m.ball;
   if (b.y < 1.3) return;
@@ -418,7 +420,7 @@ function presser(m, p, T) {
     p.nt = m.t + 0.3 + T.ai.react * 1.4;
     const loose = hyp(b.x - o.x, b.z - o.z) > 0.95;
     const inBox = p.x * T.dir < -F.L + F.PBX && Math.abs(p.z) < F.PBZ;
-    if (m.rng.chance((loose ? 0.8 : 0.36) + T.tac.press * 0.16 - (inBox ? 0.12 : 0) - (p.yc ? 0.1 : 0))) startAct(p, 'tackle', { d: 0.46, c: 0.12, dir: Math.atan2(b.x - p.x, b.z - p.z) });
+    if (m.rng.chance((loose ? 0.72 : 0.28) + T.tac.press * 0.16 - (inBox ? 0.12 : 0) - (p.yc ? 0.1 : 0))) startAct(p, 'tackle', { d: 0.46, c: 0.12, dir: Math.atan2(b.x - p.x, b.z - p.z) });
   } else if (d < 2.6 && d > 1.4 && o.mv > 6 && !gs && m.rng.chance(0.05 + (p.yc ? 0 : 0.05))) {
     p.nt = m.t + 2;
     const a = Math.atan2(b.x + b.vx * 0.22 - p.x, b.z + b.vz * 0.22 - p.z);
@@ -586,7 +588,7 @@ function carrier(m, p, T) {
       if (ahead > 0.3 && k < 1.6) block *= ahead < 4 ? 0.72 : 0.86;
     }
     const aligned = Math.cos(angDiff(p.face, Math.atan2(gx - p.x, -p.z)));
-    let shot = xg * block * (0.75 + 0.5 * p.n.sho) * (aligned > 0 ? 1 : 0.6) + (bx > 24 && xg > 0.018 ? 0.046 + 0.016 * T.tac.style : -0.05) + noise() * 0.5;
+    let shot = xg * block * (0.75 + 0.5 * p.n.sho) * (aligned > 0 ? 1 : 0.6) + (bx > 24 && xg > 0.018 ? 0.07 + 0.016 * T.tac.style : -0.05) + noise() * 0.5;
     if (T.press100 && bx > 20) shot += 0.03;
     // --- passe ---
     const opts = passOptions(m, p);
