@@ -17,9 +17,17 @@ function monte() {
 }
 /** toca: terra revirada em volta de uma boca escura, com o monte escavado atrás */
 function toca() {
-  const r = sorteador(811), f = new Forma(), t1 = lin('#6e5539'), t2 = lin('#3c2c1c'), esc = lin('#0b0805'); f.bola([0, -0.16, -0.34], 0.92, 0.50, 0.74, t1, t2, 14, 6); f.bola([0, 0.035, 0.40], 0.40, 0.11, 0.30, esc, esc, 12, 5); f.bola([0, 0.10, 0.24], 0.36, 0.17, 0.16, esc, esc, 10, 4);
-  for (let k = 0; k < 90; k++) { const a = k * 2.39996, d = 0.30 + 0.9 * Math.sqrt((k + 0.5) / 90), x = Math.cos(a) * d, z = Math.sin(a) * d * 0.95, bz = z - 0.40; if (Math.hypot(x / 0.42, bz / 0.32) < 1) continue; const c = 0.03 + r() * 0.055, y = Math.max(0, 0.50 * Math.sqrt(Math.max(0, 1 - (x / 0.92) ** 2 - ((z + 0.34) / 0.74) ** 2)) - 0.16); f.bola([x, y + c * 0.3, z], c * (0.8 + r() * 0.7), c * 0.7, c, t1.map((q) => q * (0.7 + 0.5 * r())), t2, 5, 3); }
-  for (let k = 0; k < 16; k++) { const a = -0.9 + 1.8 * k / 15, x = Math.sin(a) * 0.46, z = 0.42 - Math.cos(a) * 0.30; f.bola([x, 0.05, z], 0.075, 0.055, 0.065, t1, t2, 6, 4); } for (let k = 0; k < 10; k++) { const a = r() * PI2, d = 0.6 + r() * 0.45; f.tubo([[Math.cos(a) * d, 0.02, Math.sin(a) * d], [Math.cos(a) * d + 0.12, 0.06, Math.sin(a) * d + 0.09], [Math.cos(a) * d + 0.26, 0.02, Math.sin(a) * d + 0.16]], 0.011, 0.006, lin('#5b4830'), 3); } return f.fecha();
+  const r = sorteador(811), f = new Forma(), cor = (h, k) => lin(h).map((q) => q * k), t1 = lin('#7d6244'), t2 = lin('#3a2a1b');
+  // monte: várias porções de terra sobrepostas, mais altas atrás da entrada
+  for (const [x, y, z, a, b, c, k] of [[0, -0.20, -0.36, 0.98, 0.56, 0.66, 1], [-0.42, -0.14, -0.10, 0.52, 0.38, 0.50, 0.9], [0.44, -0.15, -0.08, 0.50, 0.37, 0.52, 0.95], [-0.16, -0.06, -0.52, 0.50, 0.42, 0.40, 1.08], [0.30, -0.08, -0.46, 0.46, 0.40, 0.42, 1.0], [-0.66, -0.10, 0.22, 0.30, 0.20, 0.34, 0.88], [0.68, -0.10, 0.24, 0.29, 0.20, 0.33, 0.92]]) f.bola([x, y, z], a, b, c, t1.map((q) => q * k), t2, 11, 6);
+  // entrada: da terra úmida ao escuro, em camadas, sob o beiral do monte
+  for (const [z, rx, ry, rz, y, h] of [[0.36, 0.52, 0.055, 0.40, 0.015, '#4a3421'], [0.33, 0.44, 0.060, 0.33, 0.020, '#2f2014'], [0.27, 0.37, 0.062, 0.26, 0.026, '#1b120a'], [0.20, 0.31, 0.066, 0.20, 0.030, '#0c0805']]) f.bola([0, y, z], rx, ry, rz, lin(h), lin(h), 14, 4);
+  f.bola([0, 0.06, 0.10], 0.33, 0.17, 0.12, lin('#090604'), lin('#090604'), 10, 4); f.tubo(Array.from({ length: 9 }, (_, k) => { const a = Math.PI * k / 8; return [Math.cos(a) * 0.42, 0.015 + Math.sin(a) * 0.205 + 0.012 * Math.sin(k * 2.3), 0.13 + 0.02 * Math.sin(k * 1.7)]; }), 0.085, 0.085, cor('#5f4830', 1), 7);
+  // crosta quebrada sobre o monte
+  for (let k = 0; k < 64; k++) { const a = r() * PI2, d = Math.sqrt(r()) * 0.92, x = Math.cos(a) * d * 0.9, z = -0.30 + Math.sin(a) * d * 0.62, y = -0.20 + 0.56 * Math.sqrt(Math.max(0, 1 - (x / 0.98) ** 2 - ((z + 0.36) / 0.66) ** 2)); if (y < 0) continue; const c = 0.035 + 0.05 * r(); f.bola([x, y, z], c * (1 + r()), c * 0.5, c * (1 + 0.8 * r()), cor('#7d6244', 0.72 + 0.5 * r()), t2, 6, 3); }
+  // torrões e terra solta jogada para os lados e para a frente
+  for (let k = 0; k < 96; k++) { const a = r() * PI2, d = 0.72 + 0.62 * r() ** 1.6, x = Math.cos(a) * d, z = 0.08 + Math.sin(a) * d * 0.92, c = 0.014 + 0.045 * r() ** 2.2; if (Math.abs(x) < 0.34 && z > 0.2) continue; f.bola([x, c * 0.15, z], c * (0.9 + r()), c * (0.45 + 0.3 * r()), c * (0.9 + 0.8 * r()), cor('#76603f', 0.62 + 0.55 * r()), t2, 5, 3); }
+  for (let k = 0; k < 9; k++) { const a = r() * PI2, d = 0.55 + r() * 0.5, y = d < 0.8 ? 0.16 : 0.03; f.tubo([[Math.cos(a) * d, y, Math.sin(a) * d - 0.2], [Math.cos(a) * d + 0.10, y + 0.05, Math.sin(a) * d - 0.12], [Math.cos(a) * d + 0.24, y - 0.05, Math.sin(a) * d - 0.05]], 0.009, 0.004, lin('#4d3b26'), 3); } return f.fecha();
 }
 const OVOS = 6;
 const ovo = () => new Forma().bola([0, 0, 0], 0.062, 0.062, 0.092, lin('#efe7d2'), lin('#c9bfa4'), 9, 6).fecha();
