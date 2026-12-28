@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Teste de cena</title>
+<style>@font-face{font-family:"Barlow Condensed";font-weight:700;src:url(../fonts/barlow-condensed-latin-700-normal.woff2)}@font-face{font-family:"Barlow Condensed";font-weight:600;src:url(../fonts/barlow-condensed-latin-600-normal.woff2)}body{margin:0;background:#000}canvas{width:100vw;height:100vh;display:block}</style>
+<script type="importmap">{"imports":{"three":"../../vendor/three/three.module.min.js"}}</script></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+// Página de inspeção visual: monta uma partida e deixa o teste comandar os quadros.
+import { View } from '../js/render/view.js';
+import { Match, DT } from '../js/sim/match.js';
+import { CLUBS, pickKits } from '../js/data/clubs.js';
+import { makeSquad } from '../js/data/players.js';
+import { autoLineup, autoBench } from '../js/sim/tactics.js';
+import { Rng } from '../js/util.js';
+const q = new URLSearchParams(location.search);
+await document.fonts.load('700 98px "Barlow Condensed"');
+await document.fonts.load('600 19px "Barlow Condensed"');
+const rng = new Rng(5);
+const cfg = (club, kit) => { const sq = makeSquad(rng, club); const el = autoLineup(sq, '4-3-3'); const by = (id) => sq.find((p) => p.id === id); return { club, players: el.map(by), bench: autoBench(sq, el).map(by), form: '4-3-3', tac: {}, kit }; };
+const A = CLUBS[Number(q.get('a') || 0)], B = CLUBS[Number(q.get('b') || 1)];
+const kits = pickKits(A, B);
+const m = new Match({ teams: [cfg(A, kits[0]), cfg(B, kits[1])], weather: { k: q.get('w') || 'sol', t: 22, wind: 3, dir: 1, hour: Number(q.get('h') || 16) }, half: 4, user: q.has('user') ? 0 : -1, seed: 4 });
+const t0 = performance.now();
+const v = new View(document.getElementById('c'), q.get('q') || 'media');
+v.load(m, { fill: 0.85 });
+window.V = v; window.M = m;
+window.loadMs = performance.now() - t0;
+m.start();
+window.adv = (s, draw) => { const n = Math.round(s / DT); for (let i = 0; i < n; i++) { v.snap(m); m.step(null); for (const e of m.events) { v.onEvent(e); (window.EV = window.EV || []).push(e.type); if (e.type === 'goal') { v.goalX = m.ball.x; v.markReplay(); } } m.events.length = 0; if (m.phase === 'goal' && m.phT > 5) m.afterGoal(); if (i > n - 60 || draw) { v.sync(DT, 1, m); } } v.render(DT, {}); };
+window.ready = true;
+</script></body></html>
