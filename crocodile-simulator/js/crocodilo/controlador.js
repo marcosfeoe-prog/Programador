@@ -39,7 +39,7 @@ export class Controlador {
     const vmT = (corre ? c.corre : c.anda) * this.vm, vmA = (corre ? c.nadaRapido : c.nada) * this.vm; const sx = Math.sin(e.rumo), cz = Math.cos(e.rumo);
     const incl = (this.chao(e.x + sx * 1.2, e.z + cz * 1.2) - this.chao(e.x - sx * 0.4, e.z - cz * 0.4)) / 1.6;
     const molha = suave(0.05, 0.45, this.prof) * (1 - agua); let vm = lerp(vmT * clamp(1 - Math.max(incl, 0) * 1.25 + Math.max(-incl, 0) * 0.25, 0.3, 1.12) * (1 - suave(0.80, 1.15, incl)) * (1 - 0.25 * molha), vmA, agua);
-    let va = quer ? vm * forca * fator * (this.fator ?? 1) * (this.carrega ?? 1) * (1 - suave(0.25, 0.7, a.deitar)) : 0; if (a.mordendo && agua < 0.5) va *= 0.5; if (a.tRugido >= 0) va *= 0.25;
+    let va = quer ? vm * forca * fator * (this.fator ?? 1) * (this.carrega ?? 1) * (1 - suave(0.25, 0.7, a.deitar)) : 0; if ((a.mordendo || a.tGarra >= 0) && agua < 0.5) va *= 0.5; if (a.tRugido >= 0) va *= 0.25;
     const ac = va > e.vel ? lerp(corre ? 2.3 : 1.5, corre ? 2.6 : 1.5, agua) : lerp(3.4, 0.85 + 0.35 * e.vel, agua); e.vel += clamp(va - e.vel, -ac * dt, ac * dt);
     if (this.impulso > 0) { this.impulso -= dt; if (this.impulso < 0.36 && this.impulso > 0.20) e.vel += lerp(7.5, 13, agua) * dt; }
     this.rumoVel += anguloCurto(e.rumo - this.rumoVel) * (1 - Math.exp(-lerp(11, 2.6, agua) * dt));
@@ -83,6 +83,8 @@ export class Controlador {
   /** presa: ponto do corpo visado (opcional) — gira o bote na direção dele */
   rugir() { if (!this.a.rugir()) return false; this.a.ocioso = Math.min(this.a.ocioso, 1.5); return true; }
   morder(presa = null) { if (this.prato) return false; if (this.a.morder()) { this.presa = presa; this.impulso = 0.55; this.a.ocioso = Math.min(this.a.ocioso, 1.5); return true; } return false; }
+  /** golpe de garra na direção do alvo (ou com a pata oposta à última) */
+  garra(alvo = null) { if (this.prato) return false; const e = this.e, lado = alvo ? (anguloCurto(Math.atan2(alvo.x - e.x, alvo.z - e.z) - e.rumo) >= 0 ? 1 : -1) : 0; if (!this.a.garra(lado)) return false; this.presa = alvo; this.impulso = 0.45; this.a.ocioso = Math.min(this.a.ocioso, 1.5); return true; }
   #colisoes(dt) {
     const e = this.e; this.bateu = Math.max(0, this.bateu - dt);
     for (let it = 0; it < 2; it++) {

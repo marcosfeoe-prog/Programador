@@ -12,28 +12,28 @@ export const MODELOS = {
   },
   alligator: {
     arquivo: 'assets/modelos/alligator.glb', bytes: 3258360, leve: 'assets/modelos/alligator_leve.glb', bytesLeve: 907528,
-    nome: 'Crocodilo Couraçado', detalhe: 'Crocodilo esguio · 5,0 m', olhos: [0.068, 0.148, 0.294], labio: -2, comprimento: 5.0, vida: 380, dano: 40,
+    nome: 'Crocodilo Couraçado', detalhe: 'Crocodilo esguio · 5,0 m', olhos: [0.068, 0.148, 0.294], labio: -2, garras: true, comprimento: 5.0, vida: 380, dano: 40,
     anda: 0.95, corre: 3.9, nada: 1.9, nadaRapido: 5.4,
     apoio: 0.326, apoioCorrida: 0.345, deitado: 0.226,
     exc: 0.56, latTras: 0.29, latFrente: 0.26, zTras: 0.03, zFrente: 0.0, abrePe: 12, abreMao: 34, baixaFrente: 0.045, giro: 1.0, pescocoNado: 0.12, emerso: 0.135,
   },
   asiatico: {
     arquivo: 'assets/modelos/asiatico.glb', bytes: 1922548, leve: 'assets/modelos/asiatico_leve.glb', bytesLeve: 635184,
-    nome: 'Crocodilo-asiático', detalhe: 'Gigante pesado · 5,7 m', olhos: [0.112, 0.238, 0.219], labio: 13, comprimento: 5.7, vida: 480, dano: 46,
+    nome: 'Crocodilo-asiático', detalhe: 'Gigante pesado · 5,7 m', olhos: [0.112, 0.238, 0.219], labio: 13, garras: true, escava: true, comprimento: 5.7, vida: 480, dano: 46,
     anda: 0.98, corre: 3.5, nada: 2.0, nadaRapido: 5.0,
     apoio: 0.540, apoioCorrida: 0.565, deitado: 0.372,
     exc: 0.60, latTras: 0.36, latFrente: 0.36, zTras: 0.02, zFrente: 0.02, abrePe: 9, abreMao: 6, baixaFrente: 0.05, giro: 0.85, pescocoNado: 0.12, emerso: 0.13,
   },
   pampa: {
     arquivo: 'assets/modelos/pampa.glb', bytes: 2039064, leve: 'assets/modelos/pampa_leve.glb', bytesLeve: 711132,
-    nome: 'Crocodilo-pampa', detalhe: 'Vive em grupo · 4,4 m', olhos: [0.092, 0.21, 0.228], grupoMax: 7, comprimento: 4.4, vida: 330, dano: 35,
+    nome: 'Crocodilo-pampa', detalhe: 'Vive em grupo · 4,4 m', olhos: [0.092, 0.21, 0.228], grupoMax: 7, escava: true, comprimento: 4.4, vida: 330, dano: 35,
     anda: 0.80, corre: 3.2, nada: 1.75, nadaRapido: 4.8,
     apoio: 0.262, apoioCorrida: 0.278, deitado: 0.180,
     exc: 0.42, latTras: 0.37, latFrente: 0.36, zTras: 0.06, zFrente: 0.02, abrePe: 8, abreMao: 36, baixaFrente: 0.045, giro: 1.1, pescocoNado: 0.15, emerso: 0.10,
   },
   austriaco: {
     arquivo: 'assets/modelos/austriaco.glb', bytes: 2042992, leve: 'assets/modelos/austriaco_leve.glb', bytesLeve: 705768,
-    nome: 'Crocodilo-austríaco', detalhe: 'Pré-histórico, pesado e ágil · 6,3 m', olhos: [0.093, 0.15, 0.229], labio: 5.5, comprimento: 6.3, vida: 560, dano: 50,
+    nome: 'Crocodilo-austríaco', detalhe: 'Pré-histórico, pesado e ágil · 6,3 m', olhos: [0.093, 0.15, 0.229], labio: 5.5, garras: true, comprimento: 6.3, vida: 560, dano: 50,
     anda: 1.05, corre: 4.1, nada: 2.15, nadaRapido: 5.7, agil: 1.22,
     apoio: 0.385, apoioCorrida: 0.405, deitado: 0.268,
     exc: 0.62, latTras: 0.45, latFrente: 0.45, zTras: 0.03, zFrente: 0.03, abrePe: 30, abreMao: 20, baixaFrente: 0.05, giro: 1.2, pescocoNado: 0.12, emerso: 0.10,
@@ -75,13 +75,17 @@ export const PEIXES = {
 
 // cores compradas na loja: a textura original dá o desenho das escamas e a cor da skin dá o tom. `lum` = brilho mediano da textura
 // tipo 1 = malhas grandes de duas cores; tipo 2 = listras de tigre
-export const PRECO_SKIN = 50;
+export const PRECO_SKIN = 50, PRECO_ESPECIAL = 350;
+export const precoDe = (s) => s.preco ?? PRECO_SKIN;
 export const SKINS = {
-  sentinel: { lum: 0.1144, natural: '#5f5b57', cores: [{ id: 'melanico', nome: 'Melânico', cor: '#2b2f36', tom: 0.42, forca: 0.95 }, { id: 'malhado', nome: 'Malhado', cor: '#2f2b27', cor2: '#d9cda8', tipo: 1, tom: 0.62, forca: 0.93 }] },
-  alligator: { lum: 0.0834, natural: '#5a5a58', cores: [{ id: 'albino', nome: 'Albino', cor: '#fff0e2', tom: 0.80, forca: 0.95 }, { id: 'tigrado', nome: 'Tigrado', cor: '#c98a3c', cor2: '#1d1812', tipo: 2, tom: 0.62, forca: 0.92 }] },
-  asiatico: { lum: 0.0862, natural: '#5d5f52', cores: [{ id: 'musgo', nome: 'Verde musgo', cor: '#616a3c', tom: 0.60, forca: 0.86 }, { id: 'cinza', nome: 'Acinzentado', cor: '#8f9192', tom: 0.44, forca: 0.94 }] },
-  pampa: { lum: 0.1308, natural: '#7d6a58', cores: [{ id: 'dourado', nome: 'Amarelo-dourado', cor: '#cf9f35', tom: 0.5, forca: 0.84 }, { id: 'marrom', nome: 'Marrom escuro', cor: '#46301f', tom: 0.5, forca: 0.9 }] },
-  austriaco: { lum: 0.0234, natural: '#363a2b', cores: [{ id: 'verde', nome: 'Verde claro', cor: '#98ad63', tom: 0.60, forca: 0.84 }] },
+  sentinel: { lum: 0.1144, natural: '#5f5b57', cores: [{ id: 'melanico', nome: 'Melânico', cor: '#2b2f36', tom: 0.42, forca: 0.95 }, { id: 'malhado', nome: 'Malhado', cor: '#2f2b27', cor2: '#d9cda8', tipo: 1, tom: 0.62, forca: 0.93 }, { id: 'esmeralda', nome: 'Esmeralda', cor: '#2f9e5c', cor2: '#0e3b26', tipo: 8, tom: 0.62, forca: 0.90 }] },
+  alligator: { lum: 0.0834, natural: '#5a5a58', cores: [{ id: 'albino', nome: 'Albino', cor: '#fff0e2', tom: 0.80, forca: 0.95 }, { id: 'tigrado', nome: 'Tigrado', cor: '#c98a3c', cor2: '#1d1812', tipo: 2, tom: 0.62, forca: 0.92 }, { id: 'cobre', nome: 'Cobre', cor: '#c4643a', cor2: '#5a2416', tipo: 8, tom: 0.60, forca: 0.92 }] },
+  asiatico: { lum: 0.0862, natural: '#5d5f52', cores: [{ id: 'musgo', nome: 'Verde musgo', cor: '#616a3c', tom: 0.60, forca: 0.86 }, { id: 'cinza', nome: 'Acinzentado', cor: '#8f9192', tom: 0.44, forca: 0.94 }, { id: 'perola', nome: 'Pérola', cor: '#efe4d4', cor2: '#b9a48f', tipo: 8, tom: 0.62, forca: 0.92 }] },
+  pampa: { lum: 0.1308, natural: '#7d6a58', cores: [{ id: 'dourado', nome: 'Amarelo-dourado', cor: '#cf9f35', tom: 0.5, forca: 0.84 }, { id: 'marrom', nome: 'Marrom escuro', cor: '#46301f', tom: 0.5, forca: 0.9 }, { id: 'onca', nome: 'Onça', cor: '#c98a34', cor2: '#1a120b', tipo: 5, tom: 0.62, forca: 0.94 }] },
+  austriaco: { lum: 0.0234, natural: '#363a2b', cores: [{ id: 'verde', nome: 'Verde claro', cor: '#98ad63', tom: 0.60, forca: 0.84 }, { id: 'alpino', nome: 'Alpino', cor: '#dfe3e2', cor2: '#4d555c', tipo: 1, tom: 0.60, forca: 0.92 }, { id: 'magma', nome: 'Magma', cor: '#2a2220', cor2: '#5a1c08', tipo: 6, tom: 0.55, forca: 0.97, preco: PRECO_ESPECIAL }] },
+  rhino: { lum: 0.0605, natural: '#5a4e42', cores: [{ id: 'listrado', nome: 'Listrado', cor: '#b9a37c', cor2: '#1c1611', tipo: 2, tom: 0.60, forca: 0.94 }, { id: 'amarelo', nome: 'Amarelo imponente', cor: '#f2b417', cor2: '#6b3f08', tipo: 8, tom: 0.66, forca: 0.93 }, { id: 'ossos', nome: 'Ossos', cor: '#efe4c8', cor2: '#14110e', tipo: 3, tom: 0.62, forca: 0.98, preco: PRECO_ESPECIAL }] },
+  hauro: { lum: 0.0982, natural: '#5f5a51', cores: [{ id: 'cinza', nome: 'Cinza', cor: '#8f9396', tom: 0.50, forca: 0.95 }, { id: 'negro', nome: 'Negro', cor: '#1f2023', tom: 0.45, forca: 0.96 }, { id: 'marinho', nome: 'Azul marinho', cor: '#2b5490', cor2: '#0f2347', tipo: 8, tom: 0.60, forca: 0.94 }, { id: 'shadow', nome: 'Shadow', cor: '#101016', cor2: '#101016', tipo: 4, tom: 0.40, forca: 0.985, preco: PRECO_ESPECIAL }] },
+  caravela: { lum: 0.1653, natural: '#857a5e', cores: [{ id: 'mar', nome: 'Mar profundo', cor: '#2f8f9c', cor2: '#0c3550', tipo: 8, tom: 0.62, forca: 0.92 }, { id: 'fantasma', nome: 'Fantasma', cor: '#8fc2b8', cor2: '#3f6f6c', tipo: 7, tom: 0.50, forca: 0.97, preco: PRECO_ESPECIAL }] },
 };
 
 export const TEXTURAS = {

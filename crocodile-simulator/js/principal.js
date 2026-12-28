@@ -1,6 +1,6 @@
 // CROCODILE SIMULATOR ALPHA 0.5 — ponto de entrada: carga, laço principal e ligação entre os sistemas.
 import * as THREE from 'three';
-import { MODELOS, TEXTURAS, QUALIDADES, VERSAO, SKINS, PRECO_SKIN } from './config.js';
+import { MODELOS, TEXTURAS, QUALIDADES, VERSAO, SKINS, precoDe } from './config.js';
 import { clamp, lerp, suave, pausa, anguloCurto } from './nucleo/util.js';
 import { carregaTexturas } from './nucleo/carregador.js';
 import { Qualidade, detecta } from './nucleo/qualidade.js';
@@ -167,7 +167,7 @@ function pintaLoja() {
   ui.loja({ especie: L.especie, vendo: L.vendo, moedas: est.moedas, compradas: S.compradas, uso: S.uso, msg: L.msg }, {
     especie: (id) => { if (id !== L.especie) especieLoja(id); }, ve: (s) => { L.vendo = s; L.msg = ''; pintaLoja(); },
     usa: (s) => { usa(s); L.msg = `${nome(s)} em uso no ${MODELOS[L.especie].nome}.`; pintaLoja(); },
-    compra: (s) => { const k = `${L.especie}:${s}`; if (est.moedas < PRECO_SKIN || S.compradas.includes(k)) return; est.moedas -= PRECO_SKIN; S.compradas.push(k); usa(s); ui.moedas(est.moedas); audio.inicia(); audio.moeda(4); vibra([15, 30, 15]); L.msg = `${nome(s)} desbloqueada e em uso.`; pintaLoja(); },
+    compra: (s) => { const k = `${L.especie}:${s}`, preco = precoDe(SKINS[L.especie].cores.find((c) => c.id === s)); if (est.moedas < preco || S.compradas.includes(k)) return; est.moedas -= preco; S.compradas.push(k); usa(s); ui.moedas(est.moedas); audio.inicia(); audio.moeda(4); vibra([15, 30, 15]); L.msg = `${nome(s)} desbloqueada e em uso.`; pintaLoja(); },
   });
 }
 async function fechaLoja() {

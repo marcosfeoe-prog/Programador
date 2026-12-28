@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { carregaModelo } from '../nucleo/carregador.js';
 import { atmosfera } from '../graficos/atmosfera.js';
 import { MODELOS, PEIXES, SKINS } from '../config.js';
+import { GLSL_SKIN } from './skins.js';
 
 export const uLinha = { value: -99 }, uCalor = { value: -1 };
 
@@ -27,12 +28,12 @@ export class Modelo {
   static async carrega(id, prog, aniso = 1, opt = {}) { return new Modelo(id, await carregaModelo(defs(id).arquivo, prog), { aniso, ...opt }); }
 
   constructor(id, cena, { aniso = 1, escala = 1, robusto = 0, compartilha = false } = {}) {
-    this.id = id; this.cfg = defs(id); this.escala = escala; this.robusto = 1 + robusto; this.compartilha = compartilha; this.uMolhado = { value: 0 }; this.uRobusto = { value: robusto }; this.uFerida = { value: 0 }; this.uSkin = { value: new THREE.Color(1, 1, 1) }; this.uSkin2 = { value: new THREE.Color(1, 1, 1) }; this.uSkinP = { value: new THREE.Vector3(0, 0.1, 0) };
+    this.id = id; this.cfg = defs(id); this.escala = escala; this.robusto = 1 + robusto; this.compartilha = compartilha; this.uMolhado = { value: 0 }; this.uRobusto = { value: robusto }; this.uFerida = { value: 0 }; this.uSkin = { value: new THREE.Color(1, 1, 1) }; this.uSkin2 = { value: new THREE.Color(1, 1, 1) }; this.uSkinP = { value: new THREE.Vector3(0, 0.1, 0) }; this.uCorpoA = { value: new THREE.Vector4(0, 1, 2, 3) }; this.uCorpoB = { value: new THREE.Vector4(0, 0.4, 0.3, -2) }; this.uOlhoS = { value: new THREE.Vector3() };
     this.raiz = new THREE.Group(); this.raiz.name = 'animal'; this.raiz.rotation.order = 'YXZ'; this.raiz.scale.setScalar(escala); this.raiz.add(cena); this.ossos = {}; const todas = [];
     cena.traverse((o) => { if (o.isBone) this.ossos[o.name] = o; if (o.isSkinnedMesh) todas.push(o); }); this.esqueleto = todas[0].skeleton;
     this.info = (this.ossos.quadril ?? this.ossos.corpo).userData; const rv = this.info.raio_ventral ?? {}; for (const k in rv) rv[k] = Math.abs(rv[k]);
     const nivel = (o) => { for (let p = o; p; p = p.parent) if (/^(malha|medio|sombra|nivel1|nivel2)$/.test(p.name)) return p.name; return 'malha'; }; this.niveis = { }; for (const m of todas) (this.niveis[nivel(m)] ??= []).push(m);
-    this.tam = this.info.meia_largura ? Math.min(1.7, Math.max(0.88, this.info.meia_largura / 0.36)) : 1; if (this.ossos.mandibula && this.ossos.quadril) this.#encaixe();
+    this.tam = this.info.meia_largura ? Math.min(1.7, Math.max(0.88, this.info.meia_largura / 0.36)) : 1; if (this.ossos.mandibula && this.ossos.quadril) { this.#encaixe(); this.#medeCorpo(); }
     this.aux = this.niveis.sombra ?? null; delete this.niveis.sombra;
     if (!this.aux) this.aux = [this.niveis.nivel2 ?? this.niveis.nivel1 ?? this.niveis.malha].map((l) => { const a = new THREE.SkinnedMesh(l[0].geometry, l[0].material); a.bind(l[0].skeleton, l[0].bindMatrix); a.name = 'aux'; cena.add(a); return a; });
     const uPata = { value: this.esqueleto.bones.findIndex((b) => b.name === 'braco_E') }, uEixo = { value: this.info.altura_eixo }, feitos = new Map();
@@ -46,6 +47,8 @@ export class Modelo {
     this.detalhe(this.niveis.malha ? 'malha' : 'nivel1');
   }
 
+  /** pontos de referência do corpo em repouso, usados para desenhar as skins */
+  #medeCorpo() { const em = (b) => { const p = new THREE.Vector3(); for (; b?.isBone; b = b.parent) p.add(b.position); return p; }, o = this.ossos, q = em(o.quadril), c = em(o.cabeca), t = em(o.cauda_18), i = this.info, e = this.cfg.olhos ?? [0.1, 0.15, 0.25]; this.uCorpoA.value.set(q.z, em(o.peito).z, c.z, i.focinho[2]); this.uCorpoB.value.set(i.altura_eixo, i.meia_largura, i.dorso, t.z - 0.3); this.uOlhoS.value.set(e[0], c.y + e[1], c.z + e[2]); }
   /** osso extra entre os dentes: é nele que a presa fica presa quando o animal a carrega */
   #encaixe() {
     const c = this.ossos.cabeca, m = this.ossos.mandibula, a = (this.cfg.labio ?? 0) * Math.PI / 180; let z = 0; for (let b = c; b?.isBone; b = b.parent) z += b.position.z; const L = this.info.focinho[2] - z - m.position.z, b = new THREE.Bone(); b.name = 'boca'; this.zBoca = m.position.z + L * 0.74;
@@ -53,21 +56,20 @@ export class Modelo {
   }
 
   #pele(s, pele, uPata, uEixo) {
-    Object.assign(s.uniforms, { uMolhado: this.uMolhado, uLinha, uCalor, uRobusto: this.uRobusto, uFerida: this.uFerida, uPata, uEixo, uSkin: this.uSkin, uSkin2: this.uSkin2, uSkinP: this.uSkinP });
-    s.vertexShader = 'uniform float uCalor, uRobusto, uPata, uEixo; varying float vCalor; varying vec3 vLoc;\n' + s.vertexShader
+    Object.assign(s.uniforms, { uMolhado: this.uMolhado, uLinha, uCalor, uRobusto: this.uRobusto, uFerida: this.uFerida, uPata, uEixo, uSkin: this.uSkin, uSkin2: this.uSkin2, uSkinP: this.uSkinP, uCorpoA: this.uCorpoA, uCorpoB: this.uCorpoB, uOlhoS: this.uOlhoS });
+    s.vertexShader = 'uniform float uCalor, uRobusto, uPata, uEixo; varying float vCalor, vPt; varying vec3 vLoc, vNob;\n' + s.vertexShader
       .replace('#include <begin_vertex>', /* glsl */`#include <begin_vertex>
-        vLoc = position;
+        vLoc = position; vNob = normal; vPt = 0.0; if (uPata > 0.0) for (int i = 0; i < 4; i++) if (skinIndex[i] > uPata - 0.5) vPt += skinWeight[i];
         if (uRobusto != 0.0) { float pt = 0.0; if (uPata > 0.0) for (int i = 0; i < 4; i++) if (skinIndex[i] > uPata - 0.5) pt += skinWeight[i]; float g = uRobusto * (1.0 - pt); transformed.x *= 1.0 + g; transformed.y = uEixo + (transformed.y - uEixo) * (1.0 + g * 0.62); }`)
       .replace('#include <skinbase_vertex>', '#include <skinbase_vertex>\n vCalor = 0.0; if (uCalor > -0.5) for (int i = 0; i < 4; i++) if (abs(skinIndex[i] - uCalor) < 0.5) vCalor += skinWeight[i];');
-    s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uMolhado, uLinha, uCalor, uFerida; uniform vec3 uSkin, uSkin2, uSkinP; varying float vCalor; varying vec3 vLoc; float gM;\nvoid main() {')
+    s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uMolhado, uLinha, uCalor, uFerida; uniform vec3 uSkin, uSkin2, uSkinP; varying float vCalor; varying vec3 vLoc; float gM;\n' + (pele ? GLSL_SKIN : '') + 'void main() {')
       .replace('#include <roughnessmap_fragment>', /* glsl */`
         #include <roughnessmap_fragment>
         { float n = texture2D(uRuido, vMundo.xz * 0.9 + vMundo.y).b * 0.55 + ${pele ? 'texture2D(uRuido, vMapUv * 5.0).r' : '0.5'} * 0.45;
           gM = smoothstep(n * 0.75, n * 0.75 + 0.35, uMolhado * 1.12);
           gM = max(gM, 1.0 - smoothstep(uLinha, uLinha + 0.035 + 0.03 * n, vMundo.y));
           float sub = smoothstep(0.03, -0.02, vMundo.y);
-          ${pele ? `if (uSkinP.x > 0.0) { float l = dot(diffuseColor.rgb, vec3(0.30, 0.59, 0.11)) / uSkinP.y; vec3 cs = uSkin; if (uSkinP.z > 1.5) { float q = texture2D(uRuido, vLoc.xz * 0.35 + vLoc.y * 0.21).r - 0.5, t = sin(vLoc.z * 13.0 + q * 11.0 + abs(vLoc.x) * 3.0); cs = mix(uSkin, uSkin2, smoothstep(0.05, 0.42, t + q * 0.8)); } else if (uSkinP.z > 0.5) { float q = texture2D(uRuido, vLoc.zx * 0.34 + vec2(vLoc.y * 0.4, 0.17)).r * 0.75 + texture2D(uRuido, vLoc.zy * 0.9 + vLoc.x).g * 0.25; cs = mix(uSkin, uSkin2, smoothstep(0.475, 0.535, q)); }
-            diffuseColor.rgb = mix(diffuseColor.rgb, min(cs * pow(max(l, 0.001), 0.92), vec3(0.92)), uSkinP.x); }
+          ${pele ? `if (uSkinP.x > 0.0) diffuseColor.rgb = pinta(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.30, 0.59, 0.11)));
           diffuseColor.rgb = pow(diffuseColor.rgb, vec3(mix(1.0, 1.16, gM))) * mix(vec3(1.02), vec3(0.62, 0.64, 0.62), gM);
           if (uFerida > 0.0) { float w = texture2D(uRuido, vMapUv * 2.3 + 0.31).r * 0.6 + texture2D(uRuido, vMapUv * 9.0).b * 0.4; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.15, 0.035, 0.025), smoothstep(1.0 - uFerida * 0.42, 1.04 - uFerida * 0.36, w + 0.18) * 0.52); }` : 'diffuseColor.rgb *= mix(0.9, 0.75, gM);'}
           roughnessFactor = mix(max(roughnessFactor, 0.52), ${pele ? '0.20 + 0.22 * n' : '0.22'}, gM * 0.92);
@@ -76,6 +78,7 @@ export class Modelo {
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse *= vec3(1.42, 1.22, 0.98);')
       .replace('#include <opaque_fragment>', /* glsl */`
         if (uCalor > -0.5) { float q = vCalor; vec3 cq = mix(vec3(0.02, 0.05, 0.16), vec3(0.0, 0.45, 0.55), smoothstep(0.0, 0.35, q)); cq = mix(cq, vec3(0.95, 0.75, 0.10), smoothstep(0.3, 0.7, q)); cq = mix(cq, vec3(1.0, 0.16, 0.05), smoothstep(0.7, 1.0, q)); outgoingLight = cq * (0.35 + 0.65 * max(dot(normal, normalize(vec3(0.3, 0.8, 0.5))), 0.0)); }
+        ${pele ? 'if (uSkinP.x > 0.0) { outgoingLight += gEm + aura(normal, normalize(vViewPosition)); }' : ''}
         #include <opaque_fragment>`);
   }
 

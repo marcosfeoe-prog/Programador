@@ -46,7 +46,7 @@ export class Animador {
     this.hist = new Float32Array(HIST * 2); this.hi = 0; this.ht = 0; this.histPronto = false;
     this.rhoC = new Float32Array(NC); this.pit = new Mola(0, 7); this.rol = new Mola(0, 6); this.dobra = new Mola(0, 6); this.olhoY = new Mola(0, 5); this.olhoP = new Mola(0, 6); this.pesc = new Mola(0, 7); this.flex = new Mola(0, 6);
     this.resp = 0; this.respF = 0.22; this.esforco = 0; this.boca = new Mola(0, 9); this.bocejo = 0; this.proxBocejo = 11; this.tMordida = -1; this.abano = 0; this.abanoT = 4; this.abanoA = 0; this.nadoB = 0; this.dobras = 0; this.golpeT = 9; this.golpeL = 1; this.golpeF = 0; this.am = 0; this.mo = 0;
-    this.eventos = { pisar: null, estalo: null, respirar: null }; this.escalaTempo = 1; this.ref = null; this.alvoBoca = null; this.miraP = 0; this.miraY = 0; this.carga = 0; this.levando = 0; this.pBoca = V(); this.cava = 0;
+    this.eventos = { pisar: null, estalo: null, respirar: null }; this.escalaTempo = 1; this.ref = null; this.alvoBoca = null; this.miraP = 0; this.miraY = 0; this.carga = 0; this.levando = 0; this.pBoca = V(); this.cava = 0; this.tGarra = -1; this.gLado = 1; this.gE = 0; this.gS = 0; this.kCava = 0; this.pGarra = V();
     this.tresPontos = { cabeca: V(), focinho: V(), peito: V(), quadril: V(), meio: V(), ponta: V(), caudaMeio: V() }; this.medidas(S); this.apoio = this.cApoio;
   }
   /** tudo o que depende do porte; chamado de novo quando o animal cresce */
@@ -58,10 +58,10 @@ export class Animador {
     this.cApoio = c.apoio * S; this.cCorrida = c.apoioCorrida * S; this.cDeitado = c.deitado * S;
     const alcance = (apoio, fr) => { const v = this.patas.map((l) => { const lat = ((l.tras ? c.latTras : c.latFrente) - Math.abs(l.a.position.x)) * S, dy = apoio + l.a.position.y * S - (l.tras ? 0 : (c.baixaFrente ?? 0.03) * S) - l.sola, off = Math.abs(l.tras ? c.zTras : c.zFrente) * S, m = (fr * l.L) ** 2 - lat * lat - dy * dy; return Math.max(0.05 * S, Math.sqrt(Math.max(m, 0)) - off * 0.5) * 2; }); return 0.55 * Math.min(...v) + 0.45 * v.reduce((a, b) => a + b, 0) / v.length; };
     this.excAnda = Math.min(c.exc * S, alcance(this.cApoio, 0.955)); this.excCorre = Math.min(c.exc * S * 1.5, alcance(this.cCorrida, 0.97) * 1.15); this.baixaFrente = (c.baixaFrente ?? 0.03) * S;
-    const vm = velPorte(S); this.vAnda = c.anda * vm; this.vCorre = c.corre * vm; this.fMax = 3.6 / rz;                 // animais pequenos dão passos mais rápidos
+    const vm = velPorte(S); this.vAnda = c.anda * vm; this.vCorre = c.corre * vm; this.kGarra = undefined; this.fMax = 3.6 / rz;                 // animais pequenos dão passos mais rápidos
   }
   /** rugido: ergue a cabeça, abre a boca e o corpo vibra; devolve false se já estiver ocupado */
-  rugir() { if (this.ref || this.levando || this.tRugido >= 0 || this.tMordida >= 0 || this.mole) return false; this.tRugido = 0; this._rugiu = false; return true; }
+  rugir() { if (this.ref || this.levando || this.tGarra >= 0 || this.tRugido >= 0 || this.tMordida >= 0 || this.mole) return false; this.tRugido = 0; this._rugiu = false; return true; }
   /** perde o tônus: o corpo passa a ser movido só pela física (ver ragdoll.js) */
   desossa(e, chao, golpe) { if (!this.mole) { this.ref = this.alvoBoca = null; this.levando = this.carga = this.miraP = this.miraY = 0; this.tMordida = this.tRugido = -1; this.mole = new Ragdoll(this); this.mole.inicia(e, chao, golpe); } }
   /**
@@ -69,9 +69,11 @@ export class Animador {
    * giro: voltas do corpo na água (giro da morte) · goles: quantas vezes a boca abre para empurrar a carne
    */
   comer(tipo, { giro = 0, goles = 3, ritmo = 1 } = {}) { if (this.mole || this.ref || this.tMordida >= 0) return false; this.tRugido = -1; this.ref = { tipo, t: 0, giro, goles, ritmo: ritmo / Math.max(1, Math.sqrt(this.S * this.m.cfg.comprimento / 5.4)), lado: Math.random() < 0.5 ? 1 : -1, sac: giro ? 1.25 : 1.05, n: 0, meia: 0 }; return true; }
+  /** golpe de garra: ergue o peito, levanta uma pata dianteira e varre de fora para dentro. lado: 1 esquerda, -1 direita */
+  garra(lado) { if (this.ref || this.mole || this.levando || this.tMordida >= 0 || this.tGarra >= 0) return false; this.tRugido = -1; this.tGarra = 0; this.gLado = lado || -this.gLado; this._arranhou = false; return true; }
   get comendo() { return !!this.ref; }
   paraComer() { this.ref = null; this.alvoBoca = null; }
-  morder() { if (this.ref || this.mole || (this.tMordida >= 0 && this.tMordida < 0.55)) return false; this.tRugido = -1; this.tMordida = 0; this._estalou = false; return true; }
+  morder() { if (this.tGarra >= 0 || this.ref || this.mole || (this.tMordida >= 0 && this.tMordida < 0.55)) return false; this.tRugido = -1; this.tMordida = 0; this._estalou = false; return true; }
   get mordendo() { return this.tMordida >= 0; }
   /** solavanco no corpo ao levar uma mordida: lado -1/1, força 0..1 */
   impacto(lado, f) { this.golpeT = 0; this.golpeL = lado; this.golpeF = f; }
@@ -79,7 +81,7 @@ export class Animador {
   pausado(e) {
     if (this.mole) return;
     const T = this.tresPontos, s = Math.sin(e.rumo), c = Math.cos(e.rumo), H = this.centro, em = (v, o, dy = 0) => v.set(e.x + s * o, e.y + dy, e.z + c * o), cp = H + this.compPescoco; this.m.raiz.position.set(e.x, e.y, e.z); this.m.raiz.rotation.set(0, e.rumo, 0);
-    em(T.peito, H); em(T.quadril, -H); em(T.meio, 0); em(T.cabeca, cp); em(T.focinho, cp + this.focinhoZ * this.S); this.pBoca.lerpVectors(T.cabeca, T.focinho, 0.74); em(T.caudaMeio, -H - this.tronco * 0.9); em(T.ponta, -H - this.tronco * 1.9); this.histPronto = false; this._cp = false; for (const l of this.patas) l.pronto = false; if (this.tMordida >= 0) this.tMordida = -1; this.tRugido = -1; this.ru = 0; this.ocioso = e.erguer ? 0 : 3;
+    em(T.peito, H); em(T.quadril, -H); em(T.meio, 0); em(T.cabeca, cp); em(T.focinho, cp + this.focinhoZ * this.S); this.pBoca.lerpVectors(T.cabeca, T.focinho, 0.74); em(T.caudaMeio, -H - this.tronco * 0.9); em(T.ponta, -H - this.tronco * 1.9); this.histPronto = false; this._cp = false; for (const l of this.patas) l.pronto = false; if (this.tMordida >= 0) this.tMordida = -1; this.tRugido = -1; this.tGarra = -1; this.gE = 0; this.pGarra.copy(T.peito); this.ru = 0; this.ocioso = e.erguer ? 0 : 3;
   }
   reposiciona() { this.histPronto = false; this._cp = false; this.tRugido = -1; if (this.mole) { this.mole.solta(); this.mole = null; } for (const l of this.patas) l.pronto = false; }
 
@@ -94,6 +96,8 @@ export class Animador {
    */
   atualiza(dt, e, chao) {
     if (this.mole) { this.mole.passo(dt, e, chao); return; }
+    if (this.tGarra >= 0) { const q = (this.tGarra += dt * (this.kGarra ??= 1.05 / Math.max(1, Math.sqrt(this.S * this.cfg.comprimento / 5.4)))); this.gE = suave(0, 0.20, q) * (1 - suave(0.62, 0.92, q)); this.gS = suave(0.27, 0.46, q); if (q > 0.38 && !this._arranhou) { this._arranhou = true; this.eventos.garra?.(this.gLado); } if (q > 0.92) { this.tGarra = -1; this.gE = 0; } this._dm = (this._dm ?? 0) + this.gLado * 0.34 * this.gE * (1 - 2 * this.gS); }
+    this.kCava = amortece(this.kCava, this.cava > 0 && this.cfg.escava && e.nadar < 0.3 ? 1 : 0, 6, dt); const gGar = this.gE, gL = this.gLado;
     this.golpeT += dt; const gq = this.golpeF * this.golpeL * Math.exp(-4.6 * this.golpeT) * Math.sin(this.golpeT * 12), am = this.am = amortece(this.am, e.ameaca ?? 0, 3.2, dt), mo = this.mo = amortece(this.mo, e.morto ?? 0, 1.5, dt);
     const o = this.o, c = this.cfg, t = (this.tempo += dt), v = Math.max(e.vel, 0), av = Math.abs(e.vel), nadar = e.nadar, terra = 1 - nadar;
     // ---------- ritmo ----------
@@ -124,7 +128,7 @@ export class Animador {
     const pitch = this.pit.passo(lerp(pSolo, pAgua, nadar), dt, lerp(8, 4.2, nadar));
     const rSolo = Math.atan2(gE - gD, 2 * lar) * 0.75 + Math.sin(this.fase * PI2 + 0.9) * lerp(2.2, 3.6, kr) * G * this.andar, rAgua = clamp(-e.giro * av * 0.10, -0.32, 0.32) + 0.02 * Math.sin(t * 0.77);
     const rolar = this.rol.passo(lerp(rSolo, rAgua, nadar), dt);
-    const raiz = this.m.raiz; raiz.scale.setScalar(this.S); raiz.position.set(e.x, e.y, e.z); raiz.rotation.set(-pitch * (1 - mo) + mo * 0.06 * Math.sin(t * 0.6), Rumo, rolar + gq * 0.5 + this.#mesa(dt, e, nadar) + mo * lerp(0.42, 2.7 + 0.10 * Math.sin(t * 0.5), nadar));
+    const raiz = this.m.raiz; raiz.scale.setScalar(this.S); raiz.position.set(e.x, e.y + gGar * 0.07 * this.S, e.z); raiz.rotation.set(-pitch * (1 - mo) - gGar * 0.17 + this.kCava * 0.07 + mo * 0.06 * Math.sin(t * 0.6), Rumo, rolar + gq * 0.5 + gL * 0.17 * gGar * (1 - 1.5 * this.gS) + this.#mesa(dt, e, nadar) + mo * lerp(0.42, 2.7 + 0.10 * Math.sin(t * 0.5), nadar));
 
     // ---------- coluna: ondulação lateral + curva da direção ----------
     const phi = this.fase * PI2, aP = lerp(8.5, 12.5, kr) * G * this.andar * terra, dob = this.dobra.passo(clamp(e.giro * lerp(0.42, 0.5, nadar), -0.62, 0.62), dt, 5.5) + gq * 0.55 + (this._dm ?? 0); this._dm = 0; this.dobras = dob;
@@ -196,7 +200,7 @@ export class Animador {
     this.#patas(dt, e, chao, { duty, offF, f, mov, kr, av, nadar, terra, sx, cz, Rumo, pitch, t });
     raiz.updateMatrixWorld(true);
     const T = this.tresPontos; T.cabeca.setFromMatrixPosition(o.cabeca.matrixWorld); T.focinho.set(0, 0.02, this.focinhoZ * 0.96).applyMatrix4(o.cabeca.matrixWorld); T.peito.setFromMatrixPosition(o.peito.matrixWorld); T.quadril.setFromMatrixPosition(o.quadril.matrixWorld); T.meio.setFromMatrixPosition(o.torax_1.matrixWorld);
-    if (o.boca) this.pBoca.setFromMatrixPosition(o.boca.matrixWorld); this.#apontaBoca(dt);
+    if (o.boca) this.pBoca.setFromMatrixPosition(o.boca.matrixWorld); if (this.gE > 0.01) this.pGarra.setFromMatrixPosition(o[this.gLado > 0 ? 'dedos_mao_E' : 'dedos_mao_D'].matrixWorld); this.#apontaBoca(dt);
   }
 
   /** linha do tempo da refeição e da presa carregada; devolve a rotação do corpo (giro da morte) */
@@ -263,11 +267,19 @@ export class Animador {
       }
       if (nb > 0) this.#remo(l, t, recolhe, e, chao);
       if (nb <= 0) { l.a.quaternion.copy(l.qa); l.b.quaternion.copy(l.qb); l.c.quaternion.copy(l.qc); } else if (nb >= 1) { l.a.quaternion.copy(l.fa); l.b.quaternion.copy(l.fb); l.c.quaternion.copy(l.fc); } else { l.a.quaternion.slerpQuaternions(l.qa, l.fa, nb); l.b.quaternion.slerpQuaternions(l.qb, l.fb, nb); l.c.quaternion.slerpQuaternions(l.qc, l.fc, nb); }
-      l.d.quaternion.setFromAxisAngle(l.eixoPe, l.dedos0 - l.rol * 0.8 * (1 - nb));
+      const kg = l.tras ? 0 : Math.max(l.lado === this.gLado ? this.gE : 0, this.kCava); if (kg > 0.01) { this.#garras(l, kg, t); l._g = true; } else if (l._g) { l._g = false; l.pronto = false; }
+      l.d.quaternion.setFromAxisAngle(l.eixoPe, l.dedos0 - l.rol * 0.8 * (1 - nb) - kg * 0.45);
     }
     this.abaixa = amortece(this.abaixa, suave(0.955, 1.0, tenso) * 0.10 * this.cApoio * terra, 9, dt);   // pernas muito esticadas: o corpo baixa um pouco
     // ossos intermediários: metade da rotação da junta, para a pele dobrar sem torcer
     for (const [m, j] of this.meias) m.quaternion.identity().slerp(j.quaternion, 0.5);
+  }
+
+  /** pata dianteira livre do chão: golpe de garra ou escavação, em direções do tórax */
+  #garras(l, k, t) {
+    const s = l.lado, golpe = l.lado === this.gLado && this.gE > 0.01, q = golpe ? this.gS : 0.5 + 0.5 * Math.sin(t * 8.2 / Math.sqrt(Math.max(0.6, this.S)) + (s > 0 ? 0 : Math.PI)), m = (a, b, v) => v.set(s * lerp(a[0], b[0], q), lerp(a[1], b[1], q), lerp(a[2], b[2], q)).normalize();
+    const A = golpe ? m([0.78, 0.20, 0.62], [0.34, -0.28, 0.92], _a) : m([0.40, -0.12, 0.92], [0.55, -0.66, 0.05], _a), B = golpe ? m([0.42, 0.52, 0.80], [-0.62, -0.42, 0.66], _b) : m([0.12, -0.42, 0.92], [0.18, -0.86, -0.42], _b), C = golpe ? m([0.22, 0.10, 0.98], [-0.72, -0.66, 0.26], _c) : m([0.05, -0.62, 0.78], [0.10, -0.55, -0.85], _c);
+    l.ga ??= Qt(); l.gb ??= Qt(); l.gc ??= Qt(); l.ga.setFromUnitVectors(l.dB, A); _qa.copy(l.ga).invert(); l.gb.setFromUnitVectors(l.dC, B.applyQuaternion(_qa)); _qa.copy(l.ga).multiply(l.gb).invert(); l.gc.setFromUnitVectors(l.dD, C.applyQuaternion(_qa)); l.a.quaternion.slerp(l.ga, k); l.b.quaternion.slerp(l.gb, k); l.c.quaternion.slerp(l.gc, k);
   }
 
   /** patas na água: cada junta só dobra (sem torção), a partir da direção de repouso de cada osso */
