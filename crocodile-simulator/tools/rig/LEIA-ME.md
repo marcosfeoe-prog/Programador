@@ -32,6 +32,16 @@ python3 tools/rig/onca.py Jungle_Stalker.glb onca.glb
 node tools/rig/leve.mjs onca.glb assets/modelos/onca.glb 13000 3600 1536
 ```
 
+O **Tubarão-amarelo** e o **Dangion** usam `gigantes.py`. No tubarão ele retira duas hastes soltas no dorso (sobra da geração), desenrola a cauda, que veio dobrada
+para o lado, recorta a fenda da boca e cria céu, assoalho, garganta e quatro fileiras de dentes. No Dangion ele remove os barbilhões, que vieram fundidos e assimétricos, abre os lábios pelo
+vinco esculpido e refaz seis barbilhões com ossos próprios:
+
+```bash
+python3 tools/rig/gigantes.py Golden_Reef_Guardian.glb Whiskered_River_Giant.glb saida
+node tools/rig/leve.mjs saida/tubarao.glb assets/modelos/tubarao.glb 14000 3600 1536
+node tools/rig/leve.mjs saida/dangion.glb assets/modelos/dangion.glb 11000 3000 1280
+```
+
 Convenções: +Z é a frente, +Y é para cima, +X é a esquerda do animal; rotações de repouso são a identidade e
 `mandibula.rotation.x` positivo abre a boca (nos modelos esculpidos de boca aberta, `boca_repouso` guarda a abertura original).
 Os ossos `meia_*` ficam na junta e recebem metade da rotação dela: a pele dobra em duas etapas e não torce.
