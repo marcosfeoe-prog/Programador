@@ -15,8 +15,8 @@ export const faseDe = (pts) => { let i = 0; while (i < 5 && pts >= FASES[i + 1].
 export const progresso = (pts) => { const i = faseDe(pts); return i === 5 ? 1 : (pts - FASES[i].pts) / (FASES[i + 1].pts - FASES[i].pts); };
 /** tamanho do corpo para uma quantidade de pontos: cresce um pouco a cada refeição e dá um salto ao mudar de fase */
 export function porteDe(cfg, pts, alfa = false) {
-  const i = faseDe(pts), F = FASES[i]; if (i === 5) return { fase: 5, S: (cfg.comprimento + DOMINANTE.extra) / cfg.comprimento, robusto: DOMINANTE.robusto, infantil: 0 };
-  const p = progresso(pts), G = FASES[i + 1]; return { fase: i, S: i === 4 ? (alfa ? (cfg.comprimento + ALFA.extra) / cfg.comprimento : 1) : lerp(F.porte, G.porte, 0.55 * p), robusto: i === 4 ? 0.06 * p + (alfa ? ALFA.robusto : 0) : -0.05 * F.infantil, infantil: lerp(F.infantil, G.infantil, 0.55 * p) };
+  const i = faseDe(pts), F = FASES[i]; if (i === 5) return { fase: 5, S: (cfg.comprimento + (cfg.domExtra ?? DOMINANTE.extra)) / cfg.comprimento, robusto: DOMINANTE.robusto, infantil: 0 };
+  const p = progresso(pts), G = FASES[i + 1]; return { fase: i, S: i === 4 ? (alfa ? (cfg.comprimento + (cfg.alfaExtra ?? ALFA.extra)) / cfg.comprimento : 1) : lerp(F.porte, G.porte, 0.55 * p), robusto: i === 4 ? 0.06 * p + (alfa ? ALFA.robusto : 0) : -0.05 * F.infantil, infantil: lerp(F.infantil, G.infantil, 0.55 * p) };
 }
 export const vidaDe = (cfg, S, dom) => Math.max(20, Math.round(cfg.vida * (S < 1 ? S ** 1.55 : S * S) * (dom ? DOMINANTE.vida : 1) / 2) * 2);
 export const danoDe = (cfg, S, dom) => cfg.dano * (S < 1 ? S ** 1.15 : S) * (dom ? DOMINANTE.dano : 1);

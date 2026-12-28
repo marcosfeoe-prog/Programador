@@ -52,6 +52,20 @@ export const MODELOS = {
     apoio: 0.860, apoioCorrida: 0.880, deitado: 0.640,
     exc: 0.86, latTras: 0.55, latFrente: 0.56, zTras: 0.03, zFrente: 0.03, abrePe: 14, abreMao: 22, baixaFrente: 0.06, giro: 0.72, pescocoNado: 0.12, emerso: 0.17,
   },
+  caravela: {
+    arquivo: 'assets/modelos/caravela.glb', bytes: 1961188, leve: 'assets/modelos/caravela_leve.glb', bytesLeve: 762300,
+    nome: 'Crocodilo-da-caravela-do-sul', curto: 'Caravela', detalhe: 'Gigante moderno, veloz na água · 6,5 m', olhos: [0.139, 0.288, 0.518], grupoMax: 6, labio: -6.2, comprimento: 6.5, vida: 620, dano: 55,
+    anda: 1.08, corre: 3.8, nada: 2.25, nadaRapido: 5.9, agil: 1.04,
+    apoio: 0.500, apoioCorrida: 0.522, deitado: 0.320,
+    exc: 0.58, latTras: 0.40, latFrente: 0.42, zTras: 0.03, zFrente: 0.03, abrePe: 9, abreMao: 24, baixaFrente: 0.05, giro: 1.0, pescocoNado: 0.12, emerso: 0.12,
+  },
+  mortheiro: {
+    arquivo: 'assets/modelos/mortheiro.glb', bytes: 2269780, leve: 'assets/modelos/mortheiro_leve.glb', bytesLeve: 759036,
+    nome: 'Mortheiro', detalhe: 'Mais de 10 toneladas, lento e devastador · 11 m', olhos: [0.216, 0.309, 0.728], grupoMax: 3, labio: -6.2, comprimento: 11, alfaExtra: 0.5, domExtra: 1.5, vida: 2000, dano: 135,
+    anda: 0.88, corre: 2.4, nada: 1.55, nadaRapido: 3.7, agil: 0.74,
+    apoio: 0.800, apoioCorrida: 0.820, deitado: 0.606,
+    exc: 0.90, latTras: 0.62, latFrente: 0.74, zTras: 0.03, zFrente: 0.03, abrePe: 6, abreMao: 14, baixaFrente: 0.06, giro: 0.60, pescocoNado: 0.12, emerso: 0.16,
+  },
 };
 
 export const PEIXES = {

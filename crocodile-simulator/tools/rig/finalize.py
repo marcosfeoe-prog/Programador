@@ -47,6 +47,7 @@ def build(n):
     d=pickle.load(open(f'{n}_neutral.pkl','rb')); c=d['cfg']; inv=d['inv']; me=d['mesh']; F0=me['F']; Mr=d['M']
     Nn=nrm(np.einsum('nij,nj->ni',Mr[inv],me['N'])); C=np.concatenate([me['UV'][F0],Nn[F0]],2)
     m=M(d['V'].copy(),d['F'].copy(),C,np.c_[d['W'],d['s']]); nW=d['W'].shape[1]
+    if n=='caravela': smooth_refine(m,15,.10,2)      # malha original com um terco dos vertices das outras
     if n in BOCA_ABERTA:
         bo=BOCA_ABERTA[n]; hinge=np.array(bo['eixo']); V=m.V; S=Surf(m.V,m.F); th=np.degrees(np.arctan2(V[:,1]-hinge[0],V[:,2]-hinge[1])); fr=V[:,2]>bo['canto']+.03
         one=fr&(th<bo['meio']); zero=(fr&(th>=bo['meio']))|(V[:,2]<hinge[1]-.42)|((V[:,2]<=bo['canto']+.03)&(V[:,1]>hinge[0]+.10)); fx=np.where(one|zero)[0]
@@ -318,4 +319,4 @@ def export(n,path):
     pickle.dump(dict(W=W,B=B,idx=idx,V=m.V,F=m.F),open(f'{n}_final.pkl','wb'))
 if __name__=='__main__':
     import os; os.makedirs('out',exist_ok=True)
-    for n in sys.argv[1:] or ['sentinel','alligator','asiatico','pampa','austriaco','rhino','hauro']: export(n,f'out/{n}.glb')
+    for n in sys.argv[1:] or ['sentinel','alligator','asiatico','pampa','austriaco','rhino','hauro','caravela','mortheiro']: export(n,f'out/{n}.glb')

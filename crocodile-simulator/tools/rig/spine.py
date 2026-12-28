@@ -1,6 +1,6 @@
 import sys
 from glb import *; from geo import *
-ends={'sentinel':(2735,4995),'alligator':(163,171),'asiatico':(9204,91),'pampa':(2024,757),'austriaco':(8434,66),'rhino':(7824,15),'hauro':(7883,5304)}
+ends={'sentinel':(2735,4995),'alligator':(163,171),'asiatico':(9204,91),'pampa':(2024,757),'austriaco':(8434,66),'rhino':(7824,15),'hauro':(7883,5304),'caravela':(1984,3416),'mortheiro':(7043,9043)}
 import json
 out={}
 nomes=sys.argv[1:] or list(ends)
