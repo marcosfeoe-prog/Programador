@@ -45,13 +45,18 @@ export class Ceu {
     const mat = new THREE.ShaderMaterial({
       uniforms: this.uniforms, side: THREE.BackSide, depthWrite: false, depthTest: true, toneMapped: true,
       vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = p.xyww; }',
-      fragmentShader: `varying vec3 vD; uniform vec3 uSolCeu, uLuaCeu, uCorDisco, uAguaCor; uniform float uDisco, uSubmerso, uNoite, uTempo, uLuaF; uniform mat3 uG; uniform sampler2D uRuido, tCeu;
+      fragmentShader: `#ifdef TONE_MAPPING
+#define LONGE 1.0
+#else
+#define LONGE 4000.0
+#endif
+ varying vec3 vD; uniform vec3 uSolCeu, uLuaCeu, uCorDisco, uAguaCor; uniform float uDisco, uSubmerso, uNoite, uTempo, uLuaF; uniform mat3 uG; uniform sampler2D uRuido, tCeu;
         float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
         vec3 estrelas(vec3 d){ vec3 a = abs(d); vec2 p; float f; if (a.x > a.y && a.x > a.z) { p = d.yz / a.x; f = d.x > 0.0 ? 0.0 : 1.0; } else if (a.y > a.z) { p = d.xz / a.y; f = d.y > 0.0 ? 2.0 : 3.0; } else { p = d.xy / a.z; f = d.z > 0.0 ? 4.0 : 5.0; }
           vec3 s = vec3(0.0); for (int k = 0; k < 2; k++) { float E = k == 0 ? 34.0 : 78.0; vec2 q = p * E + f * 17.3 + float(k) * 7.7, id = floor(q); float r = h21(id); if (r > (k == 0 ? 0.62 : 0.70)) { vec2 c = vec2(h21(id + 3.1), h21(id + 9.7)) * 0.7 + 0.15; float m = length(fract(q) - c), b = pow(h21(id + 5.5), 5.0) * (k == 0 ? 1.5 : 0.45) + 0.05, tw = 0.8 + 0.2 * sin(uTempo * (2.0 + 5.0 * r) + r * 90.0); s += mix(vec3(1.0, 0.84, 0.68), vec3(0.72, 0.84, 1.0), h21(id + 1.3)) * b * tw * smoothstep(k == 0 ? 0.060 : 0.085, 0.0, m); } }
           float vl = exp(-pow(dot(d, vec3(0.36, 0.52, 0.775)) * 3.4, 2.0)), n = texture2D(uRuido, p * 0.21 + f * 0.13).r * 0.6 + texture2D(uRuido, p * 0.67 - f * 0.21).b * 0.4; return s + vec3(0.62, 0.70, 0.95) * vl * smoothstep(0.30, 0.85, n) * 0.024; }
         void main(){ vec3 d = normalize(vD); vec3 c;
-          if (uSubmerso > 0.5) { c = uAguaCor * exp(-max(-(cameraPosition.y + d.y * 6.0), 0.0) * 0.16); gl_FragColor = vec4(c, 1.0);
+          if (uSubmerso > 0.5) { c = uAguaCor * exp(-max(-(cameraPosition.y + d.y * 6.0), 0.0) * 0.16); gl_FragColor = vec4(c, LONGE);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
           return; }
@@ -62,7 +67,7 @@ export class Ceu {
             float l = dot(d, uLuaCeu); if (l > 0.995 && uLuaF > 0.001) { vec3 ux = normalize(cross(vec3(0.0, 1.0, 0.0), uLuaCeu)), uy = cross(uLuaCeu, ux); vec2 p = vec2(dot(d, ux), dot(d, uy)) / 0.0195; float r2 = dot(p, p);
               if (r2 < 1.0) { vec3 n = vec3(p, sqrt(1.0 - r2)); float luz = smoothstep(-0.04, 0.30, dot(n, normalize(vec3(0.74, 0.22, 0.46)))), mar = texture2D(uRuido, p * 0.11 + 0.37).r * 0.62 + texture2D(uRuido, p * 0.33 + 0.1).g * 0.38; c = mix(c, vec3(1.0, 0.97, 0.90) * (luz * mix(0.34, 1.02, smoothstep(0.28, 0.62, mar)) + 0.012), uLuaF * smoothstep(1.0, 0.93, r2) * (0.2 + 0.8 * limpo)); }
               c += vec3(0.10, 0.12, 0.16) * exp(-max(sqrt(r2) - 0.9, 0.0) * 1.1) * uLuaF * 0.35; } }
-          gl_FragColor = vec4(c, 1.0);
+          gl_FragColor = vec4(c, LONGE);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,

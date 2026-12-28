@@ -10,7 +10,7 @@ export const TEMPOS = {
   sol: { nome: 'Ensolarado', cob: 0.0, sol: 1, amb: [1, 1, 1], nevoa: 0.9, vento: 0.9, mar: 0.16, dy: 0.02, calor: 1, graus: 28 },
   nublado: { nome: 'Nublado', cob: 0.86, sol: 0.30, amb: [0.80, 0.83, 0.88], nevoa: 1.35, vento: 1.25, mar: 0.28, dy: 0, calor: 0.62, graus: 23 },
   chuva: { nome: 'Chuva', cob: 1, sol: 0.10, amb: [0.60, 0.645, 0.70], nevoa: 2.1, vento: 1.5, mar: 0.40, chuva: 0.55, dy: -0.16, calor: 0.36, graus: 20, escuro: 0.30 },
-  tempestade: { nome: 'Tempestade forte', cob: 1, sol: 0.03, amb: [0.40, 0.44, 0.50], nevoa: 2.9, vento: 2.8, mar: 0.95, chuva: 1, dy: -0.30, calor: 0.24, graus: 18, escuro: 0.72, raios: 1 },
+  tempestade: { nome: 'Tempestade forte', cob: 1, sol: 0.05, amb: [0.52, 0.56, 0.62], nevoa: 2.7, vento: 2.8, mar: 0.95, chuva: 1, dy: -0.30, calor: 0.24, graus: 18, escuro: 0.62, raios: 1 },
   neve: { nome: 'Neve', cob: 0.96, sol: 0.24, amb: [0.86, 0.92, 1.0], nevoa: 2.5, vento: 0.8, mar: 0.22, neve: 1, dy: 0, calor: 0.10, graus: -2 },
   calor: { nome: 'Calor intenso', cob: 0, sol: 1.14, amb: [1.06, 1.02, 0.95], nevoa: 1.0, vento: 0.55, mar: 0.10, dy: 1.15, calor: 1.3, graus: 41, seca: 1 },
 };

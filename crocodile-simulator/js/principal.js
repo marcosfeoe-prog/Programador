@@ -10,6 +10,7 @@ import { U, instalaTom } from './graficos/atmosfera.js';
 import { Ceu } from './mundo/ceu.js';
 import { Tempo } from './mundo/tempo.js';
 import { VisaoNoturna } from './graficos/visao_noturna.js';
+import { Pos } from './graficos/pos.js';
 import { Terreno, texturaAltura, texturaBiomas } from './mundo/terreno.js';
 import { geraRelevo, alturaEm, margemEm, praiaEm, mataEm, cerradoEm, mangueEm, amazoniaEm, caatingaEm, litoralEm, marEm, costaEm, biomaEm } from './mundo/relevo.js';
 import { Vegetacao } from './mundo/vegetacao.js';
@@ -40,19 +41,19 @@ const salva = () => { try { localStorage.setItem(CHAVE, JSON.stringify(est)); } 
 
 const jogo = (globalThis.__jogo = { estado: 'carregando', manual: false, THREE, U, est, ui, audio, erros: [] });
 addEventListener('error', (e) => jogo.erros.push(String(e.message))); addEventListener('unhandledrejection', (e) => jogo.erros.push(String(e.reason?.message ?? e.reason)));
-let renderer, cena, qual, ceu, tempo, visao, terreno, veg, agua, part, modelo, anim, ctl, cam, ent, diag, inicio, fauna, jog, mis, mapa, fam, clima, precip, vulcao;
+let renderer, cena, qual, ceu, tempo, visao, terreno, veg, agua, part, modelo, anim, ctl, cam, ent, diag, inicio, fauna, jog, mis, mapa, fam, clima, precip, vulcao, pos;
 
 async function inicia() {
   const tela = document.querySelector('#tela'); ui.progresso(0.01, 'Iniciando gráficos…'); instalaTom();
   const teste = document.createElement('canvas').getContext('webgl2'); if (!teste) throw new Error('Este navegador não oferece WebGL 2. Atualize o Chrome ou ative a aceleração de hardware.');
   const det = detecta(teste); teste.getExtension('WEBGL_lose_context')?.loseContext(); const forcada = new URLSearchParams(location.search).get('q'); if (QUALIDADES[forcada]) est.qualidade = forcada; if (!QUALIDADES[est.qualidade]) est.qualidade = det.q; jogo.det = det;
-  renderer = jogo.renderer = new THREE.WebGLRenderer({ canvas: tela, antialias: est.qualidade !== 'baixa', powerPreference: 'high-performance', alpha: false, stencil: false });
+  renderer = jogo.renderer = new THREE.WebGLRenderer({ canvas: tela, antialias: est.qualidade === 'media', powerPreference: 'high-performance', alpha: false, stencil: false });
   renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = 1.12; renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.setClearColor(0x0d110c, 1); renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false; renderer.debug.checkShaderErrors = !!new URLSearchParams(location.search).get('depura');
   renderer.debug.onShaderError = (gl, p, v, f) => { const m = gl.getShaderInfoLog(f) || gl.getShaderInfoLog(v) || gl.getProgramInfoLog(p); jogo.erros.push('shader: ' + m); console.error('shader', m); };
   tela.addEventListener('webglcontextlost', (e) => { e.preventDefault(); jogo.estado = 'perdido'; ui.erro('O navegador liberou a memória de vídeo. Recarregue a página para continuar.'); });
   // sombras: a câmera do passe enxerga também a camada 1 (copas fora do quadro)
   const camS = new THREE.PerspectiveCamera(); camS.layers.enable(1); const orig = renderer.shadowMap.render; renderer.shadowMap.render = (l, s) => orig.call(renderer.shadowMap, l, s, camS);
-  visao = jogo.visao = new VisaoNoturna(renderer); qual = jogo.qual = new Qualidade(renderer); qual.id = est.qualidade; qual.auto = est.auto;
+  visao = jogo.visao = new VisaoNoturna(renderer); pos = jogo.pos = new Pos(renderer); qual = jogo.qual = new Qualidade(renderer); qual.id = est.qualidade; qual.auto = est.auto;
 
   // ---- arquivos (progresso real em bytes) ----
   const total = Object.values(TEXTURAS).reduce((a, b) => a + b, 0) + MODELOS[est.animal].bytes + Fauna.bytes(), rec = [0, 0, 0], soma = () => rec[0] + rec[1] + rec[2], prog = () => ui.progresso(0.02 + 0.60 * Math.min(1, soma() / total), `Baixando animais e texturas… ${(soma() / 1048576).toFixed(1).replace('.', ',')} de ${(total / 1048576).toFixed(1).replace('.', ',')} MB`);
@@ -65,10 +66,10 @@ async function inicia() {
   await etapa(0.74, 'Abrindo o rio e as lagoas…', () => { terreno = jogo.terreno = new Terreno(tex, qual.q); cena.add(terreno.grupo); for (const b of [...terreno.blocos, ...terreno.grandes]) b.layers.enable(2); terreno.anel.layers.enable(2); });
   inicio = escolheInicio(); veg = jogo.veg = new Vegetacao(renderer, tex, qual.q); veg.controle = terreno.controle;
   await etapa(0.78, 'Plantando a mata…', () => veg.planta(inicio)); await etapa(0.83, 'Crescendo árvores…', () => veg.constroi()); await etapa(0.87, 'Preparando o horizonte…', () => veg.assa()); await etapa(0.90, 'Projetando sombras…', () => { veg.sombraPrepara({ alta: 2048, media: 1536 }[qual.id] ?? 1024); veg.sombraBase(U.uSol.value); });
-  await etapa(0.92, 'Enchendo o pantanal…', () => { cena.add(veg.grupo); agua = jogo.agua = new Agua(renderer, tex); cena.add(agua.malha); part = jogo.part = new Particulas(qual.q); cena.add(part.grupo); precip = jogo.precip = new Precipitacao(qual.q); cena.add(precip.grupo); clima = jogo.clima = new Clima(jogo); clima.aoNivel = (dy) => { veg.nivel(dy); if (fauna.nav?.nivel()) jogo.sombraForcada = true; }; vulcao = jogo.vulcao = new Vulcao(jogo, qual.q); cena.add(vulcao.grupo); });
+  await etapa(0.92, 'Enchendo o pantanal…', () => { cena.add(veg.grupo); agua = jogo.agua = new Agua(renderer, tex); agua.pos = pos; cena.add(agua.malha); part = jogo.part = new Particulas(qual.q); cena.add(part.grupo); precip = jogo.precip = new Precipitacao(qual.q); cena.add(precip.grupo); clima = jogo.clima = new Clima(jogo); clima.aoNivel = (dy) => { veg.nivel(dy); if (fauna.nav?.nivel()) jogo.sombraForcada = true; }; vulcao = jogo.vulcao = new Vulcao(jogo, qual.q); cena.add(vulcao.grupo); });
   await etapa(0.94, 'Acordando o crocodilo…', () => { cena.add(modelo.raiz); anim = new Animador(modelo); ctl = new Controlador(modelo, anim, alturaEm); ctl.poe(inicio.x, inicio.z, inicio.rumo); cam = jogo.cam = new CameraJogo(innerWidth / innerHeight); cam.alinha(inicio.rumo + 2.45); jogo.ctl = ctl; jogo.anim = anim; jogo.modelo = modelo; modelo.pinta(corDe(modelo.id)); jog = jogo.jogador = new Jogador(jogo, est, salva); ctl.poe(inicio.x, inicio.z, inicio.rumo); mapa = jogo.mapa = new Mapa(est); mis = jogo.missoes = new Missoes(est, salva); ligaEventos(); });
   await etapa(0.948, 'Povoando rio e lagoas…', () => { fauna.prepara(jog); cena.add(fauna.grupo); fam = jogo.familia = new Familia(jogo, est, salva); });
-  qual.aoMudar = (W, H, w, h) => { cam.cam.aspect = W / H; cam.cam.updateProjectionMatrix(); agua.aplicaQualidade(qual.q, w, h); };
+  qual.aoMudar = (W, H, w, h) => { cam.cam.aspect = W / H; cam.cam.updateProjectionMatrix(); agua.aplicaQualidade(qual.q, w, h); pos.aplicaQualidade(qual.q, w, h); };
   await etapa(0.955, 'Compilando materiais…', () => aplicaQualidade(est.qualidade)); await pausa();
   passo(1 / 60, true); try { await Promise.race([renderer.compileAsync(cena, cam.cam), new Promise((r) => setTimeout(r, 12000))]); } catch {} ui.progresso(0.985, 'Aquecendo o motor gráfico…'); await pausa();
   { const y = cam.pos.y; U.uSubmerso.value = 1; part.malha.visible = part.susp.visible = part.raios.visible = precip.chuva.visible = precip.flocos.visible = precip.batida.visible = true; renderer.render(cena, cam.cam); visao.aplica(0, true); U.uSubmerso.value = 0; cam.pos.y = y; } // pré-compila o que só aparece debaixo d'água
@@ -279,8 +280,8 @@ function renderiza(dt) {
   renderer.info.reset(); const sub = cam.submersa && !diag?.ativo; if (sub !== jogo.sub) { jogo.sub = sub; U.uSubmerso.value = sub ? 1 : 0; ui.submerso(sub); }
   if (!diag?.ativo) { aguaDoLugar(sub ? SUB : AR, dt); ceu.atualiza(); if (veg.sombraBase(U.uSol.value)) veg.ultima.x = 1e9; }
   if (!diag?.ativo) { cam.cam.getWorldDirection(dirC); terreno.atualiza(cam.pos); veg.atualiza(cam.pos, dirC, cam.cam.fov, cam.cam.aspect, ctl.e); agua.atualiza(dt, jogo._foco ??= new THREE.Vector3(), cam.pos, cam.cam); jogo._foco.set(ctl.e.x, ctl.e.y, ctl.e.z); }
-  ceu.segue(jogo._foco ?? cam.alvo); cena.updateMatrixWorld(); cena.matrixWorldAutoUpdate = false; const q = qual.q; if (!diag?.ativo && q.reflexo && !sub) agua.reflete(cena, cam.cam); else agua.u.uTemRefl.value = 0;
-  renderer.shadowMap.needsUpdate = nq++ % q.sombraCada === 0 || jogo.sombraForcada; jogo.sombraForcada = false; visao.prepara(dt); renderer.render(cena, cam.cam); visao.aplica(dt); cena.matrixWorldAutoUpdate = true;
+  if (jogo.semDesenho) return; ceu.segue(jogo._foco ?? cam.alvo); cena.updateMatrixWorld(); cena.matrixWorldAutoUpdate = false; const q = qual.q; if (!diag?.ativo && q.reflexo && !sub) agua.reflete(cena, cam.cam); else agua.u.uTemRefl.value = 0;
+  renderer.shadowMap.needsUpdate = nq++ % q.sombraCada === 0 || jogo.sombraForcada; jogo.sombraForcada = false; visao.prepara(dt); const hdr = pos.ligado && !diag?.ativo; if (hdr) pos.abre(); renderer.render(cena, cam.cam); if (hdr) pos.fecha(dt, cam.cam, clima ? clima.seca * clima.v.sol : 0); visao.aplica(dt); cena.matrixWorldAutoUpdate = true;
 }
 jogo.__alt = alturaEm; jogo.MAR = MAR; jogo.ondaEm = ondaEm; jogo.passo = (dt = 1 / 30) => passo(dt); jogo.estat = () => ({ chamadas: renderer.info.render.calls, triangulos: renderer.info.render.triangles, programas: renderer.info.programs.length, geometrias: renderer.info.memory.geometries, texturas: renderer.info.memory.textures, res: [qual.larg, qual.alt], fps: qual.fps, ...veg.estat });
 

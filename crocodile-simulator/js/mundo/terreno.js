@@ -51,7 +51,7 @@ vec3 calha(vec2 p){ vec2 d = p - vec2(${VULCAO.x}.0, ${VULCAO.z}.0); float r = l
   ${LAVAS.map(([a0, am, f, w]) => `{ float u = a - (${a0.toFixed(3)} + ${am.toFixed(3)} * sin(r * 0.030 + ${f.toFixed(2)}) * smoothstep(14.0, 60.0, r) + 0.10 * sin(r * 0.083 + ${(f * 2).toFixed(2)})); u = atan(sin(u), cos(u)) * r; float w = ${w.toFixed(2)} * (0.75 + 0.55 * r / ${VULCAO.r}.0), k = 1.0 - abs(u) / w; if (k > m.x) { m.x = k; m.z = u; } }`).join('\n  ')}
   return m; }
 /** cor emitida pela lava: placas escuras que se partem sobre o fundo incandescente */
-vec3 corLava(float q){ return vec3(5.2, 1.15, 0.10) * smoothstep(0.10, 0.75, q) + vec3(3.2, 2.2, 0.55) * smoothstep(0.62, 1.0, q) + vec3(0.50, 0.03, 0.0) * smoothstep(0.0, 0.25, q); }
+vec3 corLava(float q){ return vec3(2.30, 0.42, 0.030) * smoothstep(0.16, 0.80, q) + vec3(1.70, 0.95, 0.16) * smoothstep(0.74, 1.10, q) + vec3(0.42, 0.022, 0.0) * smoothstep(0.02, 0.32, q); }
 `;
 
 export class Terreno {
@@ -151,7 +151,7 @@ export class Terreno {
         if (bi2.b > 0.02 && vMundo.y < -0.5) { vec3 k1 = texture2D(uRuido, sp * 0.31).rgb, k2 = texture2D(uRuido, sp * 0.047 + 0.4).rgb; float vv = smoothstep(0.44, 0.62, k2.r + 0.22 * (k1.r - 0.5)) * bi2.b; vec3 co = mix(mix(vec3(0.34, 0.13, 0.17), vec3(0.42, 0.24, 0.07), smoothstep(0.35, 0.65, k2.g)), vec3(0.16, 0.24, 0.12), smoothstep(0.45, 0.7, k2.b)); c = mix(c, co * (0.45 + 1.1 * k1.r), vv * 0.88); } // recife: crosta de corais e algas
         gNeve = 0.0; if (uClima.y > 0.004 || ser > 0.4) { gNeve = cobreNeve(r2.r * 0.6 + r1.r * 0.4, nM.y, vMundo.y, ser); c = mix(c, vec3(0.74, 0.80, 0.90) * (0.92 + 0.12 * r2.b), gNeve); }
         if (uClima.w > 0.01) { float cz = clamp(uClima.w * smoothstep(620.0, 120.0, distance(sq, vec2(${VULCAO.x}.0, ${VULCAO.z}.0))) * nM.y * smoothstep(0.0, 0.2, vMundo.y) * (0.75 + 0.5 * r2.r), 0.0, 0.85); c = mix(c, vec3(0.115, 0.108, 0.104), cz); }
-        if (vul > 0.05) { vec3 cl = calha(sq); if (cl.x > 0.0) { float n1 = texture2D(uRuido, vec2(cl.z * 0.085, cl.y * 6.0 - uLava.z * 0.55)).r, n2 = texture2D(uRuido, vec2(cl.z * 0.19 + 0.3, cl.y * 13.0 - uLava.z * 0.9)).g, bo = smoothstep(0.0, 0.42, cl.x + (n1 - 0.5) * 0.35); float fr = smoothstep(uLava.x + 0.015, uLava.x - 0.05, cl.y + (n1 - 0.5) * 0.05); c = mix(c, vec3(0.022, 0.019, 0.019) * (0.6 + 1.4 * n1), bo * max(fr, 0.55)); float q = bo * fr * uLava.y * clamp(1.15 - uLava.w * 0.9 + 0.9 * n2 - 0.85 * (1.0 - cl.x) - (n1 < 0.52 ? 0.45 * uLava.w + 0.30 : 0.0), 0.0, 1.15); gEmite += corLava(q); } }
+        if (vul > 0.05) { vec3 cl = calha(sq); if (cl.x > 0.0) { float n1 = texture2D(uRuido, vec2(cl.z * 0.085, cl.y * 6.0 - uLava.z * 0.55)).r, n2 = texture2D(uRuido, vec2(cl.z * 0.19 + 0.3, cl.y * 13.0 - uLava.z * 0.9)).g, bo = smoothstep(0.0, 0.42, cl.x + (n1 - 0.5) * 0.35); float fr = smoothstep(uLava.x + 0.015, uLava.x - 0.05, cl.y + (n1 - 0.5) * 0.05); c = mix(c, vec3(0.022, 0.019, 0.019) * (0.6 + 1.4 * n1), bo * max(fr, 0.55)); float ver = texture2D(uRuido, vec2(cl.z * 0.040 + 0.6, cl.y * 9.0 - uLava.z * 0.40)).g; float q = bo * fr * uLava.y * clamp(0.98 - uLava.w * 0.85 + 0.75 * (n2 - 0.35) - 0.55 * (1.0 - cl.x) - (0.34 + 0.40 * uLava.w) * smoothstep(0.62, 0.46, n1) - 0.30 * smoothstep(0.42, 0.24, ver), 0.0, 1.10); gEmite += corLava(q); } }
         diffuseColor.rgb = c;
         { vec2 uvS = UV_SOM(sq); vec4 sh = texture2D(uSombraTex, uvS); gLuz = sh.rg;
           float longe = smoothstep(uFoco.w * 0.72, uFoco.w * 0.98, distance(sq, uFoco.xz)); gLuz.x = mix(1.0, gLuz.x, longe); }

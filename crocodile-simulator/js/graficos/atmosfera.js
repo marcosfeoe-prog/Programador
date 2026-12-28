@@ -62,6 +62,7 @@ float causticas(vec2 p){
   return min(a, b);
 }
 vec3 aplicaAr(vec3 c, vec3 wp){
+  if (uEspelho > 0.5) return mix(c, vNevoa.rgb, vNevoa.a); // reflexo: a câmera espelhada fica sob a água, mas o caminho da luz é todo no ar
   float cy = cameraPosition.y, py = wp.y;
   if (py < 0.0 || cy < 0.0) {
     vec3 v = wp - cameraPosition; float L = length(v); float uw;
@@ -103,18 +104,17 @@ export function atmosfera(mat, extra, chave = '') {
     else s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n iblIrradiance *= uDia; radiance *= uDia;');
     // iluminador da visão noturna: sai da câmera e cai com a distância
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n if (uIV > 0.0) { float dI = length(vViewPosition); reflectedLight.directDiffuse += diffuseColor.rgb * uIV * (0.30 + 0.70 * abs(dot(normal, vViewPosition / dI))) / (1.0 + dI * dI * 0.010); }');
+    s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n#if defined(OPAQUE) && !defined(TONE_MAPPING)\n if (uEspelho < 0.5) gl_FragColor.a = distance(vMundo, cameraPosition);\n#endif'); // no HDR, o alfa guarda a distância: a água sabe o que está à frente e atrás dela
     if (extra) extra(s);
   };
   mat.customProgramCacheKey = () => mat.type + '|' + chave;
   return mat;
 }
 
-/** Curva de tom filmica + correção de cor discreta (sombras frias, luzes quentes, saturação contida). */
-export function instalaTom() {
-  THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(
-    /vec3 CustomToneMapping\( vec3 color \) \{ return color; \}/, /* glsl */`
-    vec3 CustomToneMapping(vec3 c){
-      c *= toneMappingExposure;
+/** Curva de tom fílmica + correção de cor discreta (sombras frias, luzes quentes, saturação contida). */
+export const GLSL_TOM = /* glsl */`
+    vec3 tomFilme(vec3 c, float ex){
+      c *= ex;
       // ajuste ACES (Hill) com ombro suave
       mat3 A = mat3(0.59719,0.07600,0.02840, 0.35458,0.90834,0.13383, 0.04823,0.01566,0.83777);
       mat3 B = mat3(1.60475,-0.10208,-0.00327, -0.53108,1.10813,-0.07276, -0.07367,-0.00605,1.07602);
@@ -123,5 +123,5 @@ export function instalaTom() {
       c = mix(vec3(l), c, 0.90);
       c *= mix(vec3(0.965, 0.995, 1.04), vec3(1.02, 1.0, 0.955), smoothstep(0.05, 0.65, l));
       return clamp(c, 0.0, 1.0);
-    }`);
-}
+    }`;
+export function instalaTom() { THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(/vec3 CustomToneMapping\( vec3 color \) \{ return color; \}/, `${GLSL_TOM}\n vec3 CustomToneMapping(vec3 c){ return tomFilme(c, toneMappingExposure); }`); }

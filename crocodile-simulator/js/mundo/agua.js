@@ -76,12 +76,12 @@ vec2 miuda(vec2 p, vec2 fl, float t){
 
 export class Agua {
   constructor(renderer, tex) {
-    this.r = renderer; this.ondas = null; this.refl = null; this.camR = new THREE.PerspectiveCamera(); this.camR.layers.set(2); this.mR = new THREE.Matrix4(); U.tFluxo.value = texturaFluxo();
+    this.r = renderer; this.pos = null; this.ondas = null; this.refl = null; this.camR = new THREE.PerspectiveCamera(); this.camR.layers.set(2); this.mR = new THREE.Matrix4(); U.tFluxo.value = texturaFluxo();
     this.u = { ...U, tCeu: uCeuTex, tNorm: { value: tex.agua_n }, uOndaPx: { value: 1 / 128 }, tRefl: { value: null }, uReflM: { value: this.mR }, uTemRefl: { value: 0 }, uCentro: { value: new THREE.Vector2() }, tAlt: U.uAlturaTex, tCena: { value: null }, uTemCena: { value: 0 }, uTela: { value: new THREE.Vector2(1, 1) }, uVP: { value: new THREE.Matrix4() } };
     this.mat = this.#material({ DETALHE: 1, MARCHA: 0 });
     this.malha = new THREE.Mesh(new THREE.BufferGeometry(), this.mat); this.malha.frustumCulled = false; this.malha.matrixAutoUpdate = false; this.malha.renderOrder = 10; this.malha.name = 'agua'; this.tam = new THREE.Vector2();
     // pouco antes de desenhar a água, copia o que já está na tela: é o que se vê através dela, dobrado pelas ondas
-    this.malha.onBeforeRender = (r, cena, cam) => { this.u.uTemCena.value = 0; if (this.semCopia || cam === this.camR || r.getRenderTarget()) return; r.getDrawingBufferSize(this.tam); const { x: w, y: h } = this.tam; if (!this.copia || this.copia.image.width !== w || this.copia.image.height !== h) { this.copia?.dispose(); this.copia = new THREE.FramebufferTexture(w, h); this.copia.minFilter = this.copia.magFilter = THREE.LinearFilter; } r.copyFramebufferToTexture(this.copia); this.u.tCena.value = this.copia; this.u.uTela.value.set(w, h); this.u.uTemCena.value = 1; this.mat.uniformsNeedUpdate = true; };
+    this.malha.onBeforeRender = (r, cena, cam) => { this.u.uTemCena.value = 0; const P = this.pos; if (P?.ligado && r.getRenderTarget() === P.rt) { this.u.tCena.value = P.meio(cam); this.u.uTela.value.set(P.w, P.h); this.u.uTemCena.value = 1; this.mat.uniformsNeedUpdate = true; return; } if (this.semCopia || cam === this.camR || r.getRenderTarget()) return; r.getDrawingBufferSize(this.tam); const { x: w, y: h } = this.tam; if (!this.copia || this.copia.image.width !== w || this.copia.image.height !== h) { this.copia?.dispose(); this.copia = new THREE.FramebufferTexture(w, h); this.copia.minFilter = this.copia.magFilter = THREE.LinearFilter; } r.copyFramebufferToTexture(this.copia); this.u.tCena.value = this.copia; this.u.uTela.value.set(w, h); this.u.uTemCena.value = 1; this.mat.uniformsNeedUpdate = true; };
   }
   #material(def) {
     return new THREE.ShaderMaterial({
