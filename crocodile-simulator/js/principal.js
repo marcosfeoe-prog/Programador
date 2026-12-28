@@ -152,7 +152,7 @@ function ligaJogo() { // vida, missões e notícias da fauna
     invasao: (a, b) => { if (Math.min(jog_d(a), jog_d(b)) < 70) ui.aviso(`Disputa de território: ${a.nome} avança sobre ${b.territorio?.nome ?? 'o vizinho'}`, 3.6); },
   };
   mis.eventos = {
-    lugar: (T) => ui.premio(T.nome, 'Água reconhecida', 0, 2.6), mudou: () => ui.moedas(est.moedas),
+    lugar: (T) => ui.premio(T.nome, 'Água reconhecida', 0, 2.6), bioma: (b, novo) => { if (novo) ui.premio(b, { 'Floresta Amazônica': 'Mata alta e água preta: território das onças', 'Caatinga': 'Chão seco, lajedos e açudes', 'Litoral': 'Dunas, coqueiros e mar aberto', 'Cerrado': 'Chapadas, veredas e terra vermelha', 'Manguezal': 'Canais de maré e raízes na lama', 'Pantanal': 'Rios, lagoas e campos alagados' }[b], 0, 4); else ui.aviso(b, 2.6); }, mudou: () => ui.moedas(est.moedas),
     concluida: (m, todas) => { audio.missao(); vibra([20, 40, 20, 40, 60]); ui.premio(m.nome, todas ? 'Todas as missões iniciais concluídas' : 'Missão concluída', m.moedas, 5); ui.moedas(est.moedas, true); },
   }; ui.moedas(est.moedas);
   fam.eventos = {

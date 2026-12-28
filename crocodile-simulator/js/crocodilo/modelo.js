@@ -74,7 +74,9 @@ export class Modelo {
           if (uFerida > 0.0) { float w = texture2D(uRuido, vMapUv * 2.3 + 0.31).r * 0.6 + texture2D(uRuido, vMapUv * 9.0).b * 0.4; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.15, 0.035, 0.025), smoothstep(1.0 - uFerida * 0.42, 1.04 - uFerida * 0.36, w + 0.18) * 0.52); }` : 'diffuseColor.rgb *= mix(0.9, 0.75, gM);'}
           roughnessFactor = mix(max(roughnessFactor, 0.52), ${pele ? '0.20 + 0.22 * n' : '0.22'}, gM * 0.92);
           roughnessFactor = mix(roughnessFactor, 0.85, sub);
+          ${pele ? 'roughnessFactor = mix(roughnessFactor, 0.30, gMet);' : ''}
         }`)
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n ${pele ? 'metalnessFactor = max(metalnessFactor, gMet);' : ''}`)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse *= vec3(1.42, 1.22, 0.98);')
       .replace('#include <opaque_fragment>', /* glsl */`
         if (uCalor > -0.5) { float q = vCalor; vec3 cq = mix(vec3(0.02, 0.05, 0.16), vec3(0.0, 0.45, 0.55), smoothstep(0.0, 0.35, q)); cq = mix(cq, vec3(0.95, 0.75, 0.10), smoothstep(0.3, 0.7, q)); cq = mix(cq, vec3(1.0, 0.16, 0.05), smoothstep(0.7, 1.0, q)); outgoingLight = cq * (0.35 + 0.65 * max(dot(normal, normalize(vec3(0.3, 0.8, 0.5))), 0.0)); }
