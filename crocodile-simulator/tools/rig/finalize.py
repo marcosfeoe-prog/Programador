@@ -318,4 +318,4 @@ def export(n,path):
     pickle.dump(dict(W=W,B=B,idx=idx,V=m.V,F=m.F),open(f'{n}_final.pkl','wb'))
 if __name__=='__main__':
     import os; os.makedirs('out',exist_ok=True)
-    for n in sys.argv[1:] or ['sentinel','alligator','asiatico','pampa','austriaco']: export(n,f'out/{n}.glb')
+    for n in sys.argv[1:] or ['sentinel','alligator','asiatico','pampa','austriaco','rhino','hauro']: export(n,f'out/{n}.glb')

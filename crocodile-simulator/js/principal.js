@@ -1,4 +1,4 @@
-// CROCODILE SIMULATOR ALPHA 0.4 — ponto de entrada: carga, laço principal e ligação entre os sistemas.
+// CROCODILE SIMULATOR ALPHA 0.5 — ponto de entrada: carga, laço principal e ligação entre os sistemas.
 import * as THREE from 'three';
 import { MODELOS, TEXTURAS, QUALIDADES, VERSAO, SKINS, PRECO_SKIN } from './config.js';
 import { clamp, lerp, suave, pausa, anguloCurto } from './nucleo/util.js';
@@ -24,7 +24,9 @@ import { Diagnostico } from './diagnostico/diagnostico.js';
 import { Fauna } from './fauna/fauna.js';
 import { Jogador } from './jogo/jogador.js';
 import { Missoes, MISSOES } from './jogo/missoes.js';
-import { FASES, porteDe, cabe } from './jogo/crescimento.js';
+import { FASES, porteDe } from './jogo/crescimento.js';
+import { Familia } from './jogo/familia.js';
+import { engoleInteira } from './fauna/boca.js';
 import { Mapa } from './interface/mapa.js';
 
 const CHAVE = 'crocsim.alpha01', ui = new Interface(), audio = new Audio();
@@ -34,7 +36,7 @@ const salva = () => { try { localStorage.setItem(CHAVE, JSON.stringify(est)); } 
 
 const jogo = (globalThis.__jogo = { estado: 'carregando', manual: false, THREE, U, est, ui, audio, erros: [] });
 addEventListener('error', (e) => jogo.erros.push(String(e.message))); addEventListener('unhandledrejection', (e) => jogo.erros.push(String(e.reason?.message ?? e.reason)));
-let renderer, cena, qual, ceu, tempo, visao, terreno, veg, agua, part, modelo, anim, ctl, cam, ent, diag, inicio, fauna, jog, mis, mapa;
+let renderer, cena, qual, ceu, tempo, visao, terreno, veg, agua, part, modelo, anim, ctl, cam, ent, diag, inicio, fauna, jog, mis, mapa, fam;
 
 async function inicia() {
   const tela = document.querySelector('#tela'); ui.progresso(0.01, 'Iniciando gráficos…'); instalaTom();
@@ -61,7 +63,7 @@ async function inicia() {
   await etapa(0.78, 'Plantando a mata…', () => veg.planta(inicio)); await etapa(0.83, 'Crescendo árvores…', () => veg.constroi()); await etapa(0.87, 'Preparando o horizonte…', () => veg.assa()); await etapa(0.90, 'Projetando sombras…', () => { veg.sombraPrepara(qual.id === 'alta' ? 2048 : 1024); veg.sombraBase(U.uSol.value); });
   await etapa(0.92, 'Enchendo o pantanal…', () => { cena.add(veg.grupo); agua = jogo.agua = new Agua(renderer, tex); cena.add(agua.malha); part = jogo.part = new Particulas(qual.q); cena.add(part.grupo); });
   await etapa(0.94, 'Acordando o crocodilo…', () => { cena.add(modelo.raiz); anim = new Animador(modelo); ctl = new Controlador(modelo, anim, alturaEm); ctl.poe(inicio.x, inicio.z, inicio.rumo); cam = jogo.cam = new CameraJogo(innerWidth / innerHeight); cam.alinha(inicio.rumo + 2.45); jogo.ctl = ctl; jogo.anim = anim; jogo.modelo = modelo; modelo.pinta(corDe(modelo.id)); jog = jogo.jogador = new Jogador(jogo, est, salva); ctl.poe(inicio.x, inicio.z, inicio.rumo); mapa = jogo.mapa = new Mapa(est); mis = jogo.missoes = new Missoes(est, salva); ligaEventos(); });
-  await etapa(0.948, 'Povoando rio e lagoas…', () => { fauna.prepara(jog); cena.add(fauna.grupo); });
+  await etapa(0.948, 'Povoando rio e lagoas…', () => { fauna.prepara(jog); cena.add(fauna.grupo); fam = jogo.familia = new Familia(jogo, est, salva); });
   qual.aoMudar = (W, H, w, h) => { cam.cam.aspect = W / H; cam.cam.updateProjectionMatrix(); agua.aplicaQualidade(qual.q, w, h); };
   await etapa(0.955, 'Compilando materiais…', () => aplicaQualidade(est.qualidade)); await pausa();
   passo(1 / 60, true); try { await Promise.race([renderer.compileAsync(cena, cam.cam), new Promise((r) => setTimeout(r, 12000))]); } catch {} ui.progresso(0.985, 'Aquecendo o motor gráfico…'); await pausa();
@@ -101,20 +103,33 @@ function resumo() { const v = est.vidas[est.animal] ?? { pts: 0, dias: 0 }, c = 
 function ligaJogo() { // vida, missões e notícias da fauna
   jog.eventos = {
     ferido: (d, de) => { ui.dor(); audio.dor(); cam.treme(1.5); vibra([40, 30, 40]); },
-    comeu: (p, h, pt) => { const g = `${h >= 1 ? ` · +${Math.round(h)} HP` : ''} · +${pt < 10 ? pt.toFixed(1).replace('.', ',') : Math.round(pt)} crescimento`; ui.aviso(p.miudo || (p.tipo === 'peixe' && cabe(jog, p)) ? `${p.nome} engolido${g}` : p.fora ? `Refeição completa${g}` : `Comendo ${p.tipo === 'croc' ? 'a carcaça' : `o ${p.nome}`}${g}`, 1.8); if (p.especie === 'mawsonia' && mis.prog('caca') >= 1) mis.soma('caca', 1); },
+    comeu: (p, h, pt) => { const g = `${h >= 1 ? ` · +${Math.round(h)} HP` : ''} · +${pt < 10 ? pt.toFixed(1).replace('.', ',') : Math.round(pt)} crescimento`; ui.aviso(engoleInteira(jog, p) ? `${p.nome} engolido${g}` : p.fora ? `Refeição completa${g}` : `Comendo ${p.tipo === 'croc' ? 'a carcaça' : `o ${p.nome}`}${g}`, 1.8); if (p.especie === 'mawsonia' && mis.prog('caca') >= 1) mis.soma('caca', 1); },
+    capturou: (b, guarda) => { cam.treme(0.8); vibra(25); if (guarda) ui.aviso(`${b.nome} na boca: coma ou leve para o filhote`, 3); if (b.especie === 'mawsonia') mis.soma('caca', 1, true); },
     cresceu: (f) => { const F = FASES[f], m = 20 + 10 * f; audio.cresceu(); vibra([30, 40, 30, 40, 90]); est.moedas += m; ui.premio(`Nova fase: ${F.nome}`, F.dica, m, 7); ui.moedas(est.moedas, true); salva(); },
-    derrota: (de) => { ctl.e.morto = 1; audio.derrota(); ent.solta(); visao.alterna(false); ui.visao(false); jogo.tDerrota = 3.6; jogo.algoz = de; if (jog.grupo) fauna.dissolve(jog.grupo); for (const c of fauna.npcs) if (c.alvo === jog) c.muda('vitoria'); },
+    derrota: (de) => { ctl.e.morto = 1; audio.derrota(); ent.solta(); visao.alterna(false); ui.visao(false); jogo.tDerrota = 3.6; jogo.algoz = de; fam.guarda(); if (jog.grupo) for (const c of [...jog.grupo.membros]) if (!c.def.familia) { c.grupo = null; jog.grupo.membros = jog.grupo.membros.filter((m) => m !== c); if (c.vivo) c.muda('patrulha'); } for (const c of fauna.npcs) if (c.alvo === jog && c.grupo !== jog.grupo) c.muda('vitoria'); },
   };
   jog.notado = (c) => { ui.aviso(`${comArtigo(c)} quer devorar você: mergulhe, esconda-se ou fuja`, 4); audio.dor(); vibra([60, 40, 60]); };
   tempo.eventos = {
-    amanhece: () => { const v = jog.v, t = est.terr.length; v.dias++; tempo.dia = v.dias + 1; if (jogo.viuAnoitecer && jog.vivo) mis.soma('noite', 1); jogo.viuAnoitecer = false; if (t) { est.moedas += 10 * t; ui.moedas(est.moedas, true); } ui.premio(`Dia ${tempo.dia}`, t ? `Seus territórios renderam ${10 * t} moedas` : 'O sol nasceu', t ? 10 * t : 0, 3.6); salva(); },
+    amanhece: () => { const v = jog.v, t = est.terr.length; v.dias++; tempo.dia = v.dias + 1; if (jogo.viuAnoitecer && jog.vivo) mis.soma('noite', 1); jogo.viuAnoitecer = false; if (t) { est.moedas += 10 * t; ui.moedas(est.moedas, true); } tempoDeNinho(); if (fauna.epoca) audio.cresceu(); ui.premio(`Dia ${tempo.dia}${fauna.epoca ? ' · acasalamento' : ''}`, fauna.epoca ? (jog.fase >= 4 ? 'Procure um par da sua espécie e corteje' : 'Os adultos rugem mais e fazem ninhos') : t ? `Seus territórios renderam ${10 * t} moedas` : 'O sol nasceu', t ? 10 * t : 0, 3.6); salva(); },
     anoitece: () => { jogo.viuAnoitecer = true; ui.premio('Anoiteceu', ent.toque ? 'A noite é muito escura. Toque em Noturna para enxergar.' : 'A noite é muito escura. Aperte N para enxergar.', 0, 5); },
   };
   fauna.eventos = {
     ameaca: (c, a) => { if (a === jog) ui.aviso(c.dominante ? `${comArtigo(c)} defende este território` : `${comArtigo(c)} está ameaçando você`, 3.4); },
-    abate: (p, at) => { if (at !== jog || cabe(jog, p)) return; ui.aviso(`${p.nome} abatido · morda de novo para comer`, 3.4); if (p.especie === 'mawsonia') mis.soma('caca', 1, true); },
-    derrota: (c, de, morte) => { if (de === jog) { ui.premio(morte ? `${c.nome} abatido` : `${c.nome} recuou`, morte ? 'O corpo serve de alimento: morda para comer' : c.dominante ? 'O dominante perdeu o território' : 'Você venceu a disputa', 0, 3.4); if (c.dominante) mis.soma('duelo', 1); } else if (de && Math.min(jog_d(c), jog_d(de)) < 45) ui.aviso(`${de.nome}${de.dominante ? ' dominante' : ''} venceu a disputa por território`, 3); },
-    novoAlfa: (c) => { if (jog_d(c) < 70) ui.aviso(`${c.nome}: o grupo tem um novo alfa`, 3); },
+    abate: (p, at) => { if (at !== jog) return; ui.aviso(`${p.nome} abatido · chegue perto e use Comer`, 3.4); if (p.especie === 'mawsonia') mis.soma('caca', 1, true); },
+    derrota: (c, de, morte) => { if (de === jog) { ui.premio(morte ? `${c.nome} abatido` : `${c.nome} recuou`, morte ? 'O corpo serve de alimento: chegue perto e use Comer' : c.dominante ? 'O dominante perdeu o território' : 'Você venceu a disputa', 0, 3.4); if (c.dominante) mis.soma('duelo', 1); } else if (de && Math.min(jog_d(c), jog_d(de)) < 45) ui.aviso(`${de.nome}${de.dominante ? ' dominante' : ''} venceu a disputa por território`, 3); },
+    entregou: (c, b, de) => {
+      if (de === jog) { ui.premio('Filhote alimentado', `${b.nome} entregue ao filhote de ${c.nome}`, 0, 3); audio.moeda(2); mis.soma('alimentar', 1); }
+      else if (c === jog) { ui.premio('Trouxeram comida', `Um ${de.nome} adulto largou ${b.nome} para você. Use Comer.`, 0, 4.5); vibra([20, 30, 20]); }
+      else if (jog_d(c) < 30) ui.aviso(`Um ${de.nome} alimentou o filhote`, 2.6);
+    },
+    adotou: (b) => { ui.premio('Você foi adotado', `Um ${b.nome} ${b.alfa ? 'alfa' : FASES[b.fase].nome.toLowerCase()} vai caçar e trazer comida para você`, 0, 5); audio.cresceu(); },
+    alianca: (b) => { ui.premio('Aliança formada', `O grupo do ${b.nome} alfa agora ajuda o seu`, 0, 4.5); audio.cresceu(); },
+    ninhoNpc: (n, L) => { if (jog_d(n) < 60) ui.aviso(`Um grupo de ${L.nome} está fazendo um ninho por perto`, 3.4); },
+    ninhoComida: (n, b, v, de) => { if (de === jog || (n.meu && jog_d(n) < 60)) ui.aviso(`${b.nome} no ninho: +${Math.round(v * 100)}%${de === jog ? '' : ', trazido pelo seu par'}`, 3); if (de === jog) audio.moeda(2); },
+    chocando: (n) => { if (n.meu) ui.premio('Os ovos estão abrindo', 'Fique por perto', 0, 4); else if (jog_d(n) < 40) ui.aviso('Os ovos de um ninho estão abrindo', 3); },
+    nasceu: (n, c) => { if (n.meu) { est.moedas += 40; ui.moedas(est.moedas, true); ui.premio('Nasceu um filhote', `Seu grupo agora tem ${jog.grupo?.membros.length ?? 1} ${(jog.grupo?.membros.length ?? 1) > 1 ? 'membros' : 'membro'}. Cace e leve comida na boca para ele crescer.`, 40, 6.5); audio.cresceu(); vibra([20, 30, 20, 30, 80]); mis.soma('ninhada', 100, true); fam.guarda(); salva(); } else if (jog_d(c) < 40) ui.aviso(`Nasceu um filhote de ${c.nome}`, 3); if (jog_d(c) < 40) setTimeout(() => audio.rugido(c.comprimento, 0.6, 3, 0, true), 700); },
+    sumiu: (c) => { if (c.def.familia) { ui.aviso(c.def.parceiro ? 'Você perdeu o seu par' : 'Você perdeu um filhote', 4); setTimeout(() => { fam.guarda(); salva(); }, 0); } },
+    rugiuJogador: () => {}, novoAlfa: (c) => { if (jog_d(c) < 70) ui.aviso(`${c.nome}: o grupo tem um novo alfa`, 3); },
     cresceu: (c, f) => { if (jog_d(c) < 45) ui.aviso(`Um ${c.nome} chegou à fase ${FASES[f].nome.toLowerCase()}`, 3); },
     rugiu: (c, d) => { cam.treme(clamp(1.1 - d / 45, 0.2, 1)); if (c.dominante || c.alfa) ui.aviso(`${comArtigo(c)} rugiu por perto`, 2.4); },
     intimidou: (c) => ui.aviso(`${c.nome} recuou com o seu rugido`, 2.2),
@@ -128,13 +143,21 @@ function ligaJogo() { // vida, missões e notícias da fauna
     lugar: (T) => ui.premio(T.nome, 'Água reconhecida', 0, 2.6), mudou: () => ui.moedas(est.moedas),
     concluida: (m, todas) => { audio.missao(); vibra([20, 40, 20, 40, 60]); ui.premio(m.nome, todas ? 'Todas as missões iniciais concluídas' : 'Missão concluída', m.moedas, 5); ui.moedas(est.moedas, true); },
   }; ui.moedas(est.moedas);
+  fam.eventos = {
+    pegou: (b) => { audio.pega(1); vibra(25); const m = fam.rumo(); ui.aviso(m ? `${b.nome} na boca · ${m.nome} a ${Math.round(m.d)} m` : `${b.nome} na boca`, 2.6); }, largou: () => {},
+    corte: (c) => { ui.premio('Corte', `Fique perto do ${c.nome} e responda aos rugidos`, 0, 4); },
+    corteFim: (ok, c) => { if (!ok) return ui.aviso(`${c.nome} se afastou. Tente de novo com calma.`, 3.4); audio.cresceu(); vibra([30, 40, 30, 40, 90]); ui.premio('Vocês formaram um par', 'Saia da água, ache um lugar seco e plano e faça o ninho', 0, 6.5); },
+    obra: () => ui.aviso('Juntando folhas e lama para o ninho…', 4), ninho: () => { audio.missao(); ui.premio('Ninho pronto', 'Cace, pegue na boca e largue aqui. Com 100% nasce um filhote.', 0, 7); },
+  };
 }
+/** dias pares são de acasalamento */
+function tempoDeNinho() { fauna.epoca = tempo.dia % 2 === 0; }
 const jog_d = (c) => Math.hypot(c.e.x - ctl.e.x, c.e.z - ctl.e.z);
-function renasce() { ui.mostra('derrota', false); jog.recomeca(); ctl.poe(inicio.x, inicio.z, inicio.rumo); ctl.oxigenio = 1; ctl.exausto = false; jog.restaura(); anim.mo = 0; cam.muda(0, inicio.rumo); cam.alinha(inicio.rumo); jogo.tDerrota = 0; jog.submisso = 14; jogo.viuAnoitecer = false; resumo(); for (const c of fauna.npcs) if (c.alvo === jog) c.muda('patrulha'); jogo.estado = 'jogando'; ent.ativo = true; audio.pausa(false); }
+function renasce() { ui.mostra('derrota', false); jog.recomeca(); ctl.carrega = 1; ctl.poe(inicio.x, inicio.z, inicio.rumo); ctl.oxigenio = 1; ctl.exausto = false; jog.restaura(); anim.mo = 0; cam.muda(0, inicio.rumo); cam.alinha(inicio.rumo); jogo.tDerrota = 0; jog.submisso = 14; jogo.viuAnoitecer = false; resumo(); for (const c of fauna.npcs) if (c.alvo === jog) c.muda('patrulha'); jogo.estado = 'jogando'; ent.ativo = true; audio.pausa(false); }
 // ---- loja de skins: o próprio animal, na praia inicial, serve de vitrine
 const ADULTO = { S: 1, robusto: 0, infantil: 0 };
 function abreLoja() {
-  const de = jogo.estado; if (de === 'jogando') pausaJogo(false); const e = ctl.e, L = (jogo.loja = { de: de === 'menu' ? 'menu' : 'pausado', animal: est.animal, onde: { x: e.x, z: e.z, rumo: e.rumo }, ox: ctl.oxigenio, hora: tempo.h, especie: SKINS[modelo.id] ? modelo.id : 'asiatico', vendo: null, msg: '' });
+  fam.guarda(); fam.desfaz(); jog.boca.larga(); jog.boca.para(); const de = jogo.estado; if (de === 'jogando') pausaJogo(false); const e = ctl.e, L = (jogo.loja = { de: de === 'menu' ? 'menu' : 'pausado', animal: est.animal, onde: { x: e.x, z: e.z, rumo: e.rumo }, ox: ctl.oxigenio, hora: tempo.h, especie: SKINS[modelo.id] ? modelo.id : 'asiatico', vendo: null, msg: '' });
   ui.mostra('pausa', false); ui.mostra('menu', false); ui.mostra('hud', false); ui.mostra('loja', true); jogo.estado = 'loja'; jog.imune = true; jog.mostra(ADULTO); tempo.define(9.4); visao.alterna(false); ui.visao(false); ctl.poe(inicio.x, inicio.z, inicio.rumo); cam.modo = 0; cam.lateral = innerWidth > innerHeight ? 1.7 : 0; cam.alinha(inicio.rumo + 2.2); cam.pitch = 0.16; cam.dist = 5; audio.pausa(false); especieLoja(L.especie);
 }
 async function especieLoja(id) { const L = jogo.loja; L.especie = id; L.vendo = corDe(id); L.msg = ''; pintaLoja(); if (modelo.id !== id) { while (jogo.trocando) await pausa(); await trocaAnimal(id, true); if (jogo.loja !== L) return; ctl.poe(inicio.x, inicio.z, inicio.rumo); if (L.especie !== id) return especieLoja(L.especie); } pintaLoja(); }
@@ -149,11 +172,11 @@ function pintaLoja() {
 }
 async function fechaLoja() {
   const L = jogo.loja; if (!L) return; jogo.loja = null; ui.mostra('loja', false); if (modelo.id !== est.animal) { while (jogo.trocando) await pausa(); await trocaAnimal(est.animal); } modelo.pinta(corDe(modelo.id)); jog.mostra(null); tempo.define(L.hora);
-  if (L.de === 'menu') return vaiMenu(); cam.lateral = 0; ctl.poe(L.onde.x, L.onde.z, L.onde.rumo); ctl.oxigenio = L.ox; cam.muda(0, L.onde.rumo); cam.alinha(L.onde.rumo); jogo.sombraForcada = true; ui.mostra('hud', true); jogo.estado = 'jogando'; ent.ativo = true; jog.imune = false; jog.submisso = 5; pausaJogo();
+  if (L.de === 'menu') return vaiMenu(); cam.lateral = 0; ctl.poe(L.onde.x, L.onde.z, L.onde.rumo); ctl.oxigenio = L.ox; cam.muda(0, L.onde.rumo); cam.alinha(L.onde.rumo); jogo.sombraForcada = true; fam.reune(); ui.mostra('hud', true); jogo.estado = 'jogando'; ent.ativo = true; jog.imune = false; jog.submisso = 5; pausaJogo();
 }
 function abreMapa() {
   const foi = jogo.estado === 'jogando'; if (foi) { jogo.soConfig = true; pausaJogo(false); } ui.abre('mapa'); const m = mis.atual, a = m && mis.rumo(jog, fauna), perto = (c) => c.vivo && jog_d(c) < 60;
-  mapa.abre({ eu: ctl.e, toca: inicio, alvo: a, aguas: fauna.donos().map((o) => ({ T: o.T, dono: o.dono?.nome, alfa: o.alfa?.nome, meu: est.terr.includes(o.i) && !o.dono })), grupo: (jog.grupo?.membros ?? []).map((c) => c.e), perto: fauna.npcs.filter((c) => perto(c) && c.grupo !== (jog.grupo ?? 0)).map((c) => ({ x: c.e.x, z: c.e.z, cor: c.dominante ? '#f0a050' : c.alfa ? '#8fd6c2' : '#c9b98a' })) });
+  mapa.abre({ eu: ctl.e, toca: inicio, alvo: a, aguas: fauna.donos().map((o) => ({ T: o.T, dono: o.dono?.nome, alfa: o.alfa?.nome, meu: est.terr.includes(o.i) && !o.dono })), ninhos: fauna.ninhos.L.filter((n) => n.meu || mapa.viu(n.e.x, n.e.z)).map((n) => ({ x: n.e.x, z: n.e.z, meu: n.meu, p: n.p })), aliados: fauna.npcs.filter((c) => c.vivo && c.grupo !== jog.grupo && fauna.amigos(c, jog)).map((c) => c.e), grupo: (jog.grupo?.membros ?? []).map((c) => c.e), perto: fauna.npcs.filter((c) => perto(c) && c.grupo !== (jog.grupo ?? 0)).map((c) => ({ x: c.e.x, z: c.e.z, cor: c.dominante ? '#f0a050' : c.alfa ? '#8fd6c2' : '#c9b98a' })) });
   document.querySelector('#mp-info').textContent = `${tempo.texto} · Dia ${tempo.dia} · ${jog.faseNome}, ${metros(jog.comprimento)} · ${Math.round(mapa.explorado * 100)}% explorado`;
 }
 function abreMissoes() { const foi = jogo.estado === 'jogando'; if (foi) { jogo.soConfig = true; pausaJogo(false); } const mostra = () => ui.listaMissoes(MISSOES, mis, (id) => { mis.segue(id); mostra(); }); mostra(); ui.abre('missoes'); }
@@ -177,17 +200,19 @@ function ligaInterface(det) {
     fechou: () => { if (jogo.soConfig && !ui.aberto().length && jogo.estado === 'pausado') { jogo.soConfig = false; retoma(); } },
   });
   Object.assign(ent.acoes, {
-    missoes: abreMissoes, mapa: abreMapa, rugir: () => { if (jog.vivo && ctl.rugir()) audio.preparaMordida(); }, visao: () => { const l = visao.alterna(); ui.visao(l); audio.tubo(l); if (l && tempo.escuro < 0.3) ui.aviso('A visão noturna estoura com a luz do dia', 2.6); }, morder: () => { if (jog.vivo && ctl.morder(fauna.mira(jog))) audio.preparaMordida(); }, camera: () => { const d = cam.muda(undefined, ctl.e.rumo); ui.aviso(`Câmera: ${d.nome}`, 1.6); if (d.cinema && ui.visivel) { ui.alternaUI(); jogo.uiCinema = true; } else if (!d.cinema && jogo.uiCinema && !ui.visivel) { ui.alternaUI(); jogo.uiCinema = false; } }, interface: () => { ui.alternaUI(); jogo.uiCinema = false; },
+    missoes: abreMissoes, mapa: abreMapa, rugir: () => { if (!jog.vivo) return; if (jog.boca.ocupada) return ui.aviso(jog.boca.carga ? 'Com a boca ocupada não dá para rugir' : 'Termine de comer para rugir', 1.8); if (ctl.rugir()) audio.preparaMordida(); }, acao: () => { if (jogo.estado === 'jogando') { fam.faz(); tH = 0; } }, visao: () => { const l = visao.alterna(); ui.visao(l); audio.tubo(l); if (l && tempo.escuro < 0.3) ui.aviso('A visão noturna estoura com a luz do dia', 2.6); }, morder: () => { if (!jog.vivo) return; const c = oQueComer(); if (c) { jog.guarda = true; jog.boca.come(c); tH = 0; } else if (!jog.boca.ocupada && ctl.morder(fauna.mira(jog))) audio.preparaMordida(); }, camera: () => { const d = cam.muda(undefined, ctl.e.rumo); ui.aviso(`Câmera: ${d.nome}`, 1.6); if (d.cinema && ui.visivel) { ui.alternaUI(); jogo.uiCinema = true; } else if (!d.cinema && jogo.uiCinema && !ui.visivel) { ui.alternaUI(); jogo.uiCinema = false; } }, interface: () => { ui.alternaUI(); jogo.uiCinema = false; },
     pausa: () => { if (jogo.estado === 'loja') return fechaLoja(); if (diag.ativo) return diag.fecha(); const a = ui.aberto(); if (a.length && a.at(-1) !== 'pausa') return ui.fecha(a.at(-1)); if (jogo.estado === 'jogando') pausaJogo(); else if (jogo.estado === 'pausado') retoma(); }, destravou: () => { if (jogo.estado === 'jogando') pausaJogo(); },
   });
   addEventListener('beforeunload', (e) => { if (jogo.estado === 'jogando' && !det.movel) e.preventDefault(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { salva(); if (jogo.estado === 'jogando') pausaJogo(); audio.pausa(true); } else audio.pausa(jogo.estado === 'pausado'); });
 }
+/** o botão principal come quando há comida na boca ou ao alcance e nenhuma briga por perto */
+function oQueComer() { const B = jog.boca; if (!B || B.prato || anim.comendo) return null; if (B.carga) return B.carga; if (jog.combate > 0 && jog.ultimo?.vivo && jog.ultimo.distancia(jog) < 7) return null; return fauna.comida(jog); }
 async function telaCheia() { if (!matchMedia('(pointer: coarse)').matches) return; try { await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); } catch {} try { await screen.orientation?.lock?.('landscape'); } catch {} try { jogo.wl = await navigator.wakeLock?.request('screen'); } catch {} }
-function joga() { audio.inicia(); telaCheia(); ui.mostra('menu', false); ui.mostra('hud', true); jogo.estado = 'jogando'; jog.imune = false; jog.submisso = jog.fase < 2 ? 22 : 8; tempo.dia = jog.v.dias + 1; tempo.define(6); jogo.viuAnoitecer = false; ent.ativo = true; cam.lateral = 0; cam.muda(0, ctl.e.rumo); cam.pitch = 0.24; ui.orientacao(true); if (!jogo.dica1) { jogo.dica1 = true; ui.dica(ent.toque ? 'Analógico para andar, arraste à direita para olhar' : 'WASD para andar, mouse para olhar, clique para morder', 7); setTimeout(() => { if (jogo.estado === 'jogando') ui.dica(FASES[jog.fase].dica, 7); }, 8500); } }
+function joga() { audio.inicia(); telaCheia(); ui.mostra('menu', false); ui.mostra('hud', true); jogo.estado = 'jogando'; jog.imune = false; jog.submisso = jog.fase < 2 ? 22 : 8; tempo.dia = jog.v.dias + 1; tempoDeNinho(); fam.reune(); tempo.define(6); jogo.viuAnoitecer = false; ent.ativo = true; cam.lateral = 0; cam.muda(0, ctl.e.rumo); cam.pitch = 0.24; ui.orientacao(true); if (!jogo.dica1) { jogo.dica1 = true; ui.dica(ent.toque ? 'Analógico para andar, arraste à direita para olhar' : 'WASD para andar, mouse para olhar, clique para morder', 7); setTimeout(() => { if (jogo.estado === 'jogando') ui.dica(FASES[jog.fase].dica, 7); }, 8500); } }
 function pausaJogo(janela = true) { if (jogo.estado !== 'jogando') return; jogo.estado = 'pausado'; ent.ativo = false; ent.solta(); if (document.pointerLockElement) document.exitPointerLock(); audio.pausa(true); if (janela !== false) ui.abre('pausa'); }
 function retoma() { document.querySelectorAll('.modal').forEach((m) => m.classList.add('oculto')); jogo.soConfig = false; if (jogo.estado === 'pausado') { jogo.estado = 'jogando'; ent.ativo = true; audio.pausa(false); } }
-function vaiMenu() { if (jog && !jog.vivo) jog.recomeca(); salva(); jogo.estado = 'menu'; visao.alterna(false); ui.visao(false); tempo.define(6.35); if (jog.grupo) fauna.dissolve(jog.grupo); resumo(); ent.ativo = false; ent.solta(); if (!ui.visivel) ui.alternaUI(); ui.mostra('hud', false); ui.mostra('menu', true); ui.orientacao(false); audio.pausa(false); ctl.poe(inicio.x, inicio.z, inicio.rumo); jog.restaura(); jog.imune = true; jogo.tDerrota = 0; anim.mo = 0; ui.moedas(est.moedas); cam.modo = 0; cam.alinha(ctl.e.rumo + 2.5); cam.pitch = 0.09; cam.dist = 5.2; cam.lateral = innerWidth > innerHeight ? 1.25 * Math.max(0.3, Math.min(1, jog.S)) : 0; jogo.giroMenu = 0; }
+function vaiMenu() { if (jog && !jog.vivo) jog.recomeca(); if (fam) { if (jogo.estado === 'pausado' || jogo.estado === 'jogando' || jogo.estado === 'derrota') fam.guarda(); fam.desfaz(); jog.boca.larga(); jog.boca.para(); ctl.carrega = 1; } salva(); jogo.estado = 'menu'; visao.alterna(false); ui.visao(false); tempo.define(6.35); if (jog.grupo) fauna.dissolve(jog.grupo); resumo(); ent.ativo = false; ent.solta(); if (!ui.visivel) ui.alternaUI(); ui.mostra('hud', false); ui.mostra('menu', true); ui.orientacao(false); audio.pausa(false); ctl.poe(inicio.x, inicio.z, inicio.rumo); jog.restaura(); jog.imune = true; jogo.tDerrota = 0; anim.mo = 0; ui.moedas(est.moedas); cam.modo = 0; cam.alinha(ctl.e.rumo + 2.5); cam.pitch = 0.09; cam.dist = 5.2; cam.lateral = innerWidth > innerHeight ? 1.25 * Math.max(0.3, Math.min(1, jog.S)) : 0; jogo.giroMenu = 0; }
 function entraDiag() { cam.lateral = 0; audio.inicia(); jogo.estado = 'diagnostico'; ui.mostra('menu', false); ui.mostra('hud', false); ui.orientacao(true); ent.ativo = true; diag.abre(); }
 jogo.acoes = { abreMapa, abreLoja, fechaLoja, renasce, abreMissoes, joga, pausaJogo, retoma, vaiMenu, entraDiag, trocaAnimal, aplicaQualidade };
 
@@ -199,9 +224,10 @@ function passo(dt, primeira) {
   U.uTempo.value += dt; if (diag?.ativo) { diag.atualiza(dt, E); renderiza(dt); return; }
   if (!jog.vivo) { Object.assign(E, vazio, { dx: E.dx, dy: E.dy }); ctl.e.morto = 1; if (jogo.tDerrota > 0 && (jogo.tDerrota -= dt) <= 0) { const q = jogo.algoz; jogo.estado = 'derrota'; ent.ativo = false; if (document.pointerLockElement) document.exitPointerLock(); ui.derrota(`${q ? `${comArtigo(q)} de ${metros(q.comprimento)} foi mais forte.` : 'A fome venceu.'} Você volta como ${jog.faseNome.toLowerCase()}, sem o que tinha juntado nesta fase. Moedas, skins e missões continuam.`); } }
   if (es === 'menu' || es === 'loja' || primeira) { E.mx = E.my = 0; cam.livre = 9; E.dx = -dt * (es === 'loja' ? 0.16 : 0.05); }
+  if (jog.boca?.prato && Math.hypot(E.mx, E.my) > 0.35 && jog.boca.parvel) jog.boca.para(); // andar interrompe a refeição
   // física em passos ≤ 1/30 s para manter estabilidade em quadros lentos
   const n = Math.max(1, Math.ceil(dt / 0.034)), h = dt / n, def = cam.def; const ref = def.frente || def.cinema ? ctl.e.rumo : cam.yaw; for (let i = 0; i < n; i++) ctl.atualiza(h, E, ref, cam.pitch - 0.24);
-  if (es === 'jogando' && jog.vivo) tempo.atualiza(dt); cam.atualiza(dt, ctl, E, innerWidth < innerHeight ? 1.45 : 1); if (jogo.camFixa) fixa(); jog.atualiza(dt, ctl, tempo, es === 'jogando'); jog.submisso = Math.max(0, jog.submisso - dt); if (es !== 'loja') fauna.atualiza(dt, cam.cam, cam.submersa); if (es === 'jogando') { mis.atualiza(dt, jog, ctl, fauna); mapa.anda(dt, ctl.e.x, ctl.e.z, tempo.escuro > 0.6 && !visao.ligada ? 26 : 40); }
+  if (es === 'jogando' && jog.vivo) tempo.atualiza(dt); cam.atualiza(dt, ctl, E, innerWidth < innerHeight ? 1.45 : 1); if (jogo.camFixa) fixa(); jog.atualiza(dt, ctl, tempo, es === 'jogando'); jog.submisso = Math.max(0, jog.submisso - dt); if (es !== 'loja') fauna.atualiza(dt, cam.cam, cam.submersa); if (es === 'jogando') { fam.atualiza(dt); mis.atualiza(dt, jog, ctl, fauna); mapa.anda(dt, ctl.e.x, ctl.e.z, tempo.escuro > 0.6 && !visao.ligada ? 26 : 40); }
   efeitos(dt); renderiza(dt); ui.hud(dt, ctl, qual.fps, est.fps); if (es === 'jogando') hudJogo(dt);
 }
 
@@ -209,7 +235,7 @@ function passo(dt, primeira) {
 function fixa() { const [x, y, z, yaw, pit, fov] = jogo.camFixa, c = cam.cam; c.fov = fov; c.updateProjectionMatrix(); c.position.set(x, y, z); cam.pos.set(x, y, z); c.lookAt(x + Math.sin(yaw) * Math.cos(pit), y + Math.sin(pit), z + Math.cos(yaw) * Math.cos(pit)); c.updateMatrixWorld(); cam.submersa = y < 0; }
 
 let tH = 0;
-function hudJogo(dt) { ui.vida(jog); ui.placas(fauna.placas); tH -= dt; if (tH > 0) return; tH = 0.12; ui.corpo(jog, tempo); if (mapa.marca) { const q = mapa.marca, d = Math.hypot(q.x - ctl.e.x, q.z - ctl.e.z); if (d < 7) { mapa.marca = null; ui.aviso('Você chegou ao marcador', 2.4); } else return ui.missao({ nome: 'Marcador do mapa', meta: 1, texto: '' }, 0, { ...q, d }, anguloCurto(cam.yawS - Math.atan2(q.x - ctl.e.x, q.z - ctl.e.z))); } const m = mis.atual, a = m && mis.rumo(jog, fauna); ui.missao(m, m ? mis.prog(m.id) : 0, a, a ? anguloCurto(cam.yawS - Math.atan2(a.x - ctl.e.x, a.z - ctl.e.z)) : 0); }
+function hudJogo(dt) { ui.vida(jog); ui.placas(fauna.placas); tH -= dt; if (tH > 0) return; tH = 0.12; ui.corpo(jog, tempo); ui.acao(fam.acao(), !!oQueComer() || !!jog.boca.prato); { const q = fam.rumo(); if (q) return ui.missao({ nome: q.titulo, meta: 1, texto: '' }, 0, q, anguloCurto(cam.yawS - Math.atan2(q.x - ctl.e.x, q.z - ctl.e.z))); } if (mapa.marca) { const q = mapa.marca, d = Math.hypot(q.x - ctl.e.x, q.z - ctl.e.z); if (d < 7) { mapa.marca = null; ui.aviso('Você chegou ao marcador', 2.4); } else return ui.missao({ nome: 'Marcador do mapa', meta: 1, texto: '' }, 0, { ...q, d }, anguloCurto(cam.yawS - Math.atan2(q.x - ctl.e.x, q.z - ctl.e.z))); } const m = mis.atual, a = m && mis.rumo(jog, fauna); ui.missao(m, m ? mis.prog(m.id) : 0, a, a ? anguloCurto(cam.yawS - Math.atan2(a.x - ctl.e.x, a.z - ctl.e.z)) : 0); }
 
 const pts = [['focinho', 0.12, 0.05, 0.25], ['cabeca', 0.22, 0.09, 0.42], ['peito', 0.32, 0.10, 0.5], ['meio', 0.36, 0.10, 0.55], ['quadril', 0.32, 0.09, 0.5], ['caudaMeio', 0.18, 0.10, 0.34], ['ponta', 0.13, 0.09, 0.26]]; let tBolha = 3;
 function efeitos(dt) {

@@ -15,7 +15,7 @@ export class Ragdoll {
     set(F, 0.8, 0.05, 0.97); set(C, 0.55, (rv.pescoco_2 ?? 0.14) * 0.75, 0.99); set(P, 0.45, (rv.pescoco_1 ?? 0.16) * 0.85, 1.02); for (const i of [OE, OD]) set(i, 0.28, inf.ventre * 0.72, 1.05); for (const i of [QE, QD]) set(i, 0.28, inf.ventre * 0.72, 1.05);
     NOS.forEach((n, k) => set(R0 + k, 0.5 + 0.12 * k, (rv[`cauda_${String(n + 1).padStart(2, '0')}`] ?? 0.1) * 0.9, 0.995)); set(R0 + 4, 1.1, 0.02, 0.99); for (let k = 0; k < 4; k++) { set(12 + 2 * k, 1.3, 0.045, 0.98); set(13 + 2 * k, 1.7, 0.03, 0.97); }
     this.offQ = o.coxa_E.position.clone().add(o.coxa_D.position).multiplyScalar(0.5); this.offP = o.braco_E.position.clone().add(o.braco_D.position).multiplyScalar(0.5);
-    this.qH = Q(); this.qP = Q(); this.qN = Q(); this.wq = {}; for (const n of ['quadril', ...TRONCO, 'pescoco_1', 'pescoco_2', 'cabeca']) this.wq[n] = Q(); this.dir = Array.from({ length: 5 }, V); this.meio = V(); this.mand = 0.10; this.vMand = 0;
+    this.qH = Q(); this.qP = Q(); this.qN = Q(); this.wq = {}; for (const n of ['quadril', ...TRONCO, 'pescoco_1', 'pescoco_2', 'cabeca']) this.wq[n] = Q(); this.dir = Array.from({ length: 5 }, V); this.meio = V(); this.mand = 0.10; this.vMand = 0; this.pino = null; this.enc = 1;
   }
   inicia(e, chao, golpe) {
     const o = this.o, p = this.p, A = this.a; A.m.raiz.updateMatrixWorld(true); const pos = (i, b) => p[i].setFromMatrixPosition(b.matrixWorld); p[F].copy(A.tresPontos.focinho); if (p[F].distanceTo(_a.setFromMatrixPosition(o.cabeca.matrixWorld)) > 2 * this.S) p[F].copy(_a); pos(C, o.cabeca); pos(P, o.pescoco_1); pos(OE, o.braco_E); pos(OD, o.braco_D); pos(QE, o.coxa_E); pos(QD, o.coxa_D);
@@ -32,6 +32,8 @@ export class Ragdoll {
     const g = golpe ?? { x: 0, z: 0, f: 0, lado: 1 }, rl = g.lado ?? 1; for (let i = 0; i < N; i++) { const q = this.ant[i].copy(p[i]), f = i >= OE && i <= QD ? 1 : 0.6; q.x -= (e.vx + g.x * g.f * f) / 60; q.z -= (e.vz + g.z * g.f * f) / 60; q.y -= ((i === (rl > 0 ? OD : OE) || i === (rl > 0 ? QD : QE)) ? 1.5 * g.f : 0.1) * Math.sqrt(S) / 60; } this.escreve(e, chao);
   }
   solta() { const o = this.o; o.quadril.rotation.set(0, 0, 0); for (const l of this.a.patas) l.pronto = false; }
+  /** índice do ponto mais próximo que serve de pega (pescoço, ombros, quadris e cauda) */
+  perto(x, y, z, L = [P, OE, OD, QE, QD, R0, R0 + 1]) { let m = L[0], d = 1e9; for (const i of L) { const q = this.p[i].distanceToSquared(_a.set(x, y, z)); if (q < d) { d = q; m = i; } } return m; }
   /** puxão no ponto mais próximo (mordida em quem já está caído) */
   puxa(x, y, z, dx, dy, dz, f) { let m = 0, d = 1e9; for (let i = 0; i < N; i++) { const q = this.p[i].distanceToSquared(_a.set(x, y, z)); if (q < d) { d = q; m = i; } } for (let i = 0; i < N; i++) { const k = Math.exp(-this.p[i].distanceToSquared(this.p[m]) / (0.35 * this.S * this.S)) * f / 60; this.ant[i].x -= dx * k; this.ant[i].y -= dy * k; this.ant[i].z -= dz * k; } this.quieto = 0; this.vMand += 1.5 * f; }
 
@@ -42,18 +44,19 @@ export class Ragdoll {
       a.copy(q); const lim = 0.25; q.x += clamp(vx, -lim, lim); q.y += clamp(vy, -lim, lim); q.z += clamp(vz, -lim, lim); this.toca[i] = 0;
     }
     for (let it = 0; it < 5; it++) {
-      for (const [i, j, d, k, min] of this.liga) { const a = p[i], b = p[j], dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-5; if (min && l >= d) continue; const f = (l - d) / l * k / (w[i] + w[j]), fa = f * w[i], fb = f * w[j]; a.x += dx * fa; a.y += dy * fa; a.z += dz * fa; b.x -= dx * fb; b.y -= dy * fb; b.z -= dz * fb; }
+      for (const [i, j, d0, k, min] of this.liga) { const d = d0 * this.enc, a = p[i], b = p[j], dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-5; if (min && l >= d) continue; const f = (l - d) / l * k / (w[i] + w[j]), fa = f * w[i], fb = f * w[j]; a.x += dx * fa; a.y += dy * fa; a.z += dz * fa; b.x -= dx * fb; b.y -= dy * fb; b.z -= dz * fb; }
       for (let k = 0; k < 4; k++) { // a pata não atravessa o tronco: fica sempre do seu lado do corpo
         const E = k < 2 ? QE : OE, a = p[E], b = p[E + 1], h = k % 2 ? b : a, l = k % 2 ? -1 : 1; let ux = a.x - b.x, uy = a.y - b.y, uz = a.z - b.z; const n = l / (Math.hypot(ux, uy, uz) || 1); ux *= n; uy *= n; uz *= n;
         for (const [j, m] of [[12 + 2 * k, 0.10], [13 + 2 * k, 0.06]]) { const q = p[j], d = (q.x - h.x) * ux + (q.y - h.y) * uy + (q.z - h.z) * uz, f = m * S - d; if (f > 0) { q.x += ux * f * 0.85; q.y += uy * f * 0.85; q.z += uz * f * 0.85; h.x -= ux * f * 0.15; h.y -= uy * f * 0.15; h.z -= uz * f * 0.15; } }
       }
+      if (this.pino) { const u = this.pino, q = p[u.i]; q.x += (u.x - q.x) * u.f; q.y += (u.y - q.y) * u.f; q.z += (u.z - q.z) * u.f; }
       for (let i = 0; i < N; i++) { const q = p[i], g = this.sol[i] + this.gx[i] * (q.x - this.sx[i]) + this.gz[i] * (q.z - this.sz[i]) + this.r[i]; if (q.y < g) { q.y = g; this.toca[i] = 1; } }
     }
     for (let i = 0; i < N; i++) if (this.toca[i]) { const q = p[i], a = ant[i], f = this.sol[i] < -0.3 ? 0.10 : 0.42; a.x += (q.x - a.x) * f; a.z += (q.z - a.z) * f; if (q.y - a.y > 0) a.y = q.y - (q.y - a.y) * 0.2; }
     return mv;
   }
   passo(dt, e, chao) {
-    this.t += dt; if (this.quieto > 1.2) { this.dorme = true; return; } this.dorme = false; const p = this.p; this.sol ??= new Float32Array(N); this.gx ??= new Float32Array(N); this.gz ??= new Float32Array(N); this.sx ??= new Float32Array(N); this.sz ??= new Float32Array(N); this.murcha = this.a.m.murcha ?? 0;
+    this.t += dt; if (this.pino) this.quieto = 0; if (this.quieto > 1.2) { this.dorme = true; return; } this.dorme = false; const p = this.p; this.sol ??= new Float32Array(N); this.gx ??= new Float32Array(N); this.gz ??= new Float32Array(N); this.sx ??= new Float32Array(N); this.sz ??= new Float32Array(N); this.murcha = this.a.m.murcha ?? 0;
     for (let i = 0; i < N; i++) { const x = p[i].x, z = p[i].z, d = 0.12, g = chao(x, z); this.sol[i] = g; this.sx[i] = x; this.sz[i] = z; this.gx[i] = (chao(x + d, z) - g) / d; this.gz[i] = (chao(x, z + d) - g) / d; }
     for (const i of [F, C, OE, OD, QE, QD, R0 + 1, R0 + 3]) { const q = p[i]; if (colide(q.x, q.z, 0.16 * this.S, q.y - 0.1, q.y + 0.1, emp)) { q.x += emp.x; q.z += emp.z; } }
     this.acum = Math.min(this.acum + dt, 0.1); let mv = 0; while (this.acum >= 1 / 60) { this.acum -= 1 / 60; mv = this.#fisica(1 / 60, chao); } if (mv) { let seco = 0; for (let i = 0; i < N; i++) seco += this.toca[i]; if (mv < 0.0016 * Math.max(0.4, this.S) && seco > 6) this.quieto += dt; else this.quieto = 0; }
@@ -64,7 +67,7 @@ export class Ragdoll {
   /** gira o quadro `q0` pelo menor caminho até que seu eixo `eixo` aponte para `d` */
   #aponta(q0, eixo, d, alvo) { _c.copy(eixo).applyQuaternion(q0); return alvo.setFromUnitVectors(_c, _b.copy(d).normalize()).multiply(q0); }
   escreve(e, chao) {
-    const p = this.p, o = this.o, A = this.a, S = this.S, raiz = A.m.raiz, W = this.wq; const Qc = _a.copy(p[QE]).add(p[QD]).multiplyScalar(0.5).clone(), Oc = _b.copy(p[OE]).add(p[OD]).multiplyScalar(0.5).clone(), eixo = Oc.clone().sub(Qc), zP = p[P].clone().sub(Oc).normalize().multiplyScalar(0.5).add(eixo.clone().normalize());
+    const p = this.p, o = this.o, A = this.a, S = this.S * this.enc, raiz = A.m.raiz, W = this.wq; const Qc = _a.copy(p[QE]).add(p[QD]).multiplyScalar(0.5).clone(), Oc = _b.copy(p[OE]).add(p[OD]).multiplyScalar(0.5).clone(), eixo = Oc.clone().sub(Qc), zP = p[P].clone().sub(Oc).normalize().multiplyScalar(0.5).add(eixo.clone().normalize());
     this.#quadro(_a.copy(p[QE]).sub(p[QD]).clone(), eixo, this.qH); this.#quadro(_a.copy(p[OE]).sub(p[OD]).clone(), zP, this.qP); if (this.qH.dot(this.qP) < 0) this.qP.set(-this.qP.x, -this.qP.y, -this.qP.z, -this.qP.w);
     const org = this.offQ.clone().multiplyScalar(-S).applyQuaternion(this.qH).add(Qc); raiz.scale.setScalar(S); raiz.position.copy(org); raiz.rotation.set(0, 0, 0); o.quadril.position.set(0, 0, 0); o.quadril.quaternion.copy(this.qH); let pai = this.qH;
     TRONCO.forEach((n, i) => { const q = W[n].slerpQuaternions(this.qH, this.qP, (i + 1) / 4); this.#local(o[n], pai, q); pai = q; });

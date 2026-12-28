@@ -9,7 +9,7 @@ export const uLinha = { value: -99 }, uCalor = { value: -1 };
 
 export const NOMES_OSSOS = {
   quadril: 'Quadril', lombar: 'Coluna lombar', torax_1: 'Coluna torácica 1', torax_2: 'Coluna torácica 2', peito: 'Cintura escapular', caixa_toracica: 'Caixa torácica (respiração)',
-  pescoco_1: 'Pescoço 1', pescoco_2: 'Pescoço 2', cabeca: 'Cabeça', mandibula: 'Mandíbula inferior', garganta: 'Garganta',
+  pescoco_1: 'Pescoço 1', pescoco_2: 'Pescoço 2', cabeca: 'Cabeça', boca: 'Encaixe da presa', mandibula: 'Mandíbula inferior', garganta: 'Garganta',
   braco: 'Ombro / braço', antebraco: 'Cotovelo / antebraço', mao: 'Punho / mão', dedos_mao: 'Dedos da mão', coxa: 'Quadril / coxa', perna: 'Joelho / perna', pe: 'Tornozelo / pé', dedos_pe: 'Dedos do pé',
   corpo: 'Corpo', branquias: 'Brânquias', dorsal_1: '1ª nadadeira dorsal', dorsal_2: '2ª nadadeira dorsal', peitoral: 'Nadadeira peitoral', pelvica: 'Nadadeira pélvica', anal: 'Nadadeira anal',
 };
@@ -32,6 +32,7 @@ export class Modelo {
     cena.traverse((o) => { if (o.isBone) this.ossos[o.name] = o; if (o.isSkinnedMesh) todas.push(o); }); this.esqueleto = todas[0].skeleton;
     this.info = (this.ossos.quadril ?? this.ossos.corpo).userData; const rv = this.info.raio_ventral ?? {}; for (const k in rv) rv[k] = Math.abs(rv[k]);
     const nivel = (o) => { for (let p = o; p; p = p.parent) if (/^(malha|medio|sombra|nivel1|nivel2)$/.test(p.name)) return p.name; return 'malha'; }; this.niveis = { }; for (const m of todas) (this.niveis[nivel(m)] ??= []).push(m);
+    this.tam = this.info.meia_largura ? Math.min(1.7, Math.max(0.88, this.info.meia_largura / 0.36)) : 1; if (this.ossos.mandibula && this.ossos.quadril) this.#encaixe();
     this.aux = this.niveis.sombra ?? null; delete this.niveis.sombra;
     if (!this.aux) this.aux = [this.niveis.nivel2 ?? this.niveis.nivel1 ?? this.niveis.malha].map((l) => { const a = new THREE.SkinnedMesh(l[0].geometry, l[0].material); a.bind(l[0].skeleton, l[0].bindMatrix); a.name = 'aux'; cena.add(a); return a; });
     const uPata = { value: this.esqueleto.bones.findIndex((b) => b.name === 'braco_E') }, uEixo = { value: this.info.altura_eixo }, feitos = new Map();
@@ -43,6 +44,12 @@ export class Modelo {
     for (const l of [...Object.values(this.niveis), this.aux]) for (const m of l) { m.material = material(m.material); m.frustumCulled = false; m.receiveShadow = true; m.castShadow = false; }
     for (const m of this.aux) { m.layers.set(1); m.layers.enable(2); m.castShadow = true; } // só no passe de sombra e no reflexo
     this.detalhe(this.niveis.malha ? 'malha' : 'nivel1');
+  }
+
+  /** osso extra entre os dentes: é nele que a presa fica presa quando o animal a carrega */
+  #encaixe() {
+    const c = this.ossos.cabeca, m = this.ossos.mandibula, a = (this.cfg.labio ?? 0) * Math.PI / 180; let z = 0; for (let b = c; b?.isBone; b = b.parent) z += b.position.z; const L = this.info.focinho[2] - z - m.position.z, b = new THREE.Bone(); b.name = 'boca'; this.zBoca = m.position.z + L * 0.74;
+    b.position.set(0, m.position.y + Math.sin(a) * L * 0.74, this.zBoca); b.userData = { y0: b.position.y, L: L * 0.74 }; c.add(b); this.ossos.boca = b;
   }
 
   #pele(s, pele, uPata, uEixo) {

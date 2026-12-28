@@ -1,9 +1,13 @@
 import sys
 from glb import *; from geo import *
-ends={'sentinel':(2735,4995),'alligator':(163,171),'asiatico':(9204,91),'pampa':(2024,757),'austriaco':(8434,66)}
+ends={'sentinel':(2735,4995),'alligator':(163,171),'asiatico':(9204,91),'pampa':(2024,757),'austriaco':(8434,66),'rhino':(7824,15),'hauro':(7883,5304)}
 import json
 out={}
-for n in ends:
+nomes=sys.argv[1:] or list(ends)
+if sys.argv[1:]:
+    import os
+    if os.path.exists('spine_raw.json'): out=json.load(open('spine_raw.json'))
+for n in nomes:
     m=mesh(f'in/{n}.glb'); V,inv=weld(m['P']); F=inv[m['F']]; S=Surf(V,F)
     a,b=ends[n]; f=(S.geod(a)-S.geod(b)); f=(f-f.min())/(f.max()-f.min())
     C=[]

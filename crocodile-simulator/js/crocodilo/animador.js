@@ -14,7 +14,7 @@ function base(x, n, alvo) { _u.copy(x); _w.crossVectors(_u, n).normalize(); _n.c
 function baseFC(f, c, alvo) { _w.copy(f).addScaledVector(c, -f.dot(c)).normalize(); _u.crossVectors(c, _w).normalize(); _m.makeBasis(_u, _k.copy(c), _w); return alvo.setFromRotationMatrix(_m); }
 
 const FRENTE = ['lombar', 'torax_1', 'torax_2', 'peito'], PESCOCO = ['pescoco_1', 'pescoco_2', 'cabeca'];
-const NC = 18, HIST = 256;
+const NC = 18, HIST = 256, MP = [0.42, 0.34, 0.24], MY = [0.38, 0.34, 0.28], MS = [0.30, 0.36, 0.34];
 
 /** velocidade relativa ao porte: filhotes são lentos em m/s, mas rápidos para o tamanho */
 export const velPorte = (S) => (S < 1 ? Math.pow(S, 0.42) : Math.sqrt(S));
@@ -46,7 +46,7 @@ export class Animador {
     this.hist = new Float32Array(HIST * 2); this.hi = 0; this.ht = 0; this.histPronto = false;
     this.rhoC = new Float32Array(NC); this.pit = new Mola(0, 7); this.rol = new Mola(0, 6); this.dobra = new Mola(0, 6); this.olhoY = new Mola(0, 5); this.olhoP = new Mola(0, 6); this.pesc = new Mola(0, 7); this.flex = new Mola(0, 6);
     this.resp = 0; this.respF = 0.22; this.esforco = 0; this.boca = new Mola(0, 9); this.bocejo = 0; this.proxBocejo = 11; this.tMordida = -1; this.abano = 0; this.abanoT = 4; this.abanoA = 0; this.nadoB = 0; this.dobras = 0; this.golpeT = 9; this.golpeL = 1; this.golpeF = 0; this.am = 0; this.mo = 0;
-    this.eventos = { pisar: null, estalo: null, respirar: null }; this.escalaTempo = 1;
+    this.eventos = { pisar: null, estalo: null, respirar: null }; this.escalaTempo = 1; this.ref = null; this.alvoBoca = null; this.miraP = 0; this.miraY = 0; this.carga = 0; this.levando = 0; this.pBoca = V(); this.cava = 0;
     this.tresPontos = { cabeca: V(), focinho: V(), peito: V(), quadril: V(), meio: V(), ponta: V(), caudaMeio: V() }; this.medidas(S); this.apoio = this.cApoio;
   }
   /** tudo o que depende do porte; chamado de novo quando o animal cresce */
@@ -61,10 +61,17 @@ export class Animador {
     const vm = velPorte(S); this.vAnda = c.anda * vm; this.vCorre = c.corre * vm; this.fMax = 3.6 / rz;                 // animais pequenos dão passos mais rápidos
   }
   /** rugido: ergue a cabeça, abre a boca e o corpo vibra; devolve false se já estiver ocupado */
-  rugir() { if (this.tRugido >= 0 || this.tMordida >= 0 || this.mole) return false; this.tRugido = 0; this._rugiu = false; return true; }
+  rugir() { if (this.ref || this.levando || this.tRugido >= 0 || this.tMordida >= 0 || this.mole) return false; this.tRugido = 0; this._rugiu = false; return true; }
   /** perde o tônus: o corpo passa a ser movido só pela física (ver ragdoll.js) */
-  desossa(e, chao, golpe) { if (!this.mole) { this.tMordida = this.tRugido = -1; this.mole = new Ragdoll(this); this.mole.inicia(e, chao, golpe); } }
-  morder() { if (this.mole || (this.tMordida >= 0 && this.tMordida < 0.55)) return false; this.tRugido = -1; this.tMordida = 0; this._estalou = false; return true; }
+  desossa(e, chao, golpe) { if (!this.mole) { this.ref = this.alvoBoca = null; this.levando = this.carga = this.miraP = this.miraY = 0; this.tMordida = this.tRugido = -1; this.mole = new Ragdoll(this); this.mole.inicia(e, chao, golpe); } }
+  /**
+   * começa a comer. 'arranca': prende, sacode, arranca um pedaço, ergue a cabeça e engole · 'engole': vira a presa na boca e engole inteira
+   * giro: voltas do corpo na água (giro da morte) · goles: quantas vezes a boca abre para empurrar a carne
+   */
+  comer(tipo, { giro = 0, goles = 3, ritmo = 1 } = {}) { if (this.mole || this.ref || this.tMordida >= 0) return false; this.tRugido = -1; this.ref = { tipo, t: 0, giro, goles, ritmo: ritmo / Math.max(1, Math.sqrt(this.S * this.m.cfg.comprimento / 5.4)), lado: Math.random() < 0.5 ? 1 : -1, sac: giro ? 1.25 : 1.05, n: 0, meia: 0 }; return true; }
+  get comendo() { return !!this.ref; }
+  paraComer() { this.ref = null; this.alvoBoca = null; }
+  morder() { if (this.ref || this.mole || (this.tMordida >= 0 && this.tMordida < 0.55)) return false; this.tRugido = -1; this.tMordida = 0; this._estalou = false; return true; }
   get mordendo() { return this.tMordida >= 0; }
   /** solavanco no corpo ao levar uma mordida: lado -1/1, força 0..1 */
   impacto(lado, f) { this.golpeT = 0; this.golpeL = lado; this.golpeF = f; }
@@ -72,7 +79,7 @@ export class Animador {
   pausado(e) {
     if (this.mole) return;
     const T = this.tresPontos, s = Math.sin(e.rumo), c = Math.cos(e.rumo), H = this.centro, em = (v, o, dy = 0) => v.set(e.x + s * o, e.y + dy, e.z + c * o), cp = H + this.compPescoco; this.m.raiz.position.set(e.x, e.y, e.z); this.m.raiz.rotation.set(0, e.rumo, 0);
-    em(T.peito, H); em(T.quadril, -H); em(T.meio, 0); em(T.cabeca, cp); em(T.focinho, cp + this.focinhoZ * this.S); em(T.caudaMeio, -H - this.tronco * 0.9); em(T.ponta, -H - this.tronco * 1.9); this.histPronto = false; this._cp = false; for (const l of this.patas) l.pronto = false; if (this.tMordida >= 0) this.tMordida = -1; this.tRugido = -1; this.ru = 0; this.ocioso = e.erguer ? 0 : 3;
+    em(T.peito, H); em(T.quadril, -H); em(T.meio, 0); em(T.cabeca, cp); em(T.focinho, cp + this.focinhoZ * this.S); this.pBoca.lerpVectors(T.cabeca, T.focinho, 0.74); em(T.caudaMeio, -H - this.tronco * 0.9); em(T.ponta, -H - this.tronco * 1.9); this.histPronto = false; this._cp = false; for (const l of this.patas) l.pronto = false; if (this.tMordida >= 0) this.tMordida = -1; this.tRugido = -1; this.ru = 0; this.ocioso = e.erguer ? 0 : 3;
   }
   reposiciona() { this.histPronto = false; this._cp = false; this.tRugido = -1; if (this.mole) { this.mole.solta(); this.mole = null; } for (const l of this.patas) l.pronto = false; }
 
@@ -98,8 +105,8 @@ export class Animador {
     if (mov) this.fase = (this.fase + f * dt) % 1; this.freq = mov ? f : 0;
     this.faseNado = (this.faseNado + dt * (0.42 + 0.44 * av / Math.sqrt(Math.min(1, this.S))) * (0.25 + 0.75 * suave(0.05, 0.6, av))) % 1000;
     // ocioso → deita com o ventre no chão
-    if (mov || nadar > 0.5 || e.erguer) this.ocioso = 0; else this.ocioso += dt;
-    const querDeitar = (this.ocioso > 2.6 || mo > 0.3) && nadar < 0.3 ? 1 : 0; this.deitar = amortece(this.deitar, querDeitar, querDeitar ? 1.5 : 6.5, dt); if (this.deitar < 0.001) this.deitar = 0;
+    const mesa = !!this.alvoBoca || (this.ref && this.ref.tipo === 'arranca'); if (mov || nadar > 0.5 || e.erguer || this.levando || this.cava > 0) this.ocioso = 0; else this.ocioso += dt;
+    const querDeitar = (this.ocioso > 2.6 || mo > 0.3 || (mesa && av < 0.4)) && nadar < 0.3 ? 1 : 0; this.deitar = amortece(this.deitar, querDeitar, querDeitar ? 1.5 : 6.5, dt); if (this.deitar < 0.001) this.deitar = 0;
     const balanco = Math.sin(this.fase * PI2 * 2 + 0.6) * lerp(0.006, 0.020, kr) * Math.min(1, this.S) * this.andar * terra;
     this.apoio = lerp(lerp(this.cApoio, this.cCorrida, kr), this.cDeitado, suave(0, 1, this.deitar)) + balanco - this.abaixa;
 
@@ -117,10 +124,10 @@ export class Animador {
     const pitch = this.pit.passo(lerp(pSolo, pAgua, nadar), dt, lerp(8, 4.2, nadar));
     const rSolo = Math.atan2(gE - gD, 2 * lar) * 0.75 + Math.sin(this.fase * PI2 + 0.9) * lerp(2.2, 3.6, kr) * G * this.andar, rAgua = clamp(-e.giro * av * 0.10, -0.32, 0.32) + 0.02 * Math.sin(t * 0.77);
     const rolar = this.rol.passo(lerp(rSolo, rAgua, nadar), dt);
-    const raiz = this.m.raiz; raiz.scale.setScalar(this.S); raiz.position.set(e.x, e.y, e.z); raiz.rotation.set(-pitch * (1 - mo) + mo * 0.06 * Math.sin(t * 0.6), Rumo, rolar + gq * 0.5 + mo * lerp(0.42, 2.7 + 0.10 * Math.sin(t * 0.5), nadar));
+    const raiz = this.m.raiz; raiz.scale.setScalar(this.S); raiz.position.set(e.x, e.y, e.z); raiz.rotation.set(-pitch * (1 - mo) + mo * 0.06 * Math.sin(t * 0.6), Rumo, rolar + gq * 0.5 + this.#mesa(dt, e, nadar) + mo * lerp(0.42, 2.7 + 0.10 * Math.sin(t * 0.5), nadar));
 
     // ---------- coluna: ondulação lateral + curva da direção ----------
-    const phi = this.fase * PI2, aP = lerp(8.5, 12.5, kr) * G * this.andar * terra, dob = this.dobra.passo(clamp(e.giro * lerp(0.42, 0.5, nadar), -0.62, 0.62), dt, 5.5) + gq * 0.55; this.dobras = dob;
+    const phi = this.fase * PI2, aP = lerp(8.5, 12.5, kr) * G * this.andar * terra, dob = this.dobra.passo(clamp(e.giro * lerp(0.42, 0.5, nadar), -0.62, 0.62), dt, 5.5) + gq * 0.55 + (this._dm ?? 0); this._dm = 0; this.dobras = dob;
     const kN = nadar * lerp(0.25, 1, suave(0.1, 1.2, av)), wN = this.faseNado * PI2, aN = lerp(3.2, 5.8, suave(1, 4.5, av)) * G * kN;
     const giroQ = -aP * Math.cos(phi) - dob * 0.34 + aN * Math.sin(wN), giroP = aP * 0.85 * Math.cos(phi + offF * PI2 + Math.PI) + dob * 0.42 + aN * 0.35 * Math.sin(wN + 1.5);
     this.flex.passo(terra * clamp(Math.atan2(gF - gM, H) - Math.atan2(gM - gT, H), -0.4, 0.4) * 0.5, dt);
@@ -149,8 +156,8 @@ export class Animador {
     const pTerra = clamp(erg + sobe, -0.25, 0.75), pNado = lerp(c.pescocoNado ?? 0.16, 0.0, e.submerso) - e.submerso * pitch * 0.25;
     const pe = this.pesc.passo(lerp(pTerra, pNado, nadar) * (1 - mo) + am * 0.26 + ru * lerp(0.42, 0.30, nadar), dt);
     const nivela = -am * 0.10 - ru * 0.34 + trem * 0.006 + lerp(pe * 0.85 + pitch * 0.75 * (1 - e.submerso), pe * 0.7 + pitch * 0.9 * (1 - e.submerso), nadar);   // cabeça volta ao horizonte
-    const contra = -giroP * 0.92, yw = (contra + oy) * (1 - mo) + gq * 0.7 + am * 0.10 * Math.sin(t * 2.6); const wy = [0.30, 0.34, 0.36], wp = [0.55, 0.45, 0];
-    for (let i = 0; i < 3; i++) { const b = o[PESCOCO[i]]; b.rotation.set(-(pe * wp[i]) - op * wy[i] - mP * [0.5, 0.35, 0.6][i] + (i === 2 ? nivela : 0), yw * wy[i], -rolar * 0.28 * (1 - e.submerso)); b.position.copy(this.dorsal[PESCOCO[i]]); }
+    const M = this.me; const contra = -giroP * 0.92 * (1 - 0.5 * M.a), yw = (contra + oy) * (1 - mo) + gq * 0.7 + am * 0.10 * Math.sin(t * 2.6); const wy = [0.30, 0.34, 0.36], wp = [0.55, 0.45, 0];
+    for (let i = 0; i < 3; i++) { const b = o[PESCOCO[i]]; b.rotation.set(-(pe * wp[i]) - op * wy[i] - mP * [0.5, 0.35, 0.6][i] + (i === 2 ? nivela : 0), yw * wy[i], -rolar * 0.28 * (1 - e.submerso)); if (M.on) { b.rotation.x -= (this.miraP * M.a + M.e) * MP[i]; b.rotation.y += this.miraY * M.a * MY[i] + M.y * MS[i]; b.rotation.z += M.r * MS[i]; } b.position.copy(this.dorsal[PESCOCO[i]]); }
     o.pescoco_1.position.z += mZ * 0.5; o.pescoco_2.position.z += mZ * 0.5;
 
     // ---------- mandíbula, garganta e respiração ----------
@@ -161,7 +168,7 @@ export class Animador {
     o.caixa_toracica.scale.set(1 + insp * amp * 1.25 + ru * 0.035 + trem * 0.012, 1 + insp * amp + ru * 0.03 + trem * 0.012, 1); const bomba = Math.max(0, Math.sin(t * 2.3) * ruido(t * 0.21, 4)) * parado; o.garganta.position.y = this._gy ??= o.garganta.position.y; o.garganta.position.y = this._gy - 0.010 * bomba - 0.006 * insp - ru * 0.022 + trem * 0.005;
     if (this.ocioso > 5 && e.submerso < 0.5 && nadar < 0.5) { this.proxBocejo -= dt; if (this.proxBocejo < 0) { this.bocejo = 9; this.proxBocejo = 24 + 10 * (ruido(t, 1) + 1); } } else { this.bocejo = Math.min(this.bocejo, 0.3); this.proxBocejo = Math.max(this.proxBocejo, 7); }
     this.bocejo = Math.max(0, this.bocejo - dt); const alvoB = (this.bocejo > 0 ? 17 + 1.5 * Math.sin(t * 0.8) : 0.25 + this.esforco * 3.2 * insp * terra) * G + (e.abrirBoca ?? 0) + am * (21 + 2.5 * Math.sin(t * 7)) * G + mo * 9 * G + ru * (23 + 1.2 * Math.sin(t * 74)) * G;
-    const bc = this.boca.passo(alvoB, dt, this.bocejo > 0 ? 2.2 : 5); this.aberta = mPeso ? Math.max(mJ, bc * (this.tMordida > 0.3 ? 0 : 1)) : bc; o.mandibula.rotation.x = this.aberta - this.boca0; if (mPeso && this.tMordida > 0.3) this.boca.fixa(0);
+    const bc = this.boca.passo(alvoB, dt, this.bocejo > 0 ? 2.2 : 5); this.aberta = mPeso ? Math.max(mJ, bc * (this.tMordida > 0.3 ? 0 : 1)) : this.ref ? M.j : Math.max(bc, this.carga * M.seg); if (o.boca) { const q = o.boca.userData, a = this.aberta * 0.5; o.boca.position.y = q.y0 - Math.sin(a) * q.L; } o.garganta.position.y -= M.g * 0.045; o.mandibula.rotation.x = this.aberta - this.boca0; if (mPeso && this.tMordida > 0.3) this.boca.fixa(0);
 
     // ---------- cauda ----------
     this.abanoT -= dt; if (this.abanoT < 0) { this.abanoT = 5 + 7 * Math.abs(ruido(t * 3.1, 7)); this.abanoA = 1; } this.abanoA = Math.max(0, this.abanoA - dt * 0.42); const ab = Math.max(Math.sin(this.abanoA * Math.PI), am * 1.15) * parado * (1 - mo);
@@ -189,6 +196,30 @@ export class Animador {
     this.#patas(dt, e, chao, { duty, offF, f, mov, kr, av, nadar, terra, sx, cz, Rumo, pitch, t });
     raiz.updateMatrixWorld(true);
     const T = this.tresPontos; T.cabeca.setFromMatrixPosition(o.cabeca.matrixWorld); T.focinho.set(0, 0.02, this.focinhoZ * 0.96).applyMatrix4(o.cabeca.matrixWorld); T.peito.setFromMatrixPosition(o.peito.matrixWorld); T.quadril.setFromMatrixPosition(o.quadril.matrixWorld); T.meio.setFromMatrixPosition(o.torax_1.matrixWorld);
+    if (o.boca) this.pBoca.setFromMatrixPosition(o.boca.matrixWorld); this.#apontaBoca(dt);
+  }
+
+  /** linha do tempo da refeição e da presa carregada; devolve a rotação do corpo (giro da morte) */
+  #mesa(dt, e, nadar) {
+    const M = (this.me ??= { on: false, a: 0, y: 0, r: 0, e: 0, j: 0, g: 0, seg: 0.2 }), R = this.ref; this.carga = amortece(this.carga, this.levando ? 1 : 0, 9, dt); this.cava = Math.max(0, this.cava - dt); M.y = M.r = M.g = 0; let giro = 0; const alvoE = this.levando ? lerp(0.20, 0.10, nadar) : 0;
+    if (!R) { M.a = amortece(M.a, this.alvoBoca ? 1 : 0, 5, dt); M.e = amortece(M.e, alvoE, 5, dt); M.y = this.carga * 0.05 * Math.sin(this.tempo * 1.7); M.on = M.a > 0.002 || Math.abs(M.e) > 0.002 || this.carga > 0.01; return 0; }
+    const q0 = R.t, q = (R.t += dt * R.ritmo), ev = (n, t) => { if (q0 < t && q >= t) this.mesaEv?.(n, R); }; M.on = true; const gole = (t0) => { const g = (q - t0) / 0.44; if (g < 0 || g >= R.goles) return 0; const f = g % 1; M.g = Math.max(0, Math.sin((f - 0.45) * Math.PI / 0.55)) * (f > 0.45 ? 1 : 0); return f; };
+    if (R.tipo === 'arranca') {
+      const s0 = 0.55, s1 = 0.70, s2 = s1 + R.sac, s3 = s2 + 0.24, s4 = s3 + 0.42, s5 = s4 + R.goles * 0.44, s6 = s5 + 0.42; M.a = amortece(M.a, q < s3 ? 1 : 0, q < s0 ? 6 : 4.5, dt); ev('agarra', s1);
+      const f = gole(s4); M.j = q < s0 ? 27 * G * suave(0.05, 0.38, q) : q < s1 ? lerp(27, 8, (q - s0) / (s1 - s0)) * G : q < s4 ? 8 * G : q < s5 ? (f < 0.45 ? lerp(5, 20, suave(0, 0.42, f)) : lerp(20, 3, suave(0.45, 0.62, f))) * G : 1.5 * G;
+      if (q > s1 && q < s2 + 0.12) { const u = (q - s1) / R.sac, env = suave(0, 0.18, u) * (1 - suave(0.92, 1.1, u)); if (R.giro) { giro = PI2 * R.giro * R.lado * suave(0, 1, u); M.y = 0.10 * env * Math.sin(u * 20); } else { const w = u * PI2 * 2.5, k = Math.floor(u * 5 + 0.5); M.y = R.lado * 0.44 * env * Math.sin(w); M.r = -R.lado * 0.22 * env * Math.sin(w - 0.5); this._dm = R.lado * 0.10 * env * Math.sin(w - 0.9); if (k !== R.meia) { R.meia = k; this.mesaEv?.('puxa', R, Math.sign(Math.cos(w)) * R.lado); } } }
+      ev('arranca', s2 + 0.10); const er = suave(s2, s4, q) * (1 - suave(s5, s6, q)); M.e = er * lerp(0.62, 0.42, nadar) + (q > s4 && q < s5 ? 0.10 * Math.sin(Math.PI * f) : 0) - 0.10 * suave(s1, s1 + 0.2, q) * (1 - suave(s2, s2 + 0.2, q)); ev('engole', s4 + 0.44 * (R.goles - 0.45)); if (q >= s6) { this.ref = null; this.mesaEv?.('fim', R); }
+    } else {
+      const s1 = 0.38, s2 = s1 + R.goles * 0.44, s3 = s2 + 0.40, f = gole(s1); M.a = amortece(M.a, 0, 5, dt); const er = suave(0, s1, q) * (1 - suave(s2, s3, q)); M.e = er * lerp(0.70, 0.48, nadar) + (q > s1 && q < s2 ? 0.13 * Math.sin(Math.PI * f) : 0); M.y = 0.10 * er * R.lado * Math.sin(q * 7); M.j = q < s1 ? lerp(M.seg, 19 * G, suave(0.05, s1, q)) : q < s2 ? (f < 0.45 ? lerp(6, 22, suave(0, 0.42, f)) : lerp(22, 4, suave(0.45, 0.62, f))) * G : 1.5 * G; ev('engole', s1 + 0.44 * (R.goles - 0.45)); if (q >= s3) { this.ref = null; this.mesaEv?.('fim', R); }
+    }
+    return giro;
+  }
+  /** quanto da refeição já passou pela garganta (0…1), para encolher o que está na boca */
+  get engolido() { const R = this.ref; if (!R) return 0; const s = R.tipo === 'arranca' ? 0.70 + R.sac + 0.24 + 0.42 : 0.38; return clamp((R.t - s) / (R.goles * 0.44 * 0.8), 0, 1); }
+  /** realimentação: corrige o pescoço até a boca encostar no ponto visado */
+  #apontaBoca(dt) {
+    const A = this.alvoBoca, k = Math.min(1, dt * 7); if (!A || (this.ref && (this.ref.giro || this.ref.t > 1.7) && this.ref.t > 0.7)) { if (!A) { this.miraP = amortece(this.miraP, 0, 5, dt); this.miraY = amortece(this.miraY, 0, 5, dt); } return; }
+    const B = _a.setFromMatrixPosition(this.o.pescoco_1.matrixWorld), F = this.pBoca, dS = Math.hypot(F.x - B.x, F.z - B.z), dA = Math.max(0.05, Math.hypot(A.x - B.x, A.z - B.z)), eP = Math.atan2(A.y - B.y, dA) - Math.atan2(F.y - B.y, dS), eY = anguloCurto(Math.atan2(A.x - B.x, A.z - B.z) - Math.atan2(F.x - B.x, F.z - B.z)); this.miraP = clamp(this.miraP + clamp(eP, -0.5, 0.5) * k, -1.15, 0.7); this.miraY = clamp(this.miraY + clamp(eY, -0.5, 0.5) * k, -0.85, 0.85); this.erroBoca = F.distanceTo(A);
   }
 
   #patas(dt, e, chao, k) {

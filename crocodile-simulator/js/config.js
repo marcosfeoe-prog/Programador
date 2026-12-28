@@ -1,10 +1,10 @@
 // CROCODILE SIMULATOR — configuração central
-export const VERSAO = 'ALPHA 0.4';
+export const VERSAO = 'ALPHA 0.5';
 
 export const MODELOS = {
   sentinel: {
     arquivo: 'assets/modelos/sentinel.glb', bytes: 2613420, leve: 'assets/modelos/sentinel_leve.glb', bytesLeve: 869944,
-    nome: 'Crocodilo-do-sul', detalhe: 'Robusto e resistente · 4,1 m', olhos: [0.079, 0.153, 0.179], comprimento: 4.07, vida: 320, dano: 36,
+    nome: 'Crocodilo-do-sul', detalhe: 'Robusto e resistente · 4,1 m', olhos: [0.079, 0.153, 0.179], labio: -7, comprimento: 4.07, vida: 320, dano: 36,
     // velocidades em m/s (patas curtas: passada curta e corpo rente ao chão)
     anda: 0.72, corre: 2.9, nada: 1.7, nadaRapido: 4.6,
     apoio: 0.222, apoioCorrida: 0.236, deitado: 0.152,
@@ -12,14 +12,14 @@ export const MODELOS = {
   },
   alligator: {
     arquivo: 'assets/modelos/alligator.glb', bytes: 3258360, leve: 'assets/modelos/alligator_leve.glb', bytesLeve: 907528,
-    nome: 'Crocodilo Couraçado', detalhe: 'Crocodilo esguio · 5,0 m', olhos: [0.068, 0.148, 0.294], comprimento: 5.0, vida: 380, dano: 40,
+    nome: 'Crocodilo Couraçado', detalhe: 'Crocodilo esguio · 5,0 m', olhos: [0.068, 0.148, 0.294], labio: -2, comprimento: 5.0, vida: 380, dano: 40,
     anda: 0.95, corre: 3.9, nada: 1.9, nadaRapido: 5.4,
     apoio: 0.326, apoioCorrida: 0.345, deitado: 0.226,
     exc: 0.56, latTras: 0.29, latFrente: 0.26, zTras: 0.03, zFrente: 0.0, abrePe: 12, abreMao: 34, baixaFrente: 0.045, giro: 1.0, pescocoNado: 0.12, emerso: 0.135,
   },
   asiatico: {
     arquivo: 'assets/modelos/asiatico.glb', bytes: 1922548, leve: 'assets/modelos/asiatico_leve.glb', bytesLeve: 635184,
-    nome: 'Crocodilo-asiático', detalhe: 'Gigante pesado · 5,7 m', olhos: [0.112, 0.238, 0.219], comprimento: 5.7, vida: 480, dano: 46,
+    nome: 'Crocodilo-asiático', detalhe: 'Gigante pesado · 5,7 m', olhos: [0.112, 0.238, 0.219], labio: 13, comprimento: 5.7, vida: 480, dano: 46,
     anda: 0.98, corre: 3.5, nada: 2.0, nadaRapido: 5.0,
     apoio: 0.540, apoioCorrida: 0.565, deitado: 0.372,
     exc: 0.60, latTras: 0.36, latFrente: 0.36, zTras: 0.02, zFrente: 0.02, abrePe: 9, abreMao: 6, baixaFrente: 0.05, giro: 0.85, pescocoNado: 0.12, emerso: 0.13,
@@ -33,10 +33,24 @@ export const MODELOS = {
   },
   austriaco: {
     arquivo: 'assets/modelos/austriaco.glb', bytes: 2042992, leve: 'assets/modelos/austriaco_leve.glb', bytesLeve: 705768,
-    nome: 'Crocodilo-austríaco', detalhe: 'Pré-histórico, pesado e ágil · 6,3 m', olhos: [0.093, 0.15, 0.229], comprimento: 6.3, vida: 560, dano: 50,
+    nome: 'Crocodilo-austríaco', detalhe: 'Pré-histórico, pesado e ágil · 6,3 m', olhos: [0.093, 0.15, 0.229], labio: 5.5, comprimento: 6.3, vida: 560, dano: 50,
     anda: 1.05, corre: 4.1, nada: 2.15, nadaRapido: 5.7, agil: 1.22,
     apoio: 0.385, apoioCorrida: 0.405, deitado: 0.268,
     exc: 0.62, latTras: 0.45, latFrente: 0.45, zTras: 0.03, zFrente: 0.03, abrePe: 30, abreMao: 20, baixaFrente: 0.05, giro: 1.2, pescocoNado: 0.12, emerso: 0.10,
+  },
+  rhino: {
+    arquivo: 'assets/modelos/rhino.glb', bytes: 2450736, leve: 'assets/modelos/rhino_leve.glb', bytesLeve: 791108,
+    nome: 'Rhinosaurus', detalhe: 'Predador de topo, pesado e ágil · 7,5 m', olhos: [0.166, 0.269, 0.384], grupoMax: 5, labio: -6.5, comprimento: 7.5, vida: 760, dano: 64,
+    anda: 1.15, corre: 4.5, nada: 2.3, nadaRapido: 6.1, agil: 1.38,
+    apoio: 0.640, apoioCorrida: 0.670, deitado: 0.422,
+    exc: 0.74, latTras: 0.45, latFrente: 0.47, zTras: 0.03, zFrente: 0.03, abrePe: 8, abreMao: 28, baixaFrente: 0.05, giro: 1.15, pescocoNado: 0.12, emerso: 0.13,
+  },
+  hauro: {
+    arquivo: 'assets/modelos/hauro.glb', bytes: 2561292, leve: 'assets/modelos/hauro_leve.glb', bytesLeve: 786088,
+    nome: 'Haurosaurus', detalhe: 'Gigante pesado e lento · 9,7 m', olhos: [0.334, 0.358, 0.546], grupoMax: 4, labio: -8.4, comprimento: 9.7, vida: 1100, dano: 84,
+    anda: 0.95, corre: 2.9, nada: 1.7, nadaRapido: 4.1, agil: 0.84,
+    apoio: 0.860, apoioCorrida: 0.880, deitado: 0.640,
+    exc: 0.86, latTras: 0.55, latFrente: 0.56, zTras: 0.03, zFrente: 0.03, abrePe: 14, abreMao: 22, baixaFrente: 0.06, giro: 0.72, pescocoNado: 0.12, emerso: 0.17,
   },
 };
 
@@ -64,19 +78,19 @@ export const TEXTURAS = {
 // alturaMax: linhas de render máximas; escala: densidade máxima de pixels
 export const QUALIDADES = {
   baixa: {
-    nome: 'Baixa', crocs: 8, peixes: 4, kalawis: 10, lambaris: 30, bichos: 9, distAnimais: 62, detalheAnimais: 9, jogador: 'medio',
+    nome: 'Baixa', crocs: 56, maxVis: 9, peixes: 4, kalawis: 10, lambaris: 30, bichos: 9, distAnimais: 62, detalheAnimais: 9, jogador: 'medio',
     alturaMax: 540, minEscala: 0.62, sombra: 512, alcanceSombra: 17, sombraCada: 2,
     padrao: false, relevoNormais: false, grama: 1300, areaGrama: 30, reflexo: 0, ondas: 128, ondasPassos: 1,
     lod0: 13, lod1: 34, arbustos: 34, terreno: [30, 75], particulas: 0.5, raios: false, antialias: false, receberSombra: false, aniso: 1,
   },
   media: {
-    nome: 'Média', crocs: 11, peixes: 6, kalawis: 18, lambaris: 45, bichos: 14, distAnimais: 85, detalheAnimais: 15, jogador: 'medio',
+    nome: 'Média', crocs: 62, maxVis: 14, peixes: 6, kalawis: 18, lambaris: 45, bichos: 14, distAnimais: 85, detalheAnimais: 15, jogador: 'medio',
     alturaMax: 720, minEscala: 0.6, sombra: 1024, alcanceSombra: 22, sombraCada: 1,
     padrao: true, relevoNormais: true, grama: 3200, areaGrama: 40, reflexo: 0.28, ondas: 192, ondasPassos: 1,
     lod0: 20, lod1: 48, arbustos: 50, terreno: [42, 95], particulas: 0.8, raios: true, antialias: false, receberSombra: true, aniso: 2,
   },
   alta: {
-    nome: 'Alta', crocs: 16, peixes: 10, kalawis: 30, lambaris: 70, bichos: 22, distAnimais: 130, detalheAnimais: 30, jogador: 'malha',
+    nome: 'Alta', crocs: 74, maxVis: 24, peixes: 10, kalawis: 30, lambaris: 70, bichos: 22, distAnimais: 130, detalheAnimais: 30, jogador: 'malha',
     alturaMax: 1440, minEscala: 0.6, sombra: 2048, alcanceSombra: 30, sombraCada: 1,
     padrao: true, relevoNormais: true, grama: 8000, areaGrama: 54, reflexo: 0.5, ondas: 256, ondasPassos: 1,
     lod0: 32, lod1: 75, arbustos: 78, terreno: [65, 130], particulas: 1, raios: true, antialias: true, receberSombra: true, aniso: 8,
@@ -84,5 +98,6 @@ export const QUALIDADES = {
 };
 
 export const LIMITE = 240;       // metade da área jogável (m)
+export const ALFA = { extra: 0.10, robusto: 0.07 };   // líder de grupo: 10 cm maior que o adulto
 export const DOMINANTE = { extra: 0.30, robusto: 0.21, vida: 1.4, dano: 1.25 }; // 30 cm maior e visivelmente mais robusto
 export const OXIGENIO = 90;      // segundos de fôlego

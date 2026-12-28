@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Crocodile Simulator · ALPHA 0.4</title>
+<title>Crocodile Simulator · ALPHA 0.5</title>
 <meta name="claude:search" content="Simulador 3D de crocodilo em terceira pessoa: cresça de filhote a dominante em um mundo com pantanal, cerrado e manguezal, dia e noite.">
 <meta name="description" content="Simulação experimental de crocodilo em terceira pessoa, no navegador.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -36,7 +36,8 @@
   <div id="dica"></div>
   <div id="controles">
     <div id="analogico"><i></i></div>
-    <button class="botao-acao b-morder" data-acao="morder"><svg viewBox="0 0 24 24"><path d="M3 9c5-4 12-4 18-1M3 15c5 4 12 4 18 1M7 8l1 3 1.5-3M12 7l1 3 1.5-3M8 17l1-3 1.5 3M13 17.5l1-3 1.5 3"/></svg><span>Morder</span></button>
+    <button class="botao-acao b-morder" data-acao="morder"><svg viewBox="0 0 24 24"><path d="M3 9c5-4 12-4 18-1M3 15c5 4 12 4 18 1M7 8l1 3 1.5-3M12 7l1 3 1.5-3M8 17l1-3 1.5 3M13 17.5l1-3 1.5 3"/></svg><span id="r-morder">Morder</span></button>
+    <button class="botao-acao b-acao oculto" data-acao="acao"><svg viewBox="0 0 24 24"><path id="a-icone" d=""/></svg><span id="r-acao">Pegar</span><kbd>G</kbd></button>
     <button class="botao-acao b-correr" data-acao="correr"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg><span id="r-correr">Correr</span></button>
     <button class="botao-acao b-mergulhar" data-acao="mergulhar"><svg viewBox="0 0 24 24"><path d="M12 4v13M7 12l5 5 5-5M4 21h16"/></svg><span>Mergulhar</span></button>
     <button class="botao-acao b-subir" data-acao="subir"><svg viewBox="0 0 24 24"><path d="M12 20V7M7 12l5-5 5 5M4 3h16"/></svg><span>Superfície</span></button>
@@ -88,13 +89,13 @@
 
 <div id="missoes" class="modal oculto" role="dialog" aria-label="Missões"><div class="painel"><h2>Missões <span class="moedas"><svg class="moeda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7.5 13.2c2.6-2.6 6.4-2.6 9 0M8.6 10.4l1.2 1.5M12 9.8v1.8M15.4 10.4l-1.2 1.5"/></svg><b class="m-total">0</b></span></h2><ol class="corpo-painel" id="m-lista"></ol><button class="principal" data-fecha>Fechar</button></div></div>
 
-<div id="mapa" class="modal oculto" role="dialog" aria-label="Mapa"><div class="painel mapa-p"><canvas width="640" height="640" aria-label="Mapa do mundo"></canvas><div class="mapa-lado"><h2>Mapa</h2><p class="info" id="mp-info"></p><ul class="legenda"><li><i class="lg-eu"></i>Você</li><li><i class="lg-toca"></i>Margem inicial</li><li><i class="lg-dom"></i>Área de um dominante</li><li><i class="lg-seu"></i>Seu território ou grupo</li><li><i class="lg-mis"></i>Alvo da missão</li></ul><p class="info">Toque no mapa para pôr um marcador. A seta da missão passa a apontar para ele.</p><button class="principal" data-fecha>Fechar</button></div></div></div>
+<div id="mapa" class="modal oculto" role="dialog" aria-label="Mapa"><div class="painel mapa-p"><canvas width="640" height="640" aria-label="Mapa do mundo"></canvas><div class="mapa-lado"><h2>Mapa</h2><p class="info" id="mp-info"></p><ul class="legenda"><li><i class="lg-eu"></i>Você</li><li><i class="lg-toca"></i>Margem inicial</li><li><i class="lg-dom"></i>Área de um dominante</li><li><i class="lg-seu"></i>Seu território ou grupo</li><li><i class="lg-ali"></i>Grupo aliado</li><li><i class="lg-nin"></i>Ninho</li><li><i class="lg-mis"></i>Alvo da missão</li></ul><p class="info">Toque no mapa para pôr um marcador. A seta da missão passa a apontar para ele.</p><button class="principal" data-fecha>Fechar</button></div></div></div>
 
 <div id="derrota" class="modal oculto" role="dialog" aria-label="Você foi derrotado"><div class="painel estreito"><h2>Você foi derrotado</h2><p class="info" id="d-quem"></p><button class="principal" data-d="renascer">Voltar à margem</button><button data-d="menu">Menu principal</button></div></div>
 
 <div id="ajuda" class="modal oculto" role="dialog" aria-label="Controles"><div class="painel"><h2>Controles</h2><div class="corpo-painel duas">
-  <div><h3>Celular</h3><dl><dt>Analógico esquerdo</dt><dd>Andar e nadar</dd><dt>Arrastar à direita</dt><dd>Girar a câmera</dd><dt>Pinça com dois dedos</dt><dd>Zoom</dd><dt>Morder</dt><dd>Bote: fere, abate e come</dd><dt>Correr / Impulso</dt><dd>Segure para acelerar</dd><dt>Mergulhar</dt><dd>Toque desce, segure para ir ao fundo</dd><dt>Superfície</dt><dd>Volta para respirar</dd><dt>Rugir</dt><dd>Intimida, chama o grupo; filhote pede socorro</dd><dt>Noturna</dt><dd>Liga a visão noturna</dd><dt>Câmera</dt><dd>Cinco enquadramentos</dd></dl></div>
-  <div><h3>Computador</h3><dl><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Movimento</dd><dt><kbd>Shift</kbd></dt><dd>Correr / acelerar</dd><dt>Mouse · roda</dt><dd>Câmera · zoom</dd><dt>Clique esquerdo</dt><dd>Morder e comer</dd><dt><kbd>Ctrl</kbd> ou <kbd>Q</kbd></dt><dd>Mergulhar</dd><dt><kbd>Espaço</kbd></dt><dd>Subir</dd><dt><kbd>C</kbd></dt><dd>Alternar câmera</dd><dt><kbd>R</kbd></dt><dd>Rugir</dd><dt><kbd>N</kbd></dt><dd>Visão noturna</dd><dt><kbd>M</kbd></dt><dd>Mapa</dd><dt><kbd>J</kbd></dt><dd>Missões</dd><dt><kbd>H</kbd></dt><dd>Ocultar interface</dd><dt><kbd>Esc</kbd></dt><dd>Pausar</dd></dl><p class="info">Alguns navegadores fecham a aba com Ctrl+W. Um toque em Ctrl já inicia o mergulho; para segurar, prefira a tecla Q.</p></div>
+  <div><h3>Celular</h3><dl><dt>Analógico esquerdo</dt><dd>Andar e nadar</dd><dt>Arrastar à direita</dt><dd>Girar a câmera</dd><dt>Pinça com dois dedos</dt><dd>Zoom</dd><dt>Morder / Comer</dt><dd>Bote na presa; perto de comida, vira Comer</dd><dt>Botão do momento</dt><dd>Pegar, largar, cortejar, fazer ninho</dd><dt>Correr / Impulso</dt><dd>Segure para acelerar</dd><dt>Mergulhar</dt><dd>Toque desce, segure para ir ao fundo</dd><dt>Superfície</dt><dd>Volta para respirar</dd><dt>Rugir</dt><dd>Intimida, chama o grupo; filhote pede socorro</dd><dt>Noturna</dt><dd>Liga a visão noturna</dd><dt>Câmera</dt><dd>Cinco enquadramentos</dd></dl></div>
+  <div><h3>Computador</h3><dl><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Movimento</dd><dt><kbd>Shift</kbd></dt><dd>Correr / acelerar</dd><dt>Mouse · roda</dt><dd>Câmera · zoom</dd><dt>Clique esquerdo</dt><dd>Morder; perto de comida, comer</dd><dt><kbd>G</kbd></dt><dd>Pegar, largar, cortejar, fazer ninho</dd><dt><kbd>Ctrl</kbd> ou <kbd>Q</kbd></dt><dd>Mergulhar</dd><dt><kbd>Espaço</kbd></dt><dd>Subir</dd><dt><kbd>C</kbd></dt><dd>Alternar câmera</dd><dt><kbd>R</kbd></dt><dd>Rugir</dd><dt><kbd>N</kbd></dt><dd>Visão noturna</dd><dt><kbd>M</kbd></dt><dd>Mapa</dd><dt><kbd>J</kbd></dt><dd>Missões</dd><dt><kbd>H</kbd></dt><dd>Ocultar interface</dd><dt><kbd>Esc</kbd></dt><dd>Pausar</dd></dl><p class="info">Alguns navegadores fecham a aba com Ctrl+W. Um toque em Ctrl já inicia o mergulho; para segurar, prefira a tecla Q.</p></div>
 </div><button class="principal" data-fecha>Entendi</button></div></div>
 
 <div id="diagnostico" class="oculto"></div>

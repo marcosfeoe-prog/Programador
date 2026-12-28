@@ -2,6 +2,7 @@
 import { MODELOS, QUALIDADES, SKINS, PRECO_SKIN } from '../config.js';
 const $ = (s) => document.querySelector(s);
 const nf = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const ICONES = { pega: 'M12 3v9M8 9l4 4 4-4M4 15c4 5 12 5 16 0M7 16l1 3M12 18v3M17 16l-1 3', larga: 'M4 5c4 4 12 4 16 0M12 9v9M8 15l4 4 4-4M5 21h14', corte: 'M12 20C5 15 3 11 4.5 8c1.600-3 5.500-3 7.500 0 2-3 5.900-3 7.500 0C21 11 19 15 12 20z', ninho: 'M3 15c5 5 13 5 18 0M4 12c5 4 11 4 16 0M9 11c0-5 6-5 6 0' };
 const MEIO = { terra: 'Terra firme', rasa: 'Água rasa', funda: 'Água funda', mergulho: 'Submerso' };
 
 export class Interface {
@@ -29,7 +30,9 @@ export class Interface {
     this.#txt('#h-fps', mostraFps ? `${Math.round(fps)} FPS` : ''); const o = $('#oxigenio'), v = c.oxigenio; o.classList.toggle('on', c.meio === 'mergulho' || v < 0.985); o.classList.toggle('baixo', v < 0.3); o.querySelector('em').style.transform = `scaleX(${v.toFixed(3)})`; this.#txt('#r-correr', e.nadar > 0.5 ? 'Impulso' : 'Correr'); document.querySelector('.b-mergulhar').classList.toggle('inativo', e.nadar < 0.5); document.querySelector('.b-subir').classList.toggle('inativo', e.submerso < 0.3);
   }
   /** relógio, fase da vida, alimentação e calor do corpo */
-  corpo(jg, tempo) { this.#txt('#r-hora', tempo.texto); this.#txt('#r-dia', `Dia ${tempo.dia}`); this.#txt('#r-fase', jg.faseNome + (jg.alfa ? ' · alfa' : '')); const n = !tempo.deDia; if (this._n !== n) { this._n = n; $('#relogio').classList.toggle('noite', n); } const b = (k, id, v, lim) => { const t = v.toFixed(3); if (this._c[k] === t) return; this._c[k] = t; const e = $(id); e.querySelector('em').style.transform = `scaleX(${t})`; if (lim) e.classList.toggle('baixo', v < lim); }; b('pf', '#relogio .fase', jg.progresso); b('pc', '#comida', jg.v.fome, 0.22); b('pk', '#calor', jg.v.calor, 0.28); }
+  corpo(jg, tempo) { this.#txt('#r-hora', tempo.texto); this.#txt('#r-dia', `Dia ${tempo.dia}${tempo.dia % 2 ? '' : ' · acasalamento'}`); this.#txt('#r-fase', jg.faseNome + (jg.alfa ? ' · alfa' : '')); const n = !tempo.deDia; if (this._n !== n) { this._n = n; $('#relogio').classList.toggle('noite', n); } const b = (k, id, v, lim) => { const t = v.toFixed(3); if (this._c[k] === t) return; this._c[k] = t; const e = $(id); e.querySelector('em').style.transform = `scaleX(${t})`; if (lim) e.classList.toggle('baixo', v < lim); }; b('pf', '#relogio .fase', jg.progresso); b('pc', '#comida', jg.v.fome, 0.22); b('pk', '#calor', jg.v.calor, 0.28); }
+  /** botão principal (morder ou comer) e botão do momento (pegar, largar, cortejar, fazer ninho) */
+  acao(a, comer) { this.#txt('#r-morder', comer ? 'Comer' : 'Morder'); if (this._cm !== comer) { this._cm = comer; $('.b-morder').classList.toggle('comer', comer); } const id = a?.nome ?? ''; if (this._ac === id) return; this._ac = id; const b = $('.b-acao'); b.classList.toggle('oculto', !a); if (a) { $('#r-acao').textContent = a.nome; $('#a-icone').setAttribute('d', ICONES[a.id]); } else b.classList.remove('on'); }
   visao(l) { $('.b-visao').classList.toggle('ligada', l); }
   resumoVida(t) { $('#m-animal legend').textContent = t; }
   /** barra de vida do jogador */

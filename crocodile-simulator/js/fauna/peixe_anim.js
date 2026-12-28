@@ -2,16 +2,18 @@
 // com as peitorais alternadas e a segunda dorsal em par com a anal, como nos celacantos vivos.
 import * as THREE from 'three';
 import { clamp, lerp, suave, amortece, Mola, ruido } from '../nucleo/util.js';
+import { RagdollPeixe } from './ragdoll_peixe.js';
 const G = Math.PI / 180, NC = 8;
 
 export class AnimadorPeixe {
   constructor(modelo) {
-    this.m = modelo; const o = (this.o = modelo.ossos); this.cfg = modelo.cfg; this.S = modelo.escala; this.k = this.S * (modelo.cfg.comprimento ?? 2.5) / 2.5; this.ritmo = modelo.cfg.ritmo ?? 1; this.cauda = Array.from({ length: NC }, (_, i) => o[`cauda_0${i + 1}`]); this.boca0 = (modelo.info.boca_repouso ?? 0) * G; this.fase = 0; this.tempo = Math.random() * 50; this.vira = new Mola(0, 6); this.pit = new Mola(0, 5); this.rol = new Mola(0, 4); this.boca = new Mola(0, 9); this.abre = 0; this.susto = 0; this.mo = 0; this.golpeT = 9; this.golpeL = 1; this.golpeF = 0; this.gp = 0; this.gm = 0; this.go = 0;
+    this.m = modelo; const o = (this.o = modelo.ossos); o.corpo.position.y = 0; /* o eixo do corpo passa pela posição do animal */ this.mole = null; this.cfg = modelo.cfg; this.S = modelo.escala; this.k = this.S * (modelo.cfg.comprimento ?? 2.5) / 2.5; this.ritmo = modelo.cfg.ritmo ?? 1; this.cauda = Array.from({ length: NC }, (_, i) => o[`cauda_0${i + 1}`]); this.boca0 = (modelo.info.boca_repouso ?? 0) * G; this.fase = 0; this.tempo = Math.random() * 50; this.vira = new Mola(0, 6); this.pit = new Mola(0, 5); this.rol = new Mola(0, 4); this.boca = new Mola(0, 9); this.abre = 0; this.susto = 0; this.mo = 0; this.golpeT = 9; this.golpeL = 1; this.golpeF = 0; this.gp = 0; this.gm = 0; this.go = 0;
     const V = () => new THREE.Vector3(); this.tresPontos = { focinho: V(), cabeca: V(), meio: V(), caudaMeio: V(), ponta: V() }; this.zF = modelo.info.focinho[2] * this.S; this.eventos = {};
   }
   abocanha() { this.abre = 1; }
   impacto(lado, f) { this.golpeT = 0; this.golpeL = lado; this.golpeF = f; this.susto = 1; }
-  reposiciona() {}
+  reposiciona() { if (this.mole) { this.mole.solta(); this.mole = null; } }
+  desossa(e) { if (!this.mole) { this.mole = new RagdollPeixe(this); this.mole.inicia(e); } }
   #pontos(e, p) { const T = this.tresPontos, s = Math.sin(e.rumo), c = Math.cos(e.rumo), cp = Math.cos(p), sp = Math.sin(p), em = (v, d) => v.set(e.x + s * d * cp, e.y + sp * d, e.z + c * d * cp), L = this.k; em(T.focinho, 1.2 * L); em(T.cabeca, 0.8 * L); em(T.meio, 0.1 * L); em(T.caudaMeio, -0.6 * L); em(T.ponta, -1.15 * L); }
   pausado(e) { this.m.raiz.position.set(e.x, e.y, e.z); this.m.raiz.rotation.set(0, e.rumo, 0); this.#pontos(e, 0); }
 

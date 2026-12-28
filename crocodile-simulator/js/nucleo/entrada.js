@@ -14,7 +14,7 @@ export class Entrada {
       if (ev.target.matches?.('input,select,textarea') && ev.code !== 'Escape') return;
       const c = ev.code; if (this.ativo && (ev.ctrlKey || ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(c))) ev.preventDefault();
       if (ev.repeat) return; if (c === 'Escape' || c === 'KeyP') return this.#acao('pausa'); if (!this.ativo) return;
-      this.t.add(c); if (this.soCamera) return; if (c === 'KeyC') this.#acao('camera'); else if (c === 'KeyH') this.#acao('interface'); else if (c === 'KeyF') this.#acao('morder'); else if (c === 'KeyM' || c === 'Tab') this.#acao('mapa'); else if (c === 'KeyJ') this.#acao('missoes'); else if (c === 'KeyR') this.#acao('rugir'); else if (c === 'KeyN') this.#acao('visao');
+      this.t.add(c); if (this.soCamera) return; if (c === 'KeyC') this.#acao('camera'); else if (c === 'KeyH') this.#acao('interface'); else if (c === 'KeyF') this.#acao('morder'); else if (c === 'KeyM' || c === 'Tab') this.#acao('mapa'); else if (c === 'KeyJ') this.#acao('missoes'); else if (c === 'KeyR') this.#acao('rugir'); else if (c === 'KeyN') this.#acao('visao'); else if (c === 'KeyG') this.#acao('acao');
     });
     addEventListener('keyup', (ev) => { this.t.delete(ev.code); if (ev.code.startsWith('Shift')) { this.t.delete('ShiftLeft'); this.t.delete('ShiftRight'); } });
   }
