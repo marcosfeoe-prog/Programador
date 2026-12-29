@@ -39,7 +39,7 @@ export class Modelo {
     const uPata = { value: this.esqueleto.bones.findIndex((b) => b.name === 'braco_E') }, uEixo = { value: this.info.altura_eixo }, feitos = new Map();
     this.temJuba = !!todas[0].geometry.attributes._semj; const material = (mt) => {
       if (feitos.has(mt)) return feitos.get(mt); const n = compartilha ? mt.clone() : mt, pele = mt.name === 'pele'; feitos.set(mt, n);
-      if (pele) { n.map.colorSpace = THREE.SRGBColorSpace; n.map.anisotropy = n.normalMap.anisotropy = aniso; n.normalScale.set(1.15, 1.15); n.envMapIntensity = 1.15; n.metalnessMap = null; } else n.envMapIntensity = 1.1; n.shadowSide = THREE.FrontSide;
+      if (pele) { n.map.colorSpace = THREE.SRGBColorSpace; n.map.anisotropy = n.normalMap.anisotropy = aniso; n.normalScale.set(1.15, 1.15); n.envMapIntensity = 1.15; n.metalnessMap = null; n.color.setScalar(this.cfg.ganho ?? 1); /* textura muito escura para a luz do jogo */ } else n.envMapIntensity = 1.1; n.shadowSide = THREE.FrontSide;
       return atmosfera(n, (s) => this.#pele(s, pele, uPata, uEixo), 'croc' + (pele ? 'P' : 'B') + (this.temJuba ? 'J' : ''));
     };
     for (const l of [...Object.values(this.niveis), this.aux]) for (const m of l) { m.material = material(m.material); m.frustumCulled = false; m.receiveShadow = true; m.castShadow = false; }
@@ -70,7 +70,7 @@ export class Modelo {
           gM = smoothstep(n * 0.75, n * 0.75 + 0.35, uMolhado * 1.12);
           gM = max(gM, 1.0 - smoothstep(uLinha, uLinha + 0.035 + 0.03 * n, vMundo.y));
           float sub = smoothstep(0.03, -0.02, vMundo.y);
-          ${juba && pele ? `{ float k = vJuba * (1.0 - uJuba), pel = texture2D(uRuido, vLoc.zy * 3.1 + vLoc.x).r * 0.5 + texture2D(uRuido, vLoc.zy * vec2(9.0, 2.6) + vLoc.x * 2.0).g * 0.5; vec3 cp = mix(vec3(0.104, 0.064, 0.040), vec3(0.165, 0.102, 0.058), smoothstep(0.60, 0.40, vLoc.y + 0.05 * vLoc.z)) * (0.72 + 0.56 * pel); diffuseColor.rgb = mix(diffuseColor.rgb, cp, smoothstep(0.15, 0.75, k)); }` : ''}
+          ${juba && pele ? `{ float k = vJuba * (1.0 - uJuba), pel = texture2D(uRuido, vLoc.zy * 3.1 + vLoc.x).r * 0.5 + texture2D(uRuido, vLoc.zy * vec2(9.0, 2.6) + vLoc.x * 2.0).g * 0.5; vec3 cp = diffuse * mix(vec3(0.104, 0.064, 0.040), vec3(0.165, 0.102, 0.058), smoothstep(0.60, 0.40, vLoc.y + 0.05 * vLoc.z)) * (0.72 + 0.56 * pel); diffuseColor.rgb = mix(diffuseColor.rgb, cp, smoothstep(0.15, 0.75, k)); }` : ''}
           ${pele ? `if (uSkinP.x > 0.0) diffuseColor.rgb = pinta(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.30, 0.59, 0.11)));
           diffuseColor.rgb = pow(diffuseColor.rgb, vec3(mix(1.0, 1.16, gM))) * mix(vec3(1.02), vec3(0.62, 0.64, 0.62), gM);
           if (uFerida > 0.0) { float w = texture2D(uRuido, vMapUv * 2.3 + 0.31).r * 0.6 + texture2D(uRuido, vMapUv * 9.0).b * 0.4; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.15, 0.035, 0.025), smoothstep(1.0 - uFerida * 0.42, 1.04 - uFerida * 0.36, w + 0.18) * 0.52); }` : 'diffuseColor.rgb *= mix(0.9, 0.75, gM);'}

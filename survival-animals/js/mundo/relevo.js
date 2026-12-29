@@ -34,7 +34,7 @@ export const LAGOAS = [[-104, -70, 30, 23, 3.4], [84, 96, 25, 19, 2.8], [-34, -1
   [-206, -276, 28, 19, 3.0], [96, -270, 27, 19, 2.9], [-88, -356, 27, 13, 3.1], [252, -326, 25, 20, 3.4], [-172, 274, 25, 17, 2.7], [82, 276, 27, 18, 2.8], [-336, 348, 19, 13, 2.6], [172, 354, 20, 13, 2.4],
   [296, -204, 21, 15, 2.4], [299, 196, 23, 15, 2.5], [-346, -96, 28, 15, 2.8], [-332, 176, 24, 16, 2.6],
   [592, -74, 20, 15, 3.0], [500, 316, 27, 18, 3.4], [612, 314, 31, 19, 3.6], [430, 340, 16, 12, 2.7],
-  [-500, 112, 26, 18, 2.4], [-566, -186, 27, 18, 2.6], [-600, 214, 21, 15, 2.2], [-462, -232, 17, 13, 1.8]];
+  [-500, 112, 26, 18, 1.5], [-566, -186, 27, 18, 1.7], [-600, 214, 21, 15, 1.4], [-462, -232, 17, 13, 1.1]];
 const CANAIS = [[[-82, -58], [-62, -34], [-44, -14], [-24, 6]], [[84, 80], [90, 62], [84, 46], [88, 26]], [[104, -78], [88, -58], [70, -48], [60, -32]],
   [[-204, -56], [-198, -20], [-206, 16], [-198, 52], [-202, 84]], [[-34, -124], [-10, -150], [8, -176], [22, -190]], [[24, -184], [40, -150], [34, -110], [44, -76], [40, -52]], [[-8, 184], [4, 150], [30, 122], [62, 104]],
   [[186, -14], [196, 8], [202, 28]], [[204, 50], [196, 80], [214, 112], [206, 140]], [[196, -104], [182, -74], [196, -46], [190, -18]], [[232, -36], [226, -76], [212, -110]], [[222, 38], [236, 74], [228, 120], [216, 146]],
@@ -83,7 +83,7 @@ export const FLUXO = { C: 6, nx: Math.ceil((NX - 1) / 6), nz: Math.ceil((NZ - 1)
 /** `prog(f)` é chamado entre faixas de linhas para a tela de carregamento continuar viva */
 // O relevo sai sempre igual das mesmas contas. Depois da primeira vez ele fica guardado no aparelho (IndexedDB) e as próximas aberturas
 // pulam essa etapa. Sem permissão para guardar, o jogo apenas calcula de novo.
-const VERSAO_MAPA = '1.2-b', tudo = () => ({ altura, margem, normais, praia, mata, brejo, cerrado, mangue, amazonia, caatinga, litoral, mar, vulcanico, serra, recife, savana }); let doCache = false;
+const VERSAO_MAPA = '1.2-c', tudo = () => ({ altura, margem, normais, praia, mata, brejo, cerrado, mangue, amazonia, caatinga, litoral, mar, vulcanico, serra, recife, savana }); let doCache = false;
 const banco = () => new Promise((ok, no) => { const r = indexedDB.open('survival-animals', 1); r.onupgradeneeded = () => r.result.createObjectStore('mapa'); r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => no(r.error); });
 async function leCache() {
   const db = await banco(); try { const v = await new Promise((ok, no) => { const q = db.transaction('mapa').objectStore('mapa').get(VERSAO_MAPA); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); if (!v?.fluxo) return false; const T = tudo(); for (const k in T) if (v[k]?.length !== T[k].length) return false; for (const k in T) T[k].set(v[k]); FLUXO.v = v.fluxo; return true; } finally { db.close(); }

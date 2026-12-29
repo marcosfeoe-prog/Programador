@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { clamp, sorteador, PI2 } from '../nucleo/util.js';
 import { atmosfera } from '../graficos/atmosfera.js';
-import { alturaEm, mataEm, margemEm, TERRA } from '../mundo/relevo.js';
+import { alturaEm, mataEm, margemEm, savanaEm, cerradoEm, TERRA } from '../mundo/relevo.js';
 import { colide } from '../mundo/colisao.js';
 import { Forma, lin } from './miudos.js';
 
@@ -22,7 +22,7 @@ function pedaco() { const f = new Forma().bola([0, 0, 0], 0.085, 0.055, 0.12, li
 export class Tocas {
   constructor(f, mat) { this.f = f; this.L = []; this.grupo = new THREE.Group(); this.grupo.name = 'tocas'; const I = (g, n) => { const m = new THREE.InstancedMesh(g, mat, n); m.count = 0; m.frustumCulled = false; m.receiveShadow = m.castShadow = true; this.grupo.add(m); return m; }; const pedra = atmosfera(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), (s) => { s.uniforms.tPe = { value: f.j.tex?.pedra ?? null }; s.vertexShader = 'varying vec3 vPd, vNd;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vPd = position; vNd = normal;'); s.fragmentShader = 'uniform sampler2D tPe; varying vec3 vPd, vNd;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n { vec3 a = abs(normalize(vNd)); a = pow(a, vec3(3.0)); a /= a.x + a.y + a.z; vec3 t = texture2D(tPe, vPd.zy * 0.55).rgb * a.x + texture2D(tPe, vPd.xz * 0.55).rgb * a.y + texture2D(tPe, vPd.xy * 0.55).rgb * a.z; float cl = dot(diffuseColor.rgb, vec3(0.33)); float pd = smoothstep(0.025, 0.06, cl); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * t * 6.2, pd * step(diffuseColor.r, diffuseColor.g * 1.16)); }'); }, 'toca'); this.mT = I(abrigo(), 8); this.mT.material = pedra; this.mC = I(pedaco(), 24); this.o = new THREE.Object3D(); this.sujo = true; this.t = 3; }
   /** canto seco e plano da mata, longe da água e de troncos */
-  static serve(x, z) { const h = alturaEm(x, z); if (h < 0.7 || h > 14 || margemEm(x, z) < 9 || mataEm(x, z) < 0.22) return false; const d = 1.6, t = Math.max(Math.abs(alturaEm(x + d, z) - alturaEm(x - d, z)), Math.abs(alturaEm(x, z + d) - alturaEm(x, z - d))); return t < 0.75 && !colide(x, z, 1.7, h - 0.2, h + 1, emp); }
+  static serve(x, z) { const h = alturaEm(x, z); if (h < 0.7 || h > 14 || margemEm(x, z) < 9 || (mataEm(x, z) < 0.22 && savanaEm(x, z) + cerradoEm(x, z) < 0.5)) return false; const d = 1.6, t = Math.max(Math.abs(alturaEm(x + d, z) - alturaEm(x - d, z)), Math.abs(alturaEm(x, z + d) - alturaEm(x, z - d))); return t < 0.75 && !colide(x, z, 1.7, h - 0.2, h + 1, emp); }
   lugar(x, z, r = 34) { const f = this.f; for (let i = 0; i < 60; i++) { const a = f.r() * PI2, d = Math.sqrt(f.r()) * r, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (Tocas.serve(X, Z)) return { x: X, z: Z }; } return null; }
   cria(pai, mae, { x, z, p = 0.04, meu = false }) { const t = { toca: true, id: 't' + ++serie, vivo: true, x, z, e: { x, y: alturaEm(x, z), z }, p, pai, mae, filhotes: [], est: 'aberta', t: 0, meu, comida: 0, gira: this.f.r() * PI2, dCam: 99, k: 1 }; for (const o of [pai, mae]) if (o) { o.toca = t; o.lar = { x, z, r: o === mae ? 13 : 62 }; } this.L.push(t); this.sujo = true; return t; }
   tira(t) { t.vivo = false; for (const o of [t.pai, t.mae, ...t.filhotes]) if (o?.toca === t) o.toca = null; this.L = this.L.filter((q) => q !== t); this.sujo = true; }
@@ -40,7 +40,7 @@ export class Tocas {
   /** solitárias que se encontram podem formar casal; casal sem toca procura um lugar para fazer uma */
   #casais() {
     const f = this.f, L = f.oncas.filter((o) => o.vivo && !o.fora && o.fase > 3 && !o.humano && !(o.grupo && o.grupo.lider !== o)), calma = (o) => ['ronda', 'junto', 'descansa'].includes(o.estado); for (const m of L) {
-      if (m.sexo !== 'M') continue; if (!m.par?.vivo) { m.par = null; const q = L.find((x) => x.sexo === 'F' && !x.par?.vivo && calma(x) && calma(m) && x.distancia(m) < 18); if (q && f.r() < 0.05 && L.filter((x) => x.par).length < L.length * 0.6) { m.par = q; q.par = m; q.lar = m.lar; f.eventos.casalOnca?.(m, q); } continue; }
+      if (m.sexo !== 'M') continue; if (!m.par?.vivo) { m.par = null; const q = L.find((x) => x.sexo === 'F' && x.especie === m.especie && !x.par?.vivo && calma(x) && calma(m) && x.distancia(m) < 18); if (q && f.r() < 0.05 && L.filter((x) => x.par).length < L.length * 0.6) { m.par = q; q.par = m; q.lar = m.lar; f.eventos.casalOnca?.(m, q); } continue; }
       const q = m.par; if (m.toca || q.toca || (m.tToca ?? 0) > f.t || !calma(m) || !calma(q) || m.distancia(q) > 40) continue; m.tToca = f.t + 40; const p = this.lugar(m.lar.x, m.lar.z); if (!p) continue; m.tToca = f.t + 500; m.muda('faztoca'); q.muda('faztoca'); m.obra = q.obra = { ...p, t: 0 }; }
   }
   #desenha() {

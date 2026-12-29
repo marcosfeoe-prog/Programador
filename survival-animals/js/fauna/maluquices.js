@@ -37,7 +37,7 @@ export class Maluquices {
   /** começa uma cena com `a` e, se for de grupo, com quem estiver por perto */
   comeca(tipo, a, L = []) {
     const f = this.f, C = CENAS[tipo], c = { tipo, t: 0, dur: C[0] * (0.85 + 0.3 * f.r()), atores: [a], x: a.e.x, z: a.e.z, meta: null }; const n = VARIOS[tipo] ?? 1; if (n > 1) c.atores.push(...L.filter((q) => q !== a && q.tipo === a.tipo && Math.hypot(q.e.x - a.e.x, q.e.z - a.e.z) < 45).slice(0, n - 1)); this.L.push(c); this.ultima = tipo; for (const q of c.atores) { q._mal = c; const e = q.e; if (q.tipo === 'onca') { e.deita = e.dorme = e.lambe = e.senta = 0; q.rota = null; } }
-    if (tipo === 'presente' && a.tipo === 'onca') a.carne_ = 0.16; const nome = a.tipo === 'onca' ? 'Uma onça' : `Um ${a.m.cfg.curto ?? a.nome}`; this.eventos.comecou?.(C[2](nome), a); return c;
+    if (tipo === 'presente' && a.tipo === 'onca') a.carne_ = 0.16; const nome = a.tipo === 'onca' ? a.c.uma : `Um ${a.m.cfg.curto ?? a.nome}`; this.eventos.comecou?.(C[2](nome), a); return c;
   }
   #solta(n) { const c = n._mal; if (!c) return; n._mal = null; c.atores = c.atores.filter((q) => q !== n); if (n.tipo === 'onca') { const e = n.e; e.senta = e.deita = e.dorme = 0; if (c.tipo === 'presente') n.carne_ = 0; if (n.vivo && ['ronda', 'descansa', 'maluca'].includes(n.estado)) n.muda('ronda'); } else if (n.vivo && CALMO_C.includes(n.estado)) n.muda(n.grupo?.jogador ? 'seguir' : 'patrulha', n.grupo?.jogador ? n.grupo.lider : null); }
   #fim(c) { for (const n of [...c.atores]) this.#solta(n); this.L = this.L.filter((q) => q !== c); }

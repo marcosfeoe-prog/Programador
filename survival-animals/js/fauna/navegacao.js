@@ -32,17 +32,17 @@ class Pontos {
 export class Navegacao {
   constructor() {
     this.alt0 = new Float32Array(TT); this.alt = new Float32Array(TT); this.corpo = new Int16Array(TT); this.pedra = new Uint8Array(TT); this.leoes = new Uint8Array(TT); /* células da Savana: nenhum crocodilo mora ali */ this.ehMar = new Uint8Array(TT); const r = sorteador(77);
-    for (let j = 0; j < NL; j++) for (let i = 0; i < N; i++) { const x = c_(i), z = l_(j), k = j * N + i; const h = this.alt0[k] = Math.max(alturaEm(x, z), 0.5 * (alturaEm(x + 1, z) + alturaEm(x - 1, z)), 0.5 * (alturaEm(x, z + 1) + alturaEm(x, z - 1))) - TERRA.dy; if (x < -340 && savanaEm(x, z) > 0.3) this.leoes[k] = 1; if (marEm(x, z) > 0.5) this.ehMar[k] = margemEm(x, z) < -26 ? 2 : 1; if (h > -1.6 && colide(x, z, 0.7, h + TERRA.dy, h + TERRA.dy + 0.6, emp)) this.pedra[k] = 1; }
+    for (let j = 0; j < NL; j++) for (let i = 0; i < N; i++) { const x = c_(i), z = l_(j), k = j * N + i; const h = this.alt0[k] = Math.max(alturaEm(x, z), 0.5 * (alturaEm(x + 1, z) + alturaEm(x - 1, z)), 0.5 * (alturaEm(x, z + 1) + alturaEm(x, z - 1))) - TERRA.dy; if (x < -340 && savanaEm(x, z) > 0.3) this.leoes[k] = 1; if (marEm(x, z) > 0.5) this.ehMar[k] = margemEm(x, z) < -26 ? 2 : 1; if (h > -1.6 && colide(x, z, 0.7, h + TERRA.dy, h + TERRA.dy + 0.6, emp)) this.pedra[k] = 1; else if (h > 1.5 && Math.max(Math.abs(alturaEm(x + 1, z) - alturaEm(x - 1, z)), Math.abs(alturaEm(x, z + 1) - alturaEm(x, z - 1))) > 2.8) this.pedra[k] = 1; /* paredão */ }
     this.listas();
     // mata fechada em terra firme: morada das onças
     { const L = []; for (let k = 0; k < TT; k += 1) if (this.alt[k] > 0.55 && this.alt[k] < 16 && !this.pedra[k] && mataEm(c_(k % N), l_((k / N) | 0)) > 0.42) L.push(k); this.matas = new Pontos(L); }
     // chão firme e aberto: morada de leões (Savana) e onças-pardas (Cerrado, Caatinga e Serra)
     { const L = []; for (let k = 0; k < TT; k++) if (this.alt[k] > 0.6 && this.alt[k] < 14 && !this.pedra[k]) { const x = c_(k % N), z = l_((k / N) | 0); if (margemEm(x, z) > 3.5 && vulcanicoEm(x, z) + litoralEm(x, z) + mangueEm(x, z) < 0.3) L.push(k); } this.secos = new Pontos(L); }
     // praias boas para tomar sol: baixas, pouco inclinadas, livres e perto da água
-    this.praias = []; for (let t = 0; t < 120000 && this.praias.length < 1200; t++) {
-      const x = LIM.x0 + 8 + r() * (LIM.x1 - LIM.x0 - 16), z = LIM.z0 + 8 + r() * (LIM.z1 - LIM.z0 - 16), mg = margemEm(x, z); if (mg < 2.4 || mg > 6.5 || savanaEm(x, z) > 0.3) continue; const h = alturaEm(x, z); if (h < 0.32 || h > 1.0 || praiaEm(x, z) < 0.25) continue;
-      const gx = margemEm(x + 2, z) - margemEm(x - 2, z), gz = margemEm(x, z + 2) - margemEm(x, z - 2), l = Math.hypot(gx, gz); if (l < 0.8) continue; const ag = [x - gx / l * 9, z - gz / l * 9]; if (alturaEm(ag[0], ag[1]) > (this.ehMar[j_(ag[1]) * N + i_(ag[0])] ? -0.5 : -0.9)) continue; if (colide(x, z, 1.5, h, h + 0.8, emp) || this.praias.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 14)) continue;
-      const lado = r() < 0.5 ? 1 : -1, ru = Math.atan2(gx, gz) + lado * (0.6 + r() * 0.8); let livre = true; for (let d = -2.6; d <= 2.6; d += 0.65) if (colide(x + Math.sin(ru) * d, z + Math.cos(ru) * d, 0.5, h - 0.2, h + 0.7, emp)) livre = false; if (livre) this.praias.push({ x, z, rumo: ru, ax: ag[0], az: ag[1], dono: null });
+    this.praias = []; this.praiasL = []; /* as da Savana são dos leões */ for (let t = 0; t < 120000 && this.praias.length < 1200; t++) {
+      const x = LIM.x0 + 8 + r() * (LIM.x1 - LIM.x0 - 16), z = LIM.z0 + 8 + r() * (LIM.z1 - LIM.z0 - 16), mg = margemEm(x, z); if (mg < 2.4 || mg > 6.5) continue; const L = savanaEm(x, z) > 0.3 ? this.praiasL : this.praias; const h = alturaEm(x, z); if (h < 0.32 || h > 1.0 || praiaEm(x, z) < 0.25) continue;
+      const gx = margemEm(x + 2, z) - margemEm(x - 2, z), gz = margemEm(x, z + 2) - margemEm(x, z - 2), l = Math.hypot(gx, gz); if (l < 0.8) continue; const ag = [x - gx / l * 9, z - gz / l * 9]; if (alturaEm(ag[0], ag[1]) > (this.ehMar[j_(ag[1]) * N + i_(ag[0])] ? -0.5 : -0.9)) continue; if (colide(x, z, 1.5, h, h + 0.8, emp) || L.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 14)) continue;
+      const lado = r() < 0.5 ? 1 : -1, ru = Math.atan2(gx, gz) + lado * (0.6 + r() * 0.8); let livre = true; for (let d = -2.6; d <= 2.6; d += 0.65) if (colide(x + Math.sin(ru) * d, z + Math.cos(ru) * d, 0.5, h - 0.2, h + 0.7, emp)) livre = false; if (livre) L.push({ x, z, rumo: ru, ax: ag[0], az: ag[1], dono: null });
     }
   }
   /** (re)faz o que depende do nível da água: na seca, lagoas rasas e corixos deixam de ser caminho */
@@ -81,7 +81,7 @@ export class Navegacao {
   lar(sorte, lares, base = null, nota = null) {
     let m = null; const passo = base ? 1 : 3; for (let i = Math.floor(sorte() * passo); i < this.aguas.length; i += passo) { const k = this.aguas.L[i], x = c_(k % N), z = l_((k / N) | 0); if (base && (x - base.x) ** 2 + (z - base.z) ** 2 > base.r ** 2) continue; let n = 6400; for (const q of lares) { const d = ((q.x - x) ** 2 + (q.z - z) ** 2) * (q.peso ?? 1); if (d < n) n = d; if (m && n < m.min) break; } n = Math.sqrt(n) * (0.88 + 0.24 * sorte()); if (nota) n += nota(x, z, this.alt[k]); if (!m || n > m.n) m = { x, z, n, min: (n * 0.75) ** 2 * (nota ? 0 : 1) }; } return m;
   }
-  praia(x, z, r, sorte, quem) { let m = null; for (const p of this.praias) { if (p.dono && p.dono !== quem) continue; const d = Math.hypot(p.x - x, p.z - z); if (d > r) continue; const n = d * (0.7 + sorte() * 0.6); if (!m || n < m.n) m = { p, n }; } return m?.p ?? null; }
+  praia(x, z, r, sorte, quem, leao = false) { let m = null; for (const p of leao ? this.praiasL : this.praias) { if (p.dono && p.dono !== quem) continue; const d = Math.hypot(p.x - x, p.z - z); if (d > r) continue; const n = d * (0.7 + sorte() * 0.6); if (!m || n < m.n) m = { p, n }; } return m?.p ?? null; }
   /** segmento livre de terra (ou, para `terra`, livre de obstáculos) */
   reta(ax, az, bx, bz, max = -0.5) { const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 1.5); for (let i = 1; i < n; i++) if (alturaEm(ax + (bx - ax) * i / n, az + (bz - az) * i / n) > max) return false; return true; }
   /** A* na grade; terra custa caro para crocodilos e é proibida para peixes */

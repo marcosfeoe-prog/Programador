@@ -50,10 +50,10 @@ export class Audio {
   rasga(v = 1) { if (!this.ok) return; for (let i = 0; i < 5; i++) this.#ruido('bandpass', 1500 - i * 190 + Math.random() * 200, 520, 1.1, (0.16 + 0.05 * i) * v, 0.09, 0.006, this.fx, i * 0.045); this.#ruido('lowpass', 420, 120, 1, 0.34 * v, 0.22, 0.01, this.fx, 0.16); }
   engole(v = 1) { if (!this.ok) return; this.#tom('sine', 210, 88, 0.30 * v, 0.20, 0.02); this.#ruido('lowpass', 380, 130, 2.2, 0.28 * v, 0.24, 0.03, this.fx, 0.03); this.#tom('sine', 118, 64, 0.20 * v, 0.22, 0.02, this.fx, 0.17); }
   /** calcula as vozes da onça durante a carga, para não travar um quadro no primeiro rugido */
-  preparaVozes() { this.pcm = {}; for (const [k, t, n] of [['esturro1', 'esturro', 3], ['rugido1', 'rugido', 5], ['rugido2', 'rugido', 11], ['miado1', 'miado', 2], ['miado2', 'miado', 9]]) this.pcm[k] = vozOnca(16000, t, n); }
-  /** voz da onça. `tipo`: esturro, rugido ou miado; `S` tamanho (1 = adulta); `d` distância; `lado` posição lateral */
+  preparaVozes() { this.pcm = {}; for (const [k, t, n] of [['esturro1', 'esturro', 3], ['rugido1', 'rugido', 5], ['rugido2', 'rugido', 11], ['miado1', 'miado', 2], ['miado2', 'miado', 9], ['leao1', 'leao', 7], ['rosnado1', 'rosnado', 4], ['rosnado2', 'rosnado', 13], ['grito1', 'grito', 6], ['chiado1', 'chiado', 8], ['chiado2', 'chiado', 15]]) this.pcm[k] = vozOnca(16000, t, n); }
+  /** voz dos felinos. `tipo`: esturro, rugido, miado, leao, rosnado, grito ou chiado; `S` tamanho (1 = adulta); `d` distância; `lado` posição lateral */
   onca(tipo, v = 1, S = 1, d = 0, lado = 0) {
-    if (!this.ok || v < 0.02) return; const c = this.ctx, B = (this.vozes ??= {}), k = tipo + (tipo !== 'esturro' && Math.random() < 0.5 ? 2 : 1); if (!this.pcm) this.preparaVozes(); if (!B[k]) { const D = this.pcm[k]; B[k] = c.createBuffer(1, D.length, 16000); B[k].copyToChannel(D, 0); }
+    if (!this.ok || v < 0.02) return; const c = this.ctx, B = (this.vozes ??= {}), k = tipo + (!['esturro', 'leao', 'grito'].includes(tipo) && Math.random() < 0.5 ? 2 : 1); if (!this.pcm) this.preparaVozes(); if (!B[k]) { const D = this.pcm[k]; B[k] = c.createBuffer(1, D.length, 16000); B[k].copyToChannel(D, 0); }
     const s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(), eco = c.createGain(), pan = this.#pan(clamp(lado / 30, -0.85, 0.85), this.fx); s.buffer = B[k]; s.playbackRate.value = clamp(Math.pow(S, tipo === 'miado' ? -0.2 : -0.55), 0.92, 1.75) * (0.97 + Math.random() * 0.06); f.type = 'lowpass'; f.frequency.value = lerp(5200, 420, clamp(d / 170, 0, 1)); g.gain.value = 0.95 * v; eco.gain.value = 0.18 + 0.9 * clamp(d / 80, 0, 1); s.connect(g).connect(f); f.connect(pan); f.connect(eco); eco.connect(this.eco); s.start();
   }
   /** unhas cortando a casca, e o vento da patada */
