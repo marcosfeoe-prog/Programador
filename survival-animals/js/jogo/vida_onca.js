@@ -12,7 +12,7 @@ export class VidaOnca {
   constructor(jogo, est, salva) { this.j = jogo; this.est = est; this.salva = salva; this.o = null; this.eventos = {}; this.rp = null; }
   get ativo() { return !!this.o; } get tipo() { return 'onca'; }
   /** vida salva; no Roleplay, uma de faz de conta */
-  get v() { if (this.rp) return this.rp; const V = this.est.vidas; return (V.onca = { ...nova(), ...V.onca }); }
+  get v() { if (this.rp) return this.rp; const V = this.est.vidas; if (V.onca?.crias === undefined || V.onca.sexo === undefined) V.onca = { ...nova(), ...V.onca }; return V.onca; }
   get bando() { return this.o?.grupo?.lider === this.o ? this.o.grupo.membros.filter((m) => m !== this.o && m.vivo) : []; }
   get podeMandar() { return !!this.o?.vivo && this.o.fase >= 5 && this.bando.length > 0; }
   novaVida() { this.est.vidas.onca = nova(); this.salva(); }
@@ -98,7 +98,7 @@ export class VidaOnca {
     if (this.pais && o.fase < 2 && this.pais.mae.vivo && o.distancia(this.pais.mae) > 45 && !(this._lg > this.j.fauna.t)) { this._lg = this.j.fauna.t + 40; this.eventos.dica?.('Você se afastou da mãe. Esturre para ela vir'); }
   }
   /** um dia a mais de vida; devolve o texto do amanhecer */
-  amanhece() { this.v.dias = (this.v.dias ?? 0) + 1; if (!this.rp) this.est.vidas.onca.dias = this.v.dias; this.guarda(); return this.v.dias; }
+  amanhece() { this.v.dias = (this.v.dias ?? 0) + 1; this.guarda(); return this.v.dias; }
   /** o que fazer agora: { nome, meta, prog, un, alvo } */
   objetivo() {
     const o = this.o, e = o.e, f = this.j.fauna, t = o.toca?.meu ? o.toca : null, em = (x, z, nome) => ({ x, z, d: Math.hypot(x - e.x, z - e.z), nome }), cresce = { meta: 100, un: '%', prog: Math.floor(100 * (o.fase >= 5 ? 1 : progresso(o.pts))) };

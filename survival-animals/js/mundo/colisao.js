@@ -20,5 +20,5 @@ export function colide(x, z, r, y0, y1, saida) {
 }
 /** tronco de árvore mais próximo dentro do raio (bom para afiar as garras); null se não houver */
 export function troncoPerto(x, z, R, rMin = 0.10, rMax = 0.62) {
-  let m = null; for (let i = Math.floor((x - R) / C); i <= Math.floor((x + R) / C); i++) for (let j = Math.floor((z - R) / C); j <= Math.floor((z + R) / C); j++) for (const c of mapa.get(i * 4096 + j) ?? []) { if (c.r < rMin || c.r > rMax || c.topo - c.base < 2.2) continue; const q = c.tronco ?? c, d = Math.hypot(q.x - x, q.z - z) - q.r; if (d < R && (!m || d < m.d)) m = { x: q.x, z: q.z, r: q.r, base: c.base + TERRA.dy, d }; } return m;
+  let m = null; for (let i = Math.floor((x - R) / C); i <= Math.floor((x + R) / C); i++) for (let j = Math.floor((z - R) / C); j <= Math.floor((z + R) / C); j++) for (const c of mapa.get(i * 4096 + j) ?? []) { if (c.r < rMin || c.r > rMax || c.topo - c.base < 2.2) continue; const q = c.tronco ?? c, d = Math.hypot(q.x - x, q.z - z) - q.r; if (d < R && (!m || d < m.d)) m = { x: q.x, z: q.z, r: q.r, inclina: c.tronco ?? null, base: c.base + TERRA.dy, d }; } return m;
 }
