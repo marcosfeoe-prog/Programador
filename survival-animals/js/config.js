@@ -1,5 +1,5 @@
 // SURVIVAL ANIMALS — configuração central
-export const VERSAO = 'Survival Animals 1.2';
+export const VERSAO = 'Survival Animals 1.3';
 
 export const MODELOS = {
   sentinel: {
@@ -89,7 +89,7 @@ export const FERAS = {
   parda: { arquivo: 'assets/modelos/parda.glb', bytes: 880248, leve: 'assets/modelos/parda.glb', bytesLeve: 880248, nome: 'Onça-parda', curto: 'Onça-parda', genero: 'f', detalhe: 'Furtiva e ágil: presas pequenas e crocodilos filhotes · 1,4 m sem a cauda', pressao: 12, comprimento: 1.42, escala: 0.98, kg: 58, massa: 9, olhos: [0.051, -0.039, 0.113], carne: 3, vida: 150, mordida: 20, garra: 14, anda: 1.15, trota: 2.8, corre: 10.3, espreita: 0.66, nada: 1.3, salto: 1.45, folego: 0.85, presa: 1.75, furtiva: 0.22, voz: 'parda', bioma: 'Cerrado', berco: 'Vereda dos Buritis', fala: 'Gritar', fale: 'Grite', um: 'Uma onça-parda', uma: 'Uma parda', varios: 'pardas', filho: 'filhote de onça-parda', canto: 'canto do Cerrado', onde: 'no capim',
     jeito: { passada: 1.0, galope: 1.30, gingado: 0.8, escapula: 1.25, pescoco: -0.10, cabeca: 0.10, cauda: 0.10, ponta: 0.7, pata: 1.12, agacha: 1.12, arco: 1.25, queixo: 0.06, avanco: 0.70 } },
   /* canídeo: animador próprio (js/fauna/lobo_anim.js); vive em alcateia, e o alfa junta mais de vinte */
-  lobo: { arquivo: 'assets/modelos/lobo.glb', bytes: 1364372, leve: 'assets/modelos/lobo.glb', bytesLeve: 1364372, nome: 'Lobo-cinzento', curto: 'Lobo', genero: 'm', canideo: true, detalhe: 'Corredor de fundo que caça em alcateia · 1,3 m sem a cauda', pressao: 12, comprimento: 1.22, escala: 1.06, kg: 46, massa: 8, olhos: [0.045, 0.02, 0.10], carne: 3, vida: 135, mordida: 21, garra: 13, anda: 1.35, trota: 3.6, corre: 11.4, espreita: 0.85, nada: 1.5, salto: 1.0, folego: 2.6, presa: 2.0, social: true, voz: 'lobo', ganho: 1.35, bando: 24, chega: 6, bioma: 'Serra das Araucárias', berco: 'Lago do Pinhão', fala: 'Uivar', fale: 'Uive', um: 'Um lobo-cinzento', umaF: 'Uma loba-cinzenta', uma: 'Um lobo', varios: 'lobos', filho: 'filhote de lobo', canto: 'canto da serra', onde: 'entre as araucárias',
+  lobo: { arquivo: 'assets/modelos/lobo.glb', bytes: 1364372, leve: 'assets/modelos/lobo.glb', bytesLeve: 1364372, nome: 'Lobo-cinzento', curto: 'Lobo', genero: 'm', canideo: true, detalhe: 'Corredor de fundo que caça em alcateia · 1,3 m sem a cauda', pressao: 12, comprimento: 1.22, escala: 1.06, kg: 46, massa: 8, olhos: [0.045, 0.02, 0.10], carne: 3, vida: 135, mordida: 21, garra: 13, anda: 1.35, trota: 3.6, corre: 11.4, espreita: 0.85, nada: 1.5, salto: 1.0, folego: 2.6, presa: 2.0, social: true, voz: 'lobo', ganho: 1.6, bando: 24, chega: 6, bioma: 'Serra das Araucárias', berco: 'Lago do Pinhão', fala: 'Uivar', fale: 'Uive', um: 'Um lobo-cinzento', umaF: 'Uma loba-cinzenta', uma: 'Um lobo', varios: 'lobos', filho: 'filhote de lobo', canto: 'canto da serra', onde: 'entre as araucárias',
     jeito: { queixo: 0.05 } },
 };
 
