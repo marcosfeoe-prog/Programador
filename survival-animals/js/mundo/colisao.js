@@ -6,6 +6,7 @@ export function limpaColisores() { mapa.clear(); colisores.length = 0; }
 export function adicionaColisor(x, z, r, base, topo) {
   const c = { x, z, r, base: base - TERRA.dy, topo: topo - TERRA.dy }; colisores.push(c);
   for (let i = Math.floor((x - r) / C); i <= Math.floor((x + r) / C); i++) for (let j = Math.floor((z - r) / C); j <= Math.floor((z + r) / C); j++) { const k = i * 4096 + j; (mapa.get(k) ?? mapa.set(k, []).get(k)).push(c); }
+  return c;
 }
 /** empurrão mínimo para tirar o círculo (x,z,r) entre as alturas y0..y1 de dentro dos obstáculos; null se livre */
 export function colide(x, z, r, y0, y1, saida) {
@@ -19,5 +20,5 @@ export function colide(x, z, r, y0, y1, saida) {
 }
 /** tronco de árvore mais próximo dentro do raio (bom para afiar as garras); null se não houver */
 export function troncoPerto(x, z, R, rMin = 0.10, rMax = 0.62) {
-  let m = null; for (let i = Math.floor((x - R) / C); i <= Math.floor((x + R) / C); i++) for (let j = Math.floor((z - R) / C); j <= Math.floor((z + R) / C); j++) for (const c of mapa.get(i * 4096 + j) ?? []) { if (c.r < rMin || c.r > rMax || c.topo - c.base < 2.2) continue; const d = Math.hypot(c.x - x, c.z - z) - c.r; if (d < R && (!m || d < m.d)) m = { x: c.x, z: c.z, r: c.r, base: c.base + TERRA.dy, d }; } return m;
+  let m = null; for (let i = Math.floor((x - R) / C); i <= Math.floor((x + R) / C); i++) for (let j = Math.floor((z - R) / C); j <= Math.floor((z + R) / C); j++) for (const c of mapa.get(i * 4096 + j) ?? []) { if (c.r < rMin || c.r > rMax || c.topo - c.base < 2.2) continue; const q = c.tronco ?? c, d = Math.hypot(q.x - x, q.z - z) - q.r; if (d < R && (!m || d < m.d)) m = { x: q.x, z: q.z, r: q.r, base: c.base + TERRA.dy, d }; } return m;
 }

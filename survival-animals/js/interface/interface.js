@@ -3,7 +3,7 @@ import { MODELOS, FERAS, GIGANTES, QUALIDADES, SKINS, precoDe } from '../config.
 import { FASES_RP, POSES } from './visualizador.js';
 const $ = (s) => document.querySelector(s);
 const nf = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const ICONES = { pega: 'M12 3v9M8 9l4 4 4-4M4 15c4 5 12 5 16 0M7 16l1 3M12 18v3M17 16l-1 3', ovo: 'M12 4c4 0 6.500 5.500 6.500 9.500a6.500 6.500 0 0 1-13 0C5.500 9.500 8 4 12 4zM8 12l2.500 2 2-2.500 3 2.500', larga: 'M4 5c4 4 12 4 16 0M12 9v9M8 15l4 4 4-4M5 21h14', corte: 'M12 20C5 15 3 11 4.5 8c1.600-3 5.500-3 7.500 0 2-3 5.900-3 7.500 0C21 11 19 15 12 20z', ninho: 'M3 15c5 5 13 5 18 0M4 12c5 4 11 4 16 0M9 11c0-5 6-5 6 0' };
+const ICONES = { garra: 'M5 3c1 6 1 11-1 18M10 3c1.200 6 1 12-1 18M15 3c1.200 6 1 12-1 18M20 4c1 5 1 10-1 16', pega: 'M12 3v9M8 9l4 4 4-4M4 15c4 5 12 5 16 0M7 16l1 3M12 18v3M17 16l-1 3', ovo: 'M12 4c4 0 6.500 5.500 6.500 9.500a6.500 6.500 0 0 1-13 0C5.500 9.500 8 4 12 4zM8 12l2.500 2 2-2.500 3 2.500', larga: 'M4 5c4 4 12 4 16 0M12 9v9M8 15l4 4 4-4M5 21h14', corte: 'M12 20C5 15 3 11 4.5 8c1.600-3 5.500-3 7.500 0 2-3 5.900-3 7.500 0C21 11 19 15 12 20z', ninho: 'M3 15c5 5 13 5 18 0M4 12c5 4 11 4 16 0M9 11c0-5 6-5 6 0' };
 const MEIO = { terra: 'Terra firme', rasa: 'Água rasa', funda: 'Água funda', mergulho: 'Submerso' };
 
 /** amostra de cor de uma skin, em CSS */

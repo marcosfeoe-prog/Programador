@@ -25,7 +25,7 @@ export function pontosCroc(T, S, o) { o.length = 0; o.push([T.focinho, 0.15 * S,
 export class CrocIA {
   constructor(f, modelo, { territorio, pts = 420, grupo = null, agress = 0.5, jeito = '', sexo = 'M', lar = null, x, z }) {
     this.tipo = 'croc'; this.id = 'c' + ++serie; this.f = f; this.m = modelo; this.anim = new Animador(modelo); this.ctl = new Controlador(modelo, this.anim, alturaEm); this.especie = modelo.id; this.nome = modelo.cfg.nome; this.territorio = territorio; this.agress = agress; this.jeito = jeito; this.sexo = sexo; this.lar = lar ?? { x: territorio?.x ?? x, z: territorio?.z ?? z, r: 30 }; this.boca = new Boca(this, f); this.boca.liga(); this.grupo = grupo; if (grupo) grupo.membros.push(this); this.var = 0.95 + f.r() * 0.07;
-    this.pts = pts; this.medidas(true); this.ctl.eventos = { respingo: (a, b, q) => f.respinga(a, b, q * 0.8 * Math.min(1, this.S)) }; this.anim.eventos = { estalo: () => f.morde(this), rugido: () => f.rugido(this), garra: (l) => f.arranha(this, l) }; this.ent = { mx: 0, my: 0, correr: false, mergulhar: false, subir: false }; this.nasce(x, z);
+    this.pts = pts; this.medidas(true); this.ctl.eventos = { respingo: (a, b, q) => f.respinga(a, b, q * 0.8 * Math.min(1, this.S)) }; this.anim.eventos = { pisar: (l, x, z) => { if ((this.dCam ?? 99) < 26 && this.e.submerso < 0.4) f.j.detalhes?.pegada(x, z, this.e.rumo, 0.30 * this.corpo, 1); }, estalo: () => f.morde(this), rugido: () => f.rugido(this), garra: (l) => f.arranha(this, l) }; this.ent = { mx: 0, my: 0, correr: false, mergulhar: false, subir: false }; this.nasce(x, z);
   }
   /** tamanho, vida, dano e temperamento conforme a fase; `ja` aplica de uma vez, senão cresce aos poucos */
   medidas(ja, dt = 0) {

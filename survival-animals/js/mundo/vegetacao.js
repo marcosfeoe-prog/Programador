@@ -55,6 +55,12 @@ function materialSombra(tex) {
   m.customProgramCacheKey = () => 'sombraPlanta'; return m;
 }
 
+/** centro e raio do tronco cortado na altura `y` */
+function corteTronco(g, y, r) {
+  const P = g.attributes.position, I = g.index, n = I ? I.count : P.count, R = r * 1.5 + 0.35, em = (k) => (I ? I.getX(k) : k); let x0 = 9, x1 = -9, z0 = 9, z1 = -9, t = 0; for (let i = 0; i < n; i += 3) for (let k = 0; k < 3; k++) { const a = em(i + k), b = em(i + (k + 1) % 3), ya = P.getY(a), yb = P.getY(b); if ((ya - y) * (yb - y) > 0 || ya === yb) continue; const u = (y - ya) / (yb - ya), x = P.getX(a) + (P.getX(b) - P.getX(a)) * u, z = P.getZ(a) + (P.getZ(b) - P.getZ(a)) * u; if (Math.hypot(x, z) > R || Math.hypot(P.getX(a), P.getZ(a)) > R * 1.4) continue; t++; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+  const q = (x1 - x0 + z1 - z0) / 4; return t > 5 && q > 0.05 && q < r * 1.5 ? { x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: q } : null;
+}
+
 export class Vegetacao {
   constructor(renderer, tex, q) { this.r = renderer; this.tex = tex; this.grupo = new THREE.Group(); this.grupo.name = 'vegetacao'; this.arv = []; this.plantas = {}; this.malhas = []; this.ultima = new THREE.Vector3(1e9, 0, 0); this.ultYaw = 9; this.tex.vegetacao.anisotropy = 2; }
 
@@ -85,7 +91,7 @@ export class Vegetacao {
     for (let k = 0; k < 3400; k++) { // mata do horizonte
       const W = NX - 1, H = NZ - 1, q0 = r() * (2 * W + H), off = 4 + Math.pow(r(), 1.3) * 250, x = q0 < W ? X0 + q0 : q0 < 2 * W ? X0 + q0 - W : X0 - off, z = q0 < W ? Z0 - off : q0 < 2 * W ? Z1 + off : Z0 + q0 - 2 * W, cx = clamp(x, X0 + 1, X1 - 1), cz = clamp(z, Z0 + 1, Z1 - 1), h = alturaEm(cx, cz); if (h < 0.25) continue; const q = r(), ce = cerradoEm(cx, cz) > 0.5, mn = mangueEm(cx, cz) > 0.5; const sr = serraEm(cx, cz) > 0.5, cq = caatingaEm(cx, cz) > 0.5, fl = amazoniaEm(cx, cz) > 0.5; if (litoralEm(cx, cz) > 0.4 || (ce && r() < 0.5) || (cq && r() < 0.6)) continue; A.push({ t: sr ? (q < 0.62 ? E.araucaria : E.bracatinga) : fl ? (q < 0.10 ? E.sumauma : q < 0.45 ? E.castanheira : q < 0.75 ? E.figueira : E.acai) : cq ? (q < 0.45 ? E.juazeiro : q < 0.8 ? E.catingueira : E.mandacaru) : mn ? E.mangue : ce ? (q < 0.7 ? E.pautorto : q < 0.85 ? E.cambara2 : E.buriti) : q < 0.4 ? E.figueira : q < 0.62 ? E.cambara : q < 0.8 ? E.figueira2 : q < 0.9 ? E.caranda : q < 0.95 ? E['ipe-amarelo'] : E['ipe-rosa'], x, y: lerp(h, 4.5, off < 26 ? off / 78 : off < 110 ? 0.333 + (off - 26) / 252 : Math.min(1, 0.667 + (off - 110) / 540)) - 0.4, z, s: r.entre(1.0, 1.7), g: r() * PI2, e: r.entre(1.0, 1.65), longe: true });
     }
-    for (const a of A) if (!a.longe) adicionaColisor(a.x, a.z, ESPECIES[a.t].r * a.s, a.y - 2, a.y + 6);
+    for (const a of A) if (!a.longe) a.col = adicionaColisor(a.x, a.z, ESPECIES[a.t].r * a.s, a.y - 2, a.y + 6);
     // plantas baixas, conforme o bioma
     const L = this.plantas; for (const k in PLANTAS) L[k] = []; L.tora = []; L.tora2 = []; for (const k of ['pedra0', 'pedra1', 'pedra2', 'cupim', 'seixos']) L[k] = [];
     const add = (k, x, y, z, s, sy = s, nor = null, g = r() * PI2, inc = 0) => L[k].push({ x, y, z, s, sy, g, n: nor, inc });
@@ -137,7 +143,8 @@ export class Vegetacao {
 
   // ------------------------------------------------------------------ geometria e materiais
   constroi() {
-    this.geo = ESPECIES.map((e) => [e.gera(0), e.gera(1)]); this.dim = this.geo.map(([g], i) => { const b = g.boundingBox, w = Math.max(b.max.x - b.min.x, b.max.z - b.min.z), n = ESPECIES[i].nome, cp = /caranda|acai|coqueiro/.test(n) ? 0.80 : n === 'acuri' ? 0.45 : /seca|mandacaru/.test(n) ? 0.2 : /sumauma|castanheira/.test(n) ? 0.5 : 0.36; return { r: w * (n === 'caranda' || n === 'acuri' ? 0.42 : 0.44), h: b.max.y, h0: b.max.y * cp, dens: /seca|catingueira|mandacaru/.test(n) ? 0.28 : /embauba|caranda|acuri|acai|coqueiro/.test(n) ? 0.72 : 1, w, alto: b.max.y + 0.5 }; });
+    this.geo = ESPECIES.map((e) => [e.gera(0), e.gera(1)]); this.dim = this.geo.map(([g], i) => { const b = g.boundingBox, w = Math.max(b.max.x - b.min.x, b.max.z - b.min.z), n = ESPECIES[i].nome, cp = /caranda|acai|coqueiro/.test(n) ? 0.80 : n === 'acuri' ? 0.45 : /seca|mandacaru/.test(n) ? 0.2 : /sumauma|castanheira/.test(n) ? 0.5 : 0.36; return { r: w * (n === 'caranda' || n === 'acuri' ? 0.42 : 0.44), h: b.max.y, h0: b.max.y * cp, dens: /seca|catingueira|mandacaru/.test(n) ? 0.28 : /embauba|caranda|acuri|acai|coqueiro/.test(n) ? 0.72 : 1, w, alto: b.max.y + 0.5, tronco: corteTronco(g, 1.45, ESPECIES[i].r) }; });
+    for (const a of this.arv) { const q = this.dim[a.t].tronco; if (!a.col || !q) continue; const s = Math.sin(a.g), c = Math.cos(a.g); a.col.tronco = { x: a.x + (q.x * c + q.z * s) * a.s, z: a.z + (q.z * c - q.x * s) * a.s, r: q.r * a.s }; } // onde a casca fica de verdade na altura das garras
     this.geoP = Object.fromEntries(Object.entries(PLANTAS).map(([k, f]) => [k, f()])); this.geoP.tora = tora(5, 5.2, 0.27); this.geoP.tora2 = tora(8, 5.4, 0.22); for (let k = 0; k < 3; k++) this.geoP['pedra' + k] = pedra(k * 7 + 3, 3); this.geoP.cupim = cupim(5); this.geoP.seixos = seixos(3);
   }
   /** assa cada árvore em um atlas de impostores (cor + oclusão) */
