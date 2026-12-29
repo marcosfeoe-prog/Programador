@@ -13,7 +13,7 @@ const absoluta = (b) => { const p = V(); for (; b?.isBone; b = b.parent) p.add(b
 /** jeito de cada felino: multiplicadores e pequenos desvios sobre a mesma mecânica */
 /** compasso da boca em cada voz: fim, rugido de … até …, abertura, começo e ritmo dos grunhidos */
 const VOZ = { onca: { fim: 3.6, a: 0.78, b: 1.05, abre: 0.74, g0: 1.0, g: 11.5, gab: 0.40, ergue: 0.34 }, leao: { fim: 5.1, a: 1.25, b: 1.70, abre: 0.66, g0: 1.72, g: 9.8, gab: 0.46, ergue: 0.22 }, parda: { fim: 1.75, a: 1.05, b: 1.45, abre: 0.95, g0: 99, g: 0, gab: 0, ergue: 0.46 } };
-const JEITO = { passada: 1, gingado: 1, escapula: 1, pescoco: 0, cabeca: 0, cauda: 0, ponta: 0, pata: 1, agacha: 1, arco: 1, respira: 1 };
+const JEITO = { passada: 1, galope: 1, gingado: 1, escapula: 1, pescoco: 0, cabeca: 0, cauda: 0, ponta: 0, pata: 1, agacha: 1, arco: 1, respira: 1 };
 
 export class AnimadorOnca {
   constructor(modelo) {
@@ -61,7 +61,7 @@ export class AnimadorOnca {
     let fi = 0, esf = 0; if (rolando) { const q = (this.rolaT += dt); fi = this.ladoR * (suave(0.8, 1.9, q) * 2.95 - suave(4.9, 5.9, q) * 2.95); esf = suave(1.7, 2.2, q) * (1 - suave(4.5, 5.0, q)); fi += esf * 0.42 * Math.sin((q - 1.9) * 4.4); if (q > 6.7) this.rolaT = -1; }
 
     // ---- ritmo das patas
-    const lam = lerp(lerp(lerp(0.66, 1.04, suave(0.3, 1.3, vs)), lerp(1.42, 1.78, suave(1.7, 3.4, vs)), wt), lerp(2.6, 3.7, suave(5, 10, vs)), wg) * S * J.passada * (1 - 0.22 * ag * (1 - wg)), presa = Math.max(sen, sobe, rolando ? 1 : 0), livreC = Math.max(ar, na, de > 0.25 ? 1 : 0, presa > 0.3 ? 1 : 0), mov = (this.mv = amortece(this.mv ?? 0, v + Math.abs(e.giro) * 0.22 > 0.12 && livreC < 0.5 ? 1 : 0, 12, dt)), f = clamp(Math.max(vs / lam, Math.abs(e.giro) * 0.32), 0.35, 3.2), duty = lerp(lerp(lerp(0.66, 0.74, ag), 0.445, wt), 0.25, wg), tr = wt * (1 - wg) * (1 - ar) * (1 - na) * mov, T = 1 / f, Tst = T * duty; if (mov > 0.3) this.fase = (this.fase + f * dt) % 1000; const g = this.fase * PI2;
+    const lam = lerp(lerp(lerp(0.66, 1.04, suave(0.3, 1.3, vs)), lerp(1.42, 1.78, suave(1.7, 3.4, vs)), wt), lerp(2.6, 3.7, suave(5, 10, vs)) * J.galope, wg) * S * J.passada * (1 - 0.22 * ag * (1 - wg)), presa = Math.max(sen, sobe, rolando ? 1 : 0), livreC = Math.max(ar, na, de > 0.25 ? 1 : 0, presa > 0.3 ? 1 : 0), mov = (this.mv = amortece(this.mv ?? 0, v + Math.abs(e.giro) * 0.22 > 0.12 && livreC < 0.5 ? 1 : 0, 12, dt)), f = clamp(Math.max(vs / lam, Math.abs(e.giro) * 0.32), 0.35, 3.2), duty = lerp(lerp(lerp(0.66, 0.74, ag), 0.445, wt), 0.25 / J.galope, wg), tr = wt * (1 - wg) * (1 - ar) * (1 - na) * mov, T = 1 / f, Tst = T * duty; if (mov > 0.3) this.fase = (this.fase + f * dt) % 1000; const g = this.fase * PI2;
     const des = [0, lerp(lerp(0.23, 0.5, wt), 0.47, wg), lerp(0.5, 0.11, wg), lerp(lerp(0.73, 1, wt), 0.60, wg)];
 
     // ---- altura e inclinação do corpo conforme o chão sob o peito e sob o quadril

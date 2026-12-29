@@ -267,7 +267,7 @@ function entraAvatar(A, op) {
   audio.inicia(); telaCheia(); fam.guarda(); fam.desfaz(); nasc.limpa(); vit.esconde(); jog.boca.larga(); jog.boca.para(); jog.imune = true; jog.fantasma = true; modelo.raiz.visible = false; const dias = op.rp ? 0 : onca.v.dias ?? 0; tempo.dia = dias + 1; tempo.define(6.3); tempoDeNinho(); clima.define(tempoDoDia(tempo.dia), true); vulcao.novoDia(tempo.dia, tempo.h); A.comeca(op); jogo.viuAnoitecer = false; jogo.tDerrota = 0;
   ui.mostra('menu', false); ui.mostra('hud', true); ui.corpoDe(A.tipo, op.rp, A.cfg); jogo.estado = 'jogando'; ent.ativo = true; cam.lateral = 0; const r = A.o.e.rumo; cam.muda(0, r); cam.alinha(r); cam.pitch = 0.2; jogo.sombraForcada = true; ui.orientacao(true);
 }
-function jogaOnca(id = est.sel) {
+function jogaOnca(id = felino(est.sel) ? est.sel : 'onca') {
   jogo.rp = null; ligaModo(); entraAvatar(onca, { especie: id, skin: corDe(id) }); const C = onca.cfg; const f = onca.o.fase, F = FASES_ONCA[f]; ui.premio(f || onca.v.dias ? `${F.nome} · ${C.berco}` : 'Você nasceu', f < 2 ? (C.social ? 'Você nasceu em um bando: a mãe cuida e o alfa protege' : 'Sua mãe cuida de você e seu pai traz comida para a toca') : F.dica, 0, 7); setTimeout(() => { if (onca.ativo && !jogo.rp) ui.dica(ent.toque ? `Agachar esconde você ${C.onde}, Pular alcança a presa e Garras acerta de perto` : 'Q agacha, Espaço pula, V usa as garras e o clique morde', 8); }, 7800);
 }
 /** volta para o corpo de crocodilo que serve de base ao jogo */

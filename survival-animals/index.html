@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Survival Animals</title>
 <meta name="claude:search" content="Survival Animals: simulador 3D de sobrevivência animal. Cresça de filhote a dominante em um mundo com rios, mar, vulcão, clima e oito biomas.">
-<meta name="description" content="Simulador 3D de sobrevivência animal, no navegador: crocodilos, onças, peixes gigantes, clima e um vulcão ativo.">
+<meta name="description" content="Simulador 3D de sobrevivência animal, no navegador: crocodilos, leões, onças, peixes gigantes, clima e um vulcão ativo.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0d110c">
 <meta name="mobile-web-app-capable" content="yes">
@@ -66,13 +66,13 @@
 <button id="b-voltaui" class="redondo oculto" aria-label="Mostrar interface"><svg viewBox="0 0 24 24"><path d="M2 12c5-8 15-8 20 0-5 8-15 8-20 0z"/><circle cx="12" cy="12" r="3"/></svg></button>
 
 <section id="carregando" class="cheia">
-  <div class="marca"><img class="logo" src="assets/icone.svg" alt=""><div><h1>Survival<br>Animals</h1><p class="versao">versão 1.1</p></div></div>
+  <div class="marca"><img class="logo" src="assets/icone.svg" alt=""><div><h1>Survival<br>Animals</h1><p class="versao">versão 1.2</p></div></div>
   <div class="progresso"><div class="trilho"><i id="p-barra"></i></div><div class="linha"><span id="p-texto">Preparando…</span><b id="p-num">0%</b></div></div>
   <div id="p-erro" class="erro oculto"></div>
 </section>
 
 <section id="menu" class="cheia oculto">
-  <div class="marca"><img class="logo" src="assets/icone.svg" alt=""><div><h1>Survival<br>Animals</h1><p class="versao">versão 1.1</p></div></div>
+  <div class="marca"><img class="logo" src="assets/icone.svg" alt=""><div><h1>Survival<br>Animals</h1><p class="versao">versão 1.2</p></div></div>
   <div class="menu-corpo">
     <fieldset class="escolha" id="m-modo"><legend>Modo de jogo</legend></fieldset>
     <fieldset class="escolha" id="m-animal"><legend>Animal</legend></fieldset>
@@ -127,9 +127,9 @@
 <div id="derrota" class="modal oculto" role="dialog" aria-label="Você foi derrotado"><div class="painel estreito"><h2>Você foi derrotado</h2><p class="info" id="d-quem"></p><button class="principal" data-d="renascer">Voltar à margem</button><button data-d="menu">Menu principal</button></div></div>
 
 <div id="ajuda" class="modal oculto" role="dialog" aria-label="Controles"><div class="painel"><h2>Controles</h2><div class="corpo-painel duas">
-  <div><h3>Celular</h3><dl><dt>Analógico esquerdo</dt><dd>Andar e nadar</dd><dt>Arrastar à direita</dt><dd>Girar a câmera</dd><dt>Pinça com dois dedos</dt><dd>Zoom</dd><dt>Morder / Comer</dt><dd>Bote na presa; perto de comida, vira Comer</dd><dt>Garras</dt><dd>Golpe com a pata (onça, Austríaco, Couraçado e Asiático)</dd><dt>Botão do momento</dt><dd>Pegar, largar, cortejar, fazer ninho</dd><dt>Correr / Impulso</dt><dd>Segure para acelerar</dd><dt>Mergulhar</dt><dd>Toque desce, segure para ir ao fundo. Com a onça, vira Agachar</dd><dt>Superfície</dt><dd>Volta para respirar. Com a onça, vira Pular</dd><dt>Comandos</dt><dd>Aparece para o alfa com seguidores: caçar, patrulhar, seguir e proteger</dd><dt>Gestos</dt><dd>No Roleplay: brincadeiras do seu animal</dd><dt>Rugir</dt><dd>Intimida, chama o grupo ou uma fêmea; filhote pede socorro</dd><dt>Noturna</dt><dd>Liga a visão noturna</dd><dt>Câmera</dt><dd>Cinco enquadramentos</dd></dl></div>
+  <div><h3>Celular</h3><dl><dt>Analógico esquerdo</dt><dd>Andar e nadar</dd><dt>Arrastar à direita</dt><dd>Girar a câmera</dd><dt>Pinça com dois dedos</dt><dd>Zoom</dd><dt>Morder / Comer</dt><dd>Bote na presa; perto de comida, vira Comer</dd><dt>Garras</dt><dd>Golpe com a pata (felinos, Austríaco, Couraçado e Asiático)</dd><dt>Botão do momento</dt><dd>Pegar, largar, cortejar, fazer ninho</dd><dt>Correr / Impulso</dt><dd>Segure para acelerar</dd><dt>Mergulhar</dt><dd>Toque desce, segure para ir ao fundo. Com a onça, vira Agachar</dd><dt>Superfície</dt><dd>Volta para respirar. Com a onça, vira Pular</dd><dt>Comandos</dt><dd>Aparece para o alfa com seguidores: caçar, patrulhar, seguir e proteger</dd><dt>Gestos</dt><dd>No Roleplay: brincadeiras do seu animal</dd><dt>Rugir</dt><dd>Intimida, chama o grupo ou uma fêmea; filhote pede socorro</dd><dt>Noturna</dt><dd>Liga a visão noturna</dd><dt>Câmera</dt><dd>Cinco enquadramentos</dd></dl></div>
   <div><h3>Computador</h3><dl><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Movimento</dd><dt><kbd>Shift</kbd></dt><dd>Correr / acelerar</dd><dt>Mouse · roda</dt><dd>Câmera · zoom</dd><dt>Clique esquerdo</dt><dd>Morder; perto de comida, comer</dd><dt><kbd>V</kbd></dt><dd>Golpe de garras</dd><dt><kbd>B</kbd></dt><dd>Comandos do alfa (depois, 1 a 4)</dd><dt><kbd>T</kbd></dt><dd>Gestos do Roleplay</dd><dt><kbd>G</kbd></dt><dd>Pegar, largar, cortejar, fazer ninho</dd><dt><kbd>Ctrl</kbd> ou <kbd>Q</kbd></dt><dd>Mergulhar</dd><dt><kbd>Espaço</kbd></dt><dd>Subir; com a onça, pular</dd><dt><kbd>C</kbd></dt><dd>Alternar câmera</dd><dt><kbd>R</kbd></dt><dd>Rugir</dd><dt><kbd>N</kbd></dt><dd>Visão noturna</dd><dt><kbd>M</kbd></dt><dd>Mapa</dd><dt><kbd>J</kbd></dt><dd>Missões</dd><dt><kbd>H</kbd></dt><dd>Ocultar interface</dd><dt><kbd>Esc</kbd></dt><dd>Pausar</dd></dl><p class="info">Alguns navegadores fecham a aba com Ctrl+W. Um toque em Ctrl já inicia o mergulho; para segurar, prefira a tecla Q.</p></div>
-  <div class="larga"><h3>Na tela</h3><dl><dt>Seta em volta do centro</dt><dd>Quem está de olho em você: branca observa, amarela avisa, vermelha persegue. Afaste-se enquanto é só um aviso.</dd><dt>Gota ao lado da vida</dt><dd>Você está sangrando. Pare ou deite para estancar; correr piora e o cheiro atrai predadores.</dd><dt>Tempo e temperatura</dt><dd>Sol, nuvens, chuva, tempestade, neve ou calor com seca. A previsão fica no mapa, com os dias de erupção do Gargantula.</dd><dt>Vida de onça</dt><dd>Agachar esconde, Pular alcança de longe, Garras e Morder ferem de perto. Afie as garras nos troncos, role e descanse com o botão do momento. Adulta, esturre para achar um par; alfa, esturre para reunir um bando.</dd><dt>Modos</dt><dd>Na Sobrevivência você nasce filhote e cresce. No Roleplay você escolhe tudo, não passa fome e não perde nada.</dd></dl></div>
+  <div class="larga"><h3>Na tela</h3><dl><dt>Seta em volta do centro</dt><dd>Quem está de olho em você: branca observa, amarela avisa, vermelha persegue. Afaste-se enquanto é só um aviso.</dd><dt>Gota ao lado da vida</dt><dd>Você está sangrando. Pare ou deite para estancar; correr piora e o cheiro atrai predadores.</dd><dt>Tempo e temperatura</dt><dd>Sol, nuvens, chuva, tempestade, neve ou calor com seca. A previsão fica no mapa, com os dias de erupção do Gargantula.</dd><dt>Vida de felino</dt><dd>Agachar esconde, Pular alcança de longe, Garras e Morder ferem de perto. Gazelas e veados fogem de longe se virem você em pé. Afie as garras nos troncos, role e descanse com o botão do momento. Adulto, use a sua voz para achar um par; alfa, para reunir um bando.</dd><dt>Modos</dt><dd>Na Sobrevivência você nasce filhote e cresce. No Roleplay você escolhe tudo, não passa fome e não perde nada.</dd></dl></div>
 </div><button class="principal" data-fecha>Entendi</button></div></div>
 
 <div id="diagnostico" class="oculto"></div>

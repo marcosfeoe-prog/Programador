@@ -38,15 +38,16 @@ const ONCAS = [
   { l: 'Lago do Pinhão', r: 60, sexo: 'M', f: 5, b: 'P' }, { l: 'Lago do Pinhão', r: 60, sexo: 'F', f: 4, b: 'P', par: 21 }, { l: 'Lagoa da Geada', r: 60, sexo: 'F', f: 2 },
   { l: 'Lagoa Grande', r: 70, sexo: 'M', f: 4 }, { l: 'Lagoa do Sul', r: 70, sexo: 'F', f: 3 }, { l: 'Lago do Boto', r: 120, sexo: 'F', f: 4 }, { l: 'Açude Velho', r: 80, sexo: 'M', f: 4 },
 ];
-// Leões: só na Savana. Dois bandos, cada um com seu alfa, as fêmeas e os filhotes, dois irmãos nômades e uma leoa solteira.
+// Leões: só na Savana. Dois bandos, cada um com seu alfa, as fêmeas e os filhotes, uma leoa solteira e dois jovens nômades.
 const LEOES = [
   { l: 'Poço dos Leões', r: 46, sexo: 'M', f: 5, b: 'L1' }, { l: 'Poço dos Leões', r: 46, sexo: 'F', f: 4, b: 'L1', par: 0, toca: 0.4 }, { l: 'Poço dos Leões', r: 46, sexo: 'F', f: 4, b: 'L1' }, { l: 'Poço dos Leões', r: 46, sexo: 'F', f: 3, b: 'L1' }, { l: 'Poço dos Leões', r: 46, sexo: 'M', f: 0, mae: 2 }, { l: 'Poço dos Leões', r: 46, sexo: 'F', f: 1, mae: 2 },
-  { l: 'Lagoa das Acácias', r: 50, sexo: 'M', f: 5, b: 'L2' }, { l: 'Lagoa das Acácias', r: 50, sexo: 'F', f: 4, b: 'L2' }, { l: 'Lagoa das Acácias', r: 50, sexo: 'F', f: 4, b: 'L2' }, { l: 'Lagoa das Acácias', r: 50, sexo: 'M', f: 2, b: 'L2' }, { l: 'Lagoa das Acácias', r: 50, sexo: 'F', f: 0, mae: 7 },
-  { l: 'Bebedouro do Baobá', r: 60, sexo: 'M', f: 4, b: 'L3' }, { l: 'Bebedouro do Baobá', r: 60, sexo: 'M', f: 3, b: 'L3' }, { l: 'Poço dos Leões', r: 95, min: 55, sexo: 'F', f: 4 },
+  { l: 'Poço dos Leões', r: 95, min: 55, sexo: 'F', f: 4 },
+  { l: 'Lagoa das Acácias', r: 50, sexo: 'M', f: 5, b: 'L2' }, { l: 'Lagoa das Acácias', r: 50, sexo: 'F', f: 4, b: 'L2' }, { l: 'Lagoa das Acácias', r: 50, sexo: 'F', f: 4, b: 'L2' }, { l: 'Lagoa das Acácias', r: 50, sexo: 'M', f: 2, b: 'L2' }, { l: 'Lagoa das Acácias', r: 50, sexo: 'F', f: 0, mae: 8 },
+  { l: 'Bebedouro do Baobá', r: 60, sexo: 'M', f: 3 }, { l: 'Bebedouro do Baobá', r: 70, sexo: 'M', f: 2 },
 ];
 // Onças-pardas: solitárias. O Cerrado tem a maior população; as outras rondam a Caatinga, a Serra e a beira do Pantanal.
 const PARDAS = [
-  { l: 'Vereda dos Buritis', r: 60, sexo: 'M', f: 4 }, { l: 'Vereda Comprida', r: 60, sexo: 'F', f: 4 }, { l: 'Vereda Comprida', r: 60, sexo: 'F', f: 0, mae: 1 }, { l: 'Vereda do Tamanduá', r: 60, sexo: 'M', f: 4 }, { l: 'Lagoa do Poente', r: 60, sexo: 'F', f: 4 }, { l: 'Rio Vermelho', r: 60, sexo: 'F', f: 3 }, { l: 'Vereda do Tamanduá', r: 80, sexo: 'F', f: 4, par: 3 }, { l: 'Vereda dos Buritis', r: 90, sexo: 'M', f: 3 },
+  { l: 'Vereda dos Buritis', r: 60, sexo: 'M', f: 4 }, { l: 'Vereda Comprida', r: 60, sexo: 'F', f: 4 }, { l: 'Vereda Comprida', r: 60, sexo: 'F', f: 0, mae: 1 }, { l: 'Vereda do Tamanduá', r: 60, sexo: 'M', f: 4 }, { l: 'Lagoa do Poente', r: 60, sexo: 'F', f: 4 }, { l: 'Vereda Comprida', r: 95, sexo: 'F', f: 3 }, { l: 'Vereda do Tamanduá', r: 80, sexo: 'F', f: 4, par: 3 }, { l: 'Vereda dos Buritis', r: 90, sexo: 'M', f: 3 },
   { l: 'Açude do Sertão', r: 70, sexo: 'M', f: 4 }, { l: 'Lagoa da Geada', r: 70, sexo: 'F', f: 4 }, { l: 'Rio Vermelho', r: 90, sexo: 'M', f: 2 }, { l: 'Poço da Pedra', r: 70, sexo: 'F', f: 3 },
 ];
 /** todos os felinos do mundo em uma lista só; `k` é a posição dentro da espécie e `e` a espécie */

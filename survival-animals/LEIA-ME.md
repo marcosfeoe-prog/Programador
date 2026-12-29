@@ -1,30 +1,30 @@
-# Survival Animals 1.1
+# Survival Animals 1.2
 
 Simulador 3D de sobrevivência animal em terceira pessoa, no navegador (HTML, CSS, JavaScript, Three.js, WebGL 2).
 Antes se chamava *Crocodile Simulator*. O progresso salvo nas versões anteriores continua valendo.
 
-Os treze modelos GLB fornecidos foram mantidos na aparência original e receberam esqueletos próprios.
-O peixe Kalawi, os cardumes do mar e os bichos pequenos foram modelados por código, porque não há GLB deles.
+Os quinze modelos GLB fornecidos foram mantidos na aparência original e receberam esqueletos próprios.
+O peixe Kalawi, os cardumes do mar, as gazelas, os veados e os bichos pequenos foram modelados por código, porque não há GLB deles.
 
-## Novidades da 1.1
+## Novidades da 1.2: os mamíferos
 
-- **Dois modos de jogo.** **Sobrevivência**: realismo, com fome, crescimento desde filhote e fauna que leva a vida a sério. **Roleplay**: você escolhe o animal (12, incluindo o Tubarão-amarelo e o Dangion), a fase (filhote a dominante) e qualquer skin; não passa fome, não perde nada, e os bichos aprontam: correm em círculos, caçam o próprio rabo, fingem de morto, desfilam atrás de você, trazem presentes, brincam de pega-pega, fazem coral e dançam em roda.
-- **Visualizador 3D** na criação de personagem do Roleplay: gire, aproxime e veja o animal andar, correr, atacar e rugir no tamanho da fase escolhida.
-- **Onça jogável de verdade.** Tem vida salva, seis fases (**filhote, juvenil, jovem, sub-adulto, adulto e alfa**), par, toca, crias e bando. Substitui o "Um dia como onça".
-- **Passada da onça refeita.** Cada pata tem o seu próprio ciclo, que só acelera ou freia. No teste do jogo, a velocidade do trote deixou de causar saltos de pata.
-- **Animações novas da onça**: alimentação (rasga, puxa, mastiga de lado, lambe e olha em volta), pulo com impulso e pouso, **patada com as garras**, **rolar no chão**, **afiar as garras no tronco** (as marcas ficam na casca e o golpe fica 30% mais forte por um tempo), sentar e comer presa miúda entre as patas.
-- **Rugido da onça**, sintetizado por código: um rugido e a sequência rouca de serra, ouvidos a até 200 m, mais fracos e abafados com a distância. O filhote mia.
-- **22 a 28 onças** no mundo (conforme a qualidade), com 9 em volta do **Lago do Boto**, onde nasce a onça do jogador, e um casal na mata em volta da margem onde nascem os crocodilos.
-- **IA da onça mais realista**: marca território, afia garras, vigia a margem e pesca com a pata, arrasta a presa para a sombra, refresca-se na água rasa no calor, responde ao esturro das outras, lembra onde caçou e onde apanhou, e encerra a briga com outra onça antes de matar. Alfas têm bando.
-- **Comandos do alfa**, para onças e crocodilos: **Caçar, Patrulhar, Seguir e Proteger**. Os alfas da fauna também comandam os seus grupos.
-- **Cinco skins da onça**: Pantera-negra, Nevada, Canela, Tigrada e a especial **Scar**.
-- **Cenário**: flores do campo, cogumelos na mata, folhas caindo das copas, ossadas nas terras secas, libélulas na água rasa, pegadas na areia e na lama, arranhões nos troncos e peixes beliscando a superfície.
+- **Leão-africano**, o maior e mais forte dos felinos: 2,3 m sem a cauda, 193 kg, 460 de vida, 48 de mordida e 32 de garra. Vive em bando e caça gazelas.
+- **Onça-parda**, a predadora furtiva: 1,4 m, 150 de vida, 20 de mordida e 14 de garra. Esconde-se melhor, salta 45% mais longe, foge dos felinos maiores e prefere preás, veados e crocodilos filhotes.
+- **Leoas e filhotes sem juba, feitos do mesmo modelo.** O pescoço por baixo dos pelos é calculado a partir do GLB do leão, e nos machos jovens a juba cresce junto com o corpo.
+- **Bioma novo: Savana**, no extremo oeste, com 270 m de largura por 750 m. Capim dourado, acácias, baobás, cupinzeiros, blocos de granito, a **Pedra do Rei**, quatro bebedouros e um vau no rio. É só dos leões: nenhum crocodilo nem outro felino mora lá.
+- **Dois bandos de leões** com alfa, leoas e filhotes, mais uma leoa solteira e nômades (13 ou 14 leões, conforme a qualidade).
+- **Onças-pardas no Cerrado**: 8 das 9 a 12 pardas do mundo moram lá. As outras ficam na Caatinga, na Serra das Araucárias e na beira do Pantanal. As pintadas saíram do Cerrado.
+- **Manadas**: gazelas na Savana e veados-campeiros no Cerrado, com sentinela, fuga em grupo, saltos e filhotes mais lentos. No campo há também preás.
+- **Animações com o jeito de cada um**: passada, galope, gingado, altura da cabeça, porte da cauda e agachamento próprios. O leão ruge por cinco segundos; a parda grita e bufa.
+- **Os dois são jogáveis** na Sobrevivência, com vida salva própria, e no Roleplay, onde os felinos podem ser macho ou fêmea.
+- **Três skins para cada**: Leão-branco, Juba-negra e Sol nascente; Prateada, Marfim e Pintada de filhote.
+- **Cinco missões novas** e o mapa redesenhado com a Savana.
 
 ## Jogar no Android
 
 **Sem instalar nada (arquivo único)**
 
-1. Copie para o celular o arquivo offline (`survival-animals-1.1-offline.html`). Para refazê-lo a partir do código: `node tools/arquivo-unico.mjs`, que grava em `dist/`.
+1. Copie para o celular o arquivo offline (`survival-animals-1.2-offline.html`). Para refazê-lo a partir do código: `node tools/arquivo-unico.mjs`, que grava em `dist/`.
 2. No gerenciador de arquivos, toque nele e escolha **Chrome**.
 3. Toque em **Começar o dia** e use o celular na horizontal. Não precisa de internet.
 
@@ -53,9 +53,9 @@ A primeira abertura calcula o relevo do mapa. Quando o navegador permite, o resu
 | Morder | Morder | clique esquerdo ou `F` |
 | Comer | o botão Morder vira **Comer** perto de comida | clique esquerdo ou `F` |
 | Pegar, largar, fazer ninho, roubar ovo | botão do momento, no centro | `G` |
-| Golpe de garras | Garras (onça, Austríaco, Couraçado e Asiático) | `V` |
-| Mergulhar (onça: agachar) | Mergulhar / Agachar | `Ctrl` ou `Q` |
-| Subir (onça: pular) | Superfície / Pular | `Espaço` ou `E` |
+| Golpe de garras | Garras (felinos, Austríaco, Couraçado e Asiático) | `V` |
+| Mergulhar (felinos: agachar) | Mergulhar / Agachar | `Ctrl` ou `Q` |
+| Subir (felinos: pular) | Superfície / Pular | `Espaço` ou `E` |
 | Dar ordens, sendo alfa com seguidores | Comandos | `B` e depois `1` a `4` |
 | Gestos do Roleplay | Gestos | `T` |
 | Rugir | Rugir | `R` |
@@ -69,7 +69,7 @@ A primeira abertura calcula o relevo do mapa. Quando o navegador permite, o resu
 Câmeras: perseguição, rasante, frontal, aérea e cinematográfica (sem interface).
 No computador, prefira `Q` a `Ctrl`: `Ctrl+W` pode fechar a aba; o jogo pede confirmação antes.
 
-**Como onça:** Morder ataca de perto, **Garras** (`V`) dá a patada, **Pular** (`Espaço`) alcança a presa, **Agachar** (`Q`) esconde, e o botão do momento serve para afiar as garras, beber, descansar, rolar, fazer a toca e pôr comida nela.
+**Como leão ou onça:** Morder ataca de perto, **Garras** (`V`) dá a patada, **Pular** (`Espaço`) alcança a presa, **Agachar** (`Q`) esconde, e o botão do momento serve para afiar as garras, beber, descansar, rolar, fazer a toca e pôr comida nela.
 
 **Como Tubarão-amarelo ou Dangion (Roleplay):** Subir e Descer controlam a profundidade, Impulso acelera e o gesto Saltar da água precisa de velocidade perto da superfície.
 
@@ -98,21 +98,34 @@ No computador, prefira `Q` a `Ctrl`: `Ctrl+W` pode fechar a aba; o jogo pede con
 - **Esconder-se**: parado, submerso, entre as plantas (enquanto você é pequeno) ou no escuro, você é visto de mais perto.
 - **Mar**: a correnteza puxa, a ressaca levanta. O Tubarão-amarelo não entra em água com menos de 2,5 m.
 - **Vulcão**: a lava queima, as pedras em brasa ferem quem está perto da queda e os crocodilos deixam a ilha durante a erupção.
-- **Onça**: um aviso aparece quando ela começa a observar você. Vá para a água funda: ela não entra atrás.
+- **Felinos**: um aviso aparece quando um deles começa a observar você. Vá para a água funda: eles não entram atrás.
 
-### Onça-pintada
+### Felinos
+
+| | Onça-pintada | Leão-africano | Onça-parda |
+|---|---|---|---|
+| Casa | Lago do Boto, na Amazônia | Poço dos Leões, na Savana | Vereda dos Buritis, no Cerrado |
+| Adulto, sem a cauda | 1,9 m, 92 kg | 2,3 m, 193 kg | 1,4 m, 55 kg |
+| Vida, mordida, garra | 240, 30, 20 | 460, 48, 32 | 150, 20, 14 |
+| Corrida | 33 km/h | 36 km/h, com menos fôlego | 37 km/h |
+| Caça | crocodilos de até 2,75 m | gazelas e crocodilos de até 3,6 m | preás, veados e crocodilos de até 1,75 m |
+| Vida social | só, em casal ou em bando | bando | só ou em casal |
+| Voz | esturro | rugido | grito |
+
+As seis fases valem para os três:
 
 | Fase | Pontos | Tamanho | O que muda |
 |---|---|---|---|
 | Filhote | 0 | 36% do adulto | a mãe protege, o pai traz comida; treine com sapos |
 | Juvenil | 40 | 55% | caça bichos pequenos |
 | Jovem | 110 | 73% | deixa a mãe |
-| Sub-adulto | 230 | 89% | caça filhotes de crocodilo na margem |
-| Adulto | 420 | 100%: 1,9 m, 240 de vida, 30 de mordida, 20 de garra | esturre para achar um par e fazer a toca |
-| Alfa | 800 | 109% e 20% mais dano | esturre para reunir um bando e dar ordens |
+| Sub-adulto | 230 | 89% | caça filhotes de crocodilo, gazelas e veados |
+| Adulto | 420 | 100% | use a voz para achar um par e fazer a toca |
+| Alfa | 800 | 109% e 20% mais dano | use a voz para reunir um bando e dar ordens |
 
-- **Fome e sede** baixam o tempo todo. Um sapo enche um filhote, mas mal engana a fome de uma adulta: cace na margem.
-- **Toca**: com um par, ache um canto seco da mata e use **Fazer toca**. Leve comida até 100% para nascer a cria, que cresce e fica salva.
+- **Fome e sede** baixam o tempo todo. Um sapo enche um filhote, mas mal engana a fome de um adulto.
+- **Caçar a manada**: chegue agachado. De pé, gazelas e veados percebem você a mais de 20 m; agachado no capim, a uns 8 m. Corra e pule no fim, porque o fôlego acaba.
+- **Toca**: com um par, ache um canto seco (da mata, do Cerrado ou da Savana) e use **Fazer toca**. Leve comida até 100% para nascer a cria, que cresce e fica salva.
 - **Afiar as garras** em um tronco deixa os golpes 30% mais fortes por dois minutos e meio.
 
 ### Comandos do alfa
@@ -143,16 +156,21 @@ No computador, prefira `Q` a `Ctrl`: `Ctrl+W` pode fechar a aba; o jogo pede con
 | Chamado da natureza: atrair uma fêmea e formar um par | 120 |
 | Ladrão de ovos: pegar um ovo do ninho de outra espécie | 90 |
 | Nova geração: alimentar o seu ninho até 100% | 250 |
-| Oito mundos: conhecer os oito biomas | 300 |
+| Nove mundos: conhecer os nove biomas | 300 |
 | Olho da tempestade: 60 segundos ao ar livre na tempestade | 120 |
 | A boca do Gargantula: chegar à borda da cratera | 300 |
 | O brigão do fundo: derrotar um Dangion | 300 |
 | Rainha da mata: derrotar uma onça-pintada | 250 |
-| Na pele da onça: viver um dia inteiro como onça, na Sobrevivência | 150 |
+| Na pele da onça: viver um dia inteiro como onça-pintada, na Sobrevivência | 150 |
+| A fuga da manada: com um felino, abater 3 gazelas ou veados | 150 |
+| O rei da Savana: viver um dia inteiro como leão, na Sobrevivência | 150 |
+| Sombra do Cerrado: viver um dia inteiro como onça-parda, na Sobrevivência | 150 |
+| Encontro no capim: derrotar uma onça-parda | 200 |
+| Coroa disputada: derrotar um leão-africano | 400 |
 | Rei do pedaço: derrotar um crocodilo dominante | 300 |
 | Senhor do mar: derrotar o Tubarão-amarelo | 500, além das 1.000 da vitória |
 
-Cada fase nova também rende de 30 a 70 moedas, cada filhote de crocodilo nascido, 40, e cada cria de onça, 100. No Roleplay não se ganham moedas nem missões.
+Cada fase nova também rende de 30 a 70 moedas, cada filhote de crocodilo nascido, 40, e cada cria de felino, 100. No Roleplay não se ganham moedas nem missões.
 
 ## Loja de skins
 
@@ -170,8 +188,10 @@ No menu inicial ou na pausa. Tocar em uma cor mostra o resultado no animal; comp
 | Caravela-do-sul | Mar profundo, **Tubarão-amarelo** | Fantasma, **Iara** |
 | Mortheiro | Titânio, Sangue ancestral, Abissal | **Gargantula** |
 | Onça-pintada | **Pantera-negra**, **Nevada**, **Canela**, **Tigrada** | **Scar** |
+| Leão-africano | **Leão-branco**, **Juba-negra**, **Sol nascente** | |
+| Onça-parda | **Prateada**, **Marfim**, **Pintada de filhote** | |
 
-Em negrito, as da 1.0 e da 1.1. No Roleplay, todas podem ser experimentadas de graça.
+Em negrito, as da 1.0 em diante. No Roleplay, todas podem ser experimentadas de graça.
 
 ## Qualidade gráfica
 
@@ -183,7 +203,7 @@ A Alta foi pensada para computador ou celular topo de linha.
 
 No menu inicial ou na pausa. Mostra o esqueleto, os nomes das articulações, a malha aramada e o mapa de pesos de cada osso,
 permite ver cada fase da vida, girar qualquer articulação e testar cada animação isolada: 20 dos crocodilos, mais o golpe de garras e a
-escavação nas espécies que os têm, 24 da onça, 10 do Tubarão-amarelo e do Dangion e 9 dos peixes menores.
+escavação nas espécies que os têm, 24 de cada felino, 10 do Tubarão-amarelo e do Dangion e 9 dos peixes menores.
 
 ## Estrutura
 
@@ -192,8 +212,8 @@ index.html            página do jogo
 css/  js/             código, sem compilação
   js/principal.js       carga e laço principal
   js/crocodilo/         modelo, animação procedural, física e corpo mole
-  js/fauna/             IA (juizo.js: quem enfrenta quem), crocodilos, onças e tocas, gigantes, cardumes, ninhos, navegação
-  js/jogo/              crescimento, sangramento, sobrevivência, família, nascimento, vida de onça, peixes jogáveis e missões
+  js/fauna/             IA (juizo.js: quem enfrenta quem), crocodilos, felinos e tocas, manadas, gigantes, cardumes, ninhos, navegação
+  js/jogo/              crescimento, sangramento, sobrevivência, família, nascimento, vida dos felinos, peixes jogáveis e missões
   js/mundo/             relevo e biomas, vegetação, água e ondas, céu, clima, precipitação, vulcão, relógio, partículas, detalhes
   js/graficos/          atmosfera, acabamento HDR e visão noturna
   js/interface/         telas, mapa e visualizador 3D
@@ -212,11 +232,14 @@ tools/arquivo-unico.mjs  gera dist/survival-animals-offline.html
 - O relógio recomeça às 6:00 a cada partida; a fase, a comida e os dias vividos ficam salvos.
 - As missões não se repetem.
 - Quem está longe de você é simulado de forma simplificada: caça, briga e cuida dos filhotes sem animação, e parte da rotina é resumida em números.
-- O animal do jogador é sempre macho; as fêmeas têm o mesmo corpo dos machos e aparecem identificadas na placa.
-- A onça não sobe em árvores nem luta dentro da água funda.
+- Na Sobrevivência o animal do jogador é sempre macho. Só a leoa tem corpo diferente do macho; nas outras espécies a fêmea muda no tamanho e aparece identificada na placa.
+- Gazelas, veados e preás são modelados por código, com malha simples: não têm o acabamento dos animais que vieram em GLB. Abatidos, caem de lado, sem corpo mole.
+- O pescoço da leoa e dos filhotes é calculado, não esculpido: de muito perto, a pele ali é mais lisa que no resto do corpo.
+- A textura do leão recebeu um ganho de brilho de 55% para não ficar escura na luz do jogo.
+- Os felinos não sobem em árvores nem lutam dentro da água funda.
 - O Tubarão-amarelo e o Dangion só são jogáveis no Roleplay, sem crescimento nem família. Mawsonia, Kalawi e os bichos pequenos não são jogáveis.
 - No Roleplay, o personagem não ganha moedas nem missões, e a partida não fica salva (só as últimas escolhas da tela de criação).
-- O rugido da onça é sintetizado, não gravado de um animal.
+- As vozes dos felinos são sintetizadas, não gravadas de animais.
 - O nível da água muda em todo o mapa ao mesmo tempo, inclusive no mar. A correnteza tem força própria em cada trecho do rio, mas não cava as margens.
 - A neve cobre o chão e as plantas, mas não se acumula em altura nem congela a água.
 - A lava é desenhada sobre a encosta: não constrói terreno novo.
@@ -226,5 +249,5 @@ tools/arquivo-unico.mjs  gera dist/survival-animals-offline.html
 
 ## Créditos
 
-Crocodilos, Mawsonia, onça, Tubarão-amarelo e Dangion: arquivos GLB fornecidos pelo autor do projeto (gerados no Meshy AI). Three.js: licença MIT.
+Crocodilos, Mawsonia, onça-pintada, leão, onça-parda, Tubarão-amarelo e Dangion: arquivos GLB fornecidos pelo autor do projeto (gerados no Meshy AI). Three.js: licença MIT.
 Texturas, vegetação, céu e sons são gerados por código deste projeto, sem arquivos de terceiros.

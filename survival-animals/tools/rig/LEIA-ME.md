@@ -32,6 +32,17 @@ python3 tools/rig/onca.py Jungle_Stalker.glb onca.glb
 node tools/rig/leve.mjs onca.glb assets/modelos/onca.glb 13000 3600 1536
 ```
 
+O **leão-africano** e a **onça-parda** usam `felino.py`, a versão geral desse caminho: a ficha de cada um traz as articulações medidas na pose esculpida, a pose neutra e as correções
+(patas dianteiras do leão torcidas, pata dianteira esquerda da parda dobrada para trás). Os 45 ossos têm os mesmos nomes dos da onça-pintada, e por isso as animações servem para os três.
+No leão, `juba.py` encontra os pelos da juba pela cor e pelo relevo, refaz a pele do pescoço por baixo deles e grava o deslocamento em `_SEMJ` e `_SEMN`; o jogo mistura as duas formas:
+
+```bash
+python3 tools/rig/felino.py leao Savanna_Pursuit.glb leao.glb
+node tools/rig/leve.mjs leao.glb assets/modelos/leao.glb 16000 4500 1536
+python3 tools/rig/felino.py parda Mountain_Lion_Vista.glb parda.glb
+node tools/rig/leve.mjs parda.glb assets/modelos/parda.glb 13000 3600 1536
+```
+
 O **Tubarão-amarelo** e o **Dangion** usam `gigantes.py`. No tubarão ele retira duas hastes soltas no dorso (sobra da geração), desenrola a cauda, que veio dobrada
 para o lado, recorta a fenda da boca e cria céu, assoalho, garganta e quatro fileiras de dentes. No Dangion ele remove os barbilhões, que vieram fundidos e assimétricos, abre os lábios pelo
 vinco esculpido e refaz seis barbilhões com ossos próprios:
