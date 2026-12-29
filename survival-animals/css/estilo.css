@@ -148,7 +148,7 @@ button.principal:active { background: #efbd5d !important; }
 .painel h2 { font-size: 22px; font-weight: 650; letter-spacing: -.02em; }
 .painel h3 { font-size: 15px; margin-bottom: 8px; color: var(--ambar); font-weight: 600; }
 .corpo-painel { overflow-y: auto; display: grid; gap: 16px; touch-action: pan-y; padding-right: 6px; -webkit-overflow-scrolling: touch; }
-.corpo-painel.duas { grid-template-columns: 1fr 1fr; gap: 28px; }
+.corpo-painel.duas { grid-template-columns: 1fr 1fr; gap: 28px; } .corpo-painel.duas .larga { grid-column: 1 / -1; } .larga dl { grid-template-columns: minmax(130px, 190px) 1fr; }
 dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 14px; font-size: 13.5px; } dt { color: var(--papel); } dd { color: var(--suave); }
 kbd { display: inline-block; min-width: 22px; text-align: center; padding: 1px 5px; margin-right: 3px; border: 1px solid var(--linha); border-radius: 4px; font: inherit; font-size: 12px; }
 .chave, .faixa { display: flex; align-items: center; justify-content: space-between; gap: 18px; font-size: 14.5px; min-height: 34px; } .chave small { display: block; color: var(--suave); font-size: 12px; }

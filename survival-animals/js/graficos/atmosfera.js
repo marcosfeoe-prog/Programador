@@ -20,6 +20,7 @@ export const U = {
   uAmbCeu: { value: new THREE.Color(0.92, 0.98, 1.02) },
   uAmbChao: { value: new THREE.Color(0.52, 0.46, 0.31) },
   uEspelho: { value: 0 },                  // 1 = passe de reflexo (corta o que está abaixo d'água)
+  uReta: { value: 0 },                     // 1 = sem refração (modo diagnóstico: a malha precisa coincidir com o esqueleto)
   uExposicao: { value: 1.0 },
   uSombraTex: { value: null },             // sombra/oclusão pré-calculada das copas
   uFoco: { value: new THREE.Vector4(0, 0, 0, 25) }, // centro e alcance das sombras dinâmicas
@@ -51,9 +52,9 @@ vec4 nevoaAr(vec3 wp){
 }
 /** Gargantula é visto do mapa inteiro: a montanha e o que cresce nela recebem menos névoa */
 void nevoaVulcao(vec3 w){ float gv = smoothstep(${VULCAO.r + 30}.0, ${VULCAO.r - 40}.0, distance(w.xz, vec2(${VULCAO.x}.0, ${VULCAO.z}.0))) * smoothstep(120.0, 420.0, distance(w, cameraPosition)); vNevoa.a = mix(vNevoa.a, 1.0 - pow(1.0 - vNevoa.a, mix(0.40, 0.16, smoothstep(6.0, 90.0, w.y))), gv); }
-uniform float uSubmerso, uEspelho;
+uniform float uSubmerso, uEspelho, uReta;
 /** posição aparente: a luz dobra ao sair da água e o fundo parece mais raso (n = 1,333; no olhar rasante, mais ainda) */
-vec3 aparente(vec3 w){ if (w.y >= 0.0 || uSubmerso > 0.5 || uEspelho > 0.5 || cameraPosition.y <= 0.0) return w; vec3 v = cameraPosition - w; float c = clamp(cameraPosition.y / max(length(v.xz) * 0.8 + cameraPosition.y, 0.01), 0.0, 1.0); w.y *= mix(0.60, 0.752, c); return w; }`;
+vec3 aparente(vec3 w){ if (w.y >= 0.0 || uReta > 0.5 || uSubmerso > 0.5 || uEspelho > 0.5 || cameraPosition.y <= 0.0) return w; vec3 v = cameraPosition - w; float c = clamp(cameraPosition.y / max(length(v.xz) * 0.8 + cameraPosition.y, 0.01), 0.0, 1.0); w.y *= mix(0.60, 0.752, c); return w; }`;
 
 export const GLSL_FRAG = GLSL_UV + /* glsl */`
 varying vec3 vMundo; varying vec4 vNevoa;

@@ -50,7 +50,7 @@ export class CrocIA {
   rel(b) { return (this.hp * this.dano) / Math.max(1, b.hp * b.dano); }
   distancia(b) { return Math.hypot(b.e.x - this.e.x, b.e.z - this.e.z); }
   /** defende uma água: dominante, territorial ou líder de grupo */
-  get dono() { return this.dominante || (this.jeito === 'territorial' && this.fase > 2) || (this.alfa && this.fase > 2); }
+  get dono() { return !!this.territorio && (this.dominante || (this.jeito === 'territorial' && this.fase > 2) || (this.alfa && this.fase > 2)); }
   /** distância em que qualquer animal se sente invadido */
   #pessoal(b) { return 1.7 * (this.corpo + (b.corpo ?? 1)) + 0.8; }
   /** bem maior ou bem mais forte: não se enfrenta */
@@ -98,6 +98,7 @@ export class CrocIA {
     if (this.estado === 'atende' && !(junto && contra)) return false; // a caminho de um par, só se defende
     { const N = this.grupo?.ninho; if (N && this.fase > 2 && p > 0.24 && J.pode(this, b, true) && ((b.estado === 'ladrao' && b.alvo === N) || (b.rouba ?? 0) > f.t || (['guarda', 'cuida'].includes(this.estado) && b.fase > 0 && Math.hypot(b.e.x - N.e.x, b.e.z - N.e.z) < 5 + b.corpo))) { livre(); this.muda(d > 9 ? 'investe' : 'luta', b); this.mob = true; return true; } } // defesa do ninho
     if (this.cuida && b.alvo === this.cuida && p > 0.15) { livre(); this.muda(d > 12 ? 'investe' : 'luta', b); this.mob = true; return true; } // defende o filhote que adotou
+    if (this.grupo && this.fase > 1 && HOSTIL.includes(b.estado) && b.alvo && b.alvo !== this && b.alvo.grupo === this.grupo && this.hp > this.hpMax * 0.45 && f.equipe(this, b) > 0.8 && J.pode(this, b, true)) { livre(); this.muda(d > 12 ? 'investe' : 'luta', b); this.mob = true; return true; } // juntos dá para enfrentar quem atacou um companheiro
     if (this.#demais(b)) { if (contra && d < 15) { livre(); this.foge(b, 14); return true; } if (junto || (d < 7 + 2.2 * (b.corpo ?? 1) && Math.abs(b.e.vel) > 0.5)) { livre(); this.recua(b); return true; } return false; } // maior ou mais forte: dá passagem
     if (this.grupo?.jogador && !junto && !contra && !(HOSTIL.includes(b.estado) && b.alvo?.grupo === this.grupo)) return false; // a família do jogador não procura briga
     if (contra) { if (!J.pode(this, b, true)) return false; livre(); this.muda(d < 7 + 2 * this.corpo && p > 0.5 ? 'luta' : 'ameaca', b); return true; }
@@ -191,7 +192,7 @@ export class CrocIA {
       case 'ameaca': { // encara de longe, de boca aberta: um aviso, com tempo para o outro ir embora
         if (!a?.vivo) { this.muda('patrulha'); break; } const d = this.distancia(a), K = this.corpo, seg = this.blefou === a.id; this.rumoA = Math.atan2(a.e.x - e.x, a.e.z - e.z); am = 1; if (d > 8 + 1.5 * K) n.my = 0.42; this.#nivel(Math.max(a.e.y, -1.2)); if (!this._sib || f.t - this._sib > 2.6) { this._sib = f.t; f.som('sibila', this); } if (this.passoE === 0) { this.passoE = 1; this.dA = d; if (!seg) { if (this.fase > 1 && this.ruge()) f.som('prepara', this); f.ameaca(this, a); } a.ameacado?.(this); }
         if (d > 32 || a.submisso > 0 || (d > this.dA + 8 && d > 13) || (T && this.dono && !this.rival && Math.hypot(a.e.x - T.x, a.e.z - T.z) > this.raio + 7 && d > 8)) { this.tregua.set(a.id, f.t + 45); this.blefou = null; this.muda(d > 32 ? 'patrulha' : 'vitoria'); break; }
-        const p = chance(this, a) * ousadia(this); if (this.#demais(a)) { this.blefou = null; this.recua(a); break; } const revida = a.alvo === this && HOSTIL.includes(a.estado) && d < 7 + 2 * K; if ((d < this.#pessoal(a) && this.tE > 0.9) || (revida && this.tE > 0.6)) { if (p > 0.48) this.muda('luta', a); else this.recua(a); break; }
+        const p = chance(this, a) * ousadia(this); if (this.#demais(a)) { this.blefou = null; this.recua(a); break; } const revida = a.alvo === this && HOSTIL.includes(a.estado) && d < 7 + 2 * K; if ((d < this.#pessoal(a) && this.tE > (a.jogador ? 2.4 : 0.9)) || (revida && this.tE > 0.6)) { if (p > 0.48) this.muda('luta', a); else this.recua(a); break; }
         const prazo = seg ? 2.4 : a.jogador ? 6 : 3; if (this.tE > prazo) { if (p < 0.55 && r() < 0.6 - 0.35 * this.agress) { this.blefou = null; this.recua(a); } /* forças parecidas: quem tem menos coragem cede */ else if (!seg) { this.muda('investe', a); this.blefe = true; this.blefou = a.id; } else { this.blefou = null; this.muda(d > 9 ? 'investe' : 'luta', a); } } break;
       }
       case 'investe': { // avança sobre o invasor; na investida de aviso, freia antes de chegar

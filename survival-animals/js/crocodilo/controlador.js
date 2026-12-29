@@ -17,7 +17,7 @@ export class Controlador {
   }
   troca(modelo, anim) { this.m = modelo; this.a = anim; this.cfg = modelo.cfg; const S = modelo.escala; this.flutua = -(modelo.info.dorso - (modelo.cfg.emerso ?? 0.066)) * S; this.ventre = modelo.info.ventre * S; this.vm = velPorte(S) * (this.bonusV ?? 1); this.k = clamp(S, 0.3, 1); this.agil = (modelo.cfg.agil ?? 1) * (this.bonusA ?? 1) * (1 + 0.55 * Math.max(0, 1 - S)); const T = S * (modelo.tam ?? 1); this.sondas = [[anim.centro + anim.compPescoco + 0.30 * T, 0.15], [anim.centro + 0.12 * T, 0.24], [0, 0.28], [-anim.centro, 0.26], [-anim.centro - 0.55 * T, 0.18]].map(([o, r]) => [o, r * T]); }
   poe(x, z, rumo) {
-    const e = this.e; Object.assign(e, { x, z, rumo, vel: 0, giro: 0, vx: 0, vz: 0, vy: 0, nadar: 0, submerso: 0 }); this.rumoVel = rumo; const g = this.#solo(); e.y = Math.max(g + a_(this), this.flutua); this.yM.fixa(e.y); this.mergulhando = this.subindo = false; this.a.reposiciona();
+    const e = this.e; Object.assign(e, { x, z, rumo, vel: 0, giro: 0, vx: 0, vz: 0, vy: 0, nadar: 0, submerso: 0 }); this.rumoVel = rumo; const g = this.#solo(); e.y = Math.max(g + a_(this), this.flutua); this.onda = 0; this.yM.fixa(e.y); this.mergulhando = this.subindo = false; this.a.reposiciona();
   }
   #solo() { const e = this.e, H = this.a.centro, s = Math.sin(e.rumo) * H, c = Math.cos(e.rumo) * H, f = this.chao, a = f(e.x + s, e.z + c), b = f(e.x - s, e.z - c), m = f(e.x, e.z); this.gMax = Math.max(a, b, m); return Math.max((a + b) / 2, (a + b + m) / 3, m - 0.06); }
 
@@ -63,12 +63,12 @@ export class Controlador {
       const desce = (ent.mergulhar || this.toque > 0) && !this.exausto; if (desce) this.subindo = false; const rap = corre ? 1.5 : 1;
       const vyA = desce ? -1.15 * rap : this.subindo || this.exausto ? 1.25 * rap : 0; e.vy = amortece(e.vy, vyA, 2.1, dt); let y = e.y + e.vy * dt;
       if (y < min) { y = amortece(e.y, min, 10 + 7 * Math.abs(e.vel), dt); e.vy = Math.max(e.vy, 0) + (y - e.y) / Math.max(dt, 1e-3) * 0.3; }
-      if (y >= fl - 0.02 && !desce) { this.mergulhando = this.subindo = false; if (e.vy > 0.5) this.eventos.respingo?.(e.x + sx * a.centro * 1.6, e.z + cz * a.centro * 1.6, clamp(e.vy * 0.45 + e.vel * 0.08, 0.2, 0.8)); this.yM.fixa(y); this.yM.d = Math.min(e.vy, 1.0); }
-      if (nadaAlvo < 0.5) { this.mergulhando = false; this.yM.fixa(y); } e.y = y; e.nadar = amortece(e.nadar, 1, 5, dt);
+      if (y >= fl - 0.02 && !desce) { this.mergulhando = this.subindo = false; if (e.vy > 0.5) this.eventos.respingo?.(e.x + sx * a.centro * 1.6, e.z + cz * a.centro * 1.6, clamp(e.vy * 0.45 + e.vel * 0.08, 0.2, 0.8)); this.yM.fixa(y - this.onda); this.yM.d = Math.min(e.vy, 1.0); }
+      if (nadaAlvo < 0.5) { this.mergulhando = false; this.yM.fixa(y - this.onda * e.nadar); } e.y = y; e.nadar = amortece(e.nadar, 1, 5, dt);
       if (y - min < 0.10 && Math.abs(e.vel) < 0.7 && !this.subindo) e.noFundo = true; else e.noFundo = false;
     } else {
       e.noFundo = false; const bal = (0.014 * Math.sin(this.tempo * 1.1) + 0.008 * Math.sin(this.tempo * 1.9 + 1)) * this.k, afunda = 0.035 * suave(2.2, 4.6, e.vel) * -1;
-      const nA = e.nadar; e.nadar = amortece(e.nadar, nadaAlvo, 4.2, dt); const alvo = Math.max(yChao, lerp(yChao, fl + bal - afunda, nadaAlvo)), ant = e.y; e.y = this.yM.passo(alvo, dt, yChao > e.y ? 13 + 2 * Math.abs(e.vel) : lerp(13, 5.5, e.nadar)); e.vy = (e.y - ant) / Math.max(dt, 1e-3) * (e.nadar > 0.5 ? 0.35 : 0);
+      const nA = e.nadar; e.nadar = amortece(e.nadar, nadaAlvo, 4.2, dt); const alvo = Math.max(yChao, lerp(yChao, fl + bal - afunda, nadaAlvo)), on = this.onda * e.nadar, ant = this.yM.v; const rel = this.yM.passo(alvo - on, dt, yChao > e.y ? 13 + 2 * Math.abs(e.vel) : lerp(13, 5.5, e.nadar)); e.y = Math.max(rel + on, yChao - 0.3); e.vy = (rel - ant) / Math.max(dt, 1e-3) * (e.nadar > 0.5 ? 0.35 : 0);
       if (nA < 0.5 && e.nadar >= 0.5 && e.vel > 1.0) this.eventos.respingo?.(e.x + sx * a.centro * 1.4, e.z + cz * a.centro * 1.4, clamp(e.vel / 3.2, 0.25, 1));
     }
     e.submerso = suave(0.10 * this.k, 0.55 * this.k, fl - e.y); if (submAntes < 0.5 && e.submerso >= 0.5) this.eventos.imersao?.(true); if (submAntes >= 0.5 && e.submerso < 0.5) this.eventos.imersao?.(false);
