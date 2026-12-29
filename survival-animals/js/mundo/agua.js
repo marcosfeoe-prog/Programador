@@ -85,7 +85,7 @@ export class Agua {
   }
   #material(def) {
     return new THREE.ShaderMaterial({
-      defines: def, uniforms: this.u, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+      defines: def, uniforms: this.u, transparent: true, depthWrite: true /* a onda da frente esconde a de trás */, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
       vertexShader: /* glsl */`${GLSL_VERT}
         uniform vec2 uCentro; uniform float uTempo, uTerra; uniform sampler2D uBio, tOnda, tAlt; uniform vec4 uOnda; uniform mat4 uReflM; varying vec4 vRefl; varying vec3 vMar; ${GLSL_ONDAS}
         void main(){ vec3 p = vec3(position.x + uCentro.x, 0.0, position.z + uCentro.y); float d = length(position.xz);
@@ -116,7 +116,7 @@ export class Agua {
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
             return; }
-          float nv = max(dot(N, V), 0.0), F = 0.02 + 0.98 * pow(1.0 - nv, 5.0); F *= 0.94;
+          float nv = max(dot(N, V), 0.0), F = 0.02 + 0.98 * pow(1.0 - nv, 5.0); F *= 0.94 * (1.0 - 0.72 * clamp(vMar.y * 1.1, 0.0, 1.0) * smoothstep(12.0, 80.0, dist)); // mar agitado, visto rente, reflete menos céu: as faces das ondas olham para quem vê
           // ---- reflexo: plano, ou raio marchado sobre o relevo que busca a cor na própria tela; o resto é céu
           vec3 R = reflect(-V, N); R.y = abs(R.y) + 0.012; R = normalize(R); vec3 refl = corCeu(R); float ab = 0.0;
           if (uTemRefl > 0.5) { vec2 ur = vRefl.xy / vRefl.w + n * 0.050 * vec2(1.0, 1.5) * (min(1.0, 9.0 / dist + 0.35) + 3.0 * vMar.y); vec4 q = texture2D(tRefl, clamp(ur, 0.002, 0.998)); refl = mix(refl, q.rgb / max(q.a, 1e-3), clamp(q.a, 0.0, 1.0) * (1.0 - 0.7 * smoothstep(0.12, 0.55, vMar.y))); ab = q.a; }
@@ -139,11 +139,12 @@ export class Agua {
             float ca = crista * smoothstep(0.24, 0.75, uMarE.x) * smoothstep(0.42, 0.80, tx + 0.35 * (brisa - 0.4)), que = crista * qb * 1.1; fo = max(fo, m * clamp(max(max(l1 * (0.22 + 0.90 * smoothstep(0.30, 0.72, tx)), sw * smoothstep(0.22, 0.60, tx)), max(ca, que * smoothstep(0.20, 0.55, tx))), 0.0, 0.95)); }
           vec3 cE = (uCorSol * 0.090 * mix(0.35, 1.0, sol) + vec3(0.19, 0.21, 0.22) * uDia + uIV * 0.12 / (1.0 + dist * dist * 0.010));
           // ---- luz que atravessa a crista e o lodo em suspensão
-          vec3 c = refl * F + esp; float a = F; { float atr = pow(max(dot(-V, uSol), 0.0), 3.0) * max(vMar.x, 0.0) * 1.6 + max(vMar.x, 0.0) * 0.22; vec3 tl = uAguaCor * 5.0 * atr * vec3(0.7, 1.1, 1.0) * vMar.z; c += tl; a = max(a, min(0.45, dot(tl, vec3(0.5)))); }
+          vec3 c = refl * F + esp; float a = F; { float cx = max(vMar.x, 0.0); cx /= 1.0 + 0.9 * cx; cx *= 0.12 + 0.88 * smoothstep(85.0, 14.0, dist); float atr = pow(max(dot(-V, uSol), 0.0), 3.0) * cx * 1.6 + cx * 0.22; vec3 tl = uAguaCor * 5.0 * atr * vec3(0.7, 1.1, 1.0) * vMar.z; c += tl; a = max(a, min(0.45, dot(tl, vec3(0.5)))); }
           c = mix(c, vNevoa.rgb * F, vNevoa.a); float raso = smoothstep(-0.02, 0.07, prof + max(vMar.x, 0.0)); c *= raso; a *= raso;
+          float corpoMar = vMar.z * smoothstep(0.15, 0.02, V.y) * smoothstep(0.1, 0.8, prof + max(vMar.x, 0.0)); // vista de lado, a onda é grossa demais para se ver o que está atrás
           #ifdef TONE_MAPPING
             float lum = dot(c, vec3(0.3, 0.6, 0.1)), ex = min(max(lum - a * 1.5, 0.0), 1.0), A = clamp(pow(max(a, 0.0), 0.62) + ex, 0.0, 1.0); vec3 cc = min(c / max(a + ex, 1e-3), vec3(6.0));
-            float lb = lodo * 0.62 * smoothstep(0.03, 0.25, prof); cc = mix(cc, vec3(0.115, 0.088, 0.048) * uDia + uCorSol * 0.012, lb * (1.0 - A)); A = max(A, lb);
+            float lb = lodo * 0.62 * smoothstep(0.03, 0.25, prof); cc = mix(cc, vec3(0.115, 0.088, 0.048) * uDia + uCorSol * 0.012, lb * (1.0 - A)); A = max(A, lb); { float A2 = 1.0 - (1.0 - A) * (1.0 - corpoMar); cc = (cc * A + uAguaCor * (A2 - A)) / max(A2, 1e-3); A = A2; }
             cc = mix(cc, cE, fo * (1.0 - vNevoa.a)); A = max(A, fo); if (vNevoa.a > 0.0) A = mix(A, 1.0, vNevoa.a * 0.35 * step(0.3, prof));
             gl_FragColor = vec4(cc, 1.0);
             #include <tonemapping_fragment>
@@ -157,7 +158,7 @@ export class Agua {
               #endif
               gl_FragColor = vec4(mix(atras, gl_FragColor.rgb, A), 1.0); } else gl_FragColor = vec4(gl_FragColor.rgb * A, A);
           #else
-            vec2 us = gl_FragCoord.xy / uTela, de = clamp(n * vec2(0.085, 0.060) * min(prof, 1.3) / (0.9 + dist * 0.16), -0.030, 0.030) * smoothstep(0.02, 0.20, V.y); vec4 q0 = texture2D(tCena, clamp(us + de, 0.001, 0.999)); if (q0.a < dist * 0.985) q0 = texture2D(tCena, us); vec3 atras = q0.rgb; float lb = lodo * 0.62 * smoothstep(0.03, 0.25, prof); atras = mix(atras, vec3(0.115, 0.088, 0.048) * uDia + uCorSol * 0.012, lb);
+            vec2 us = gl_FragCoord.xy / uTela, de = clamp(n * vec2(0.085, 0.060) * min(prof, 1.3) / (0.9 + dist * 0.16), -0.030, 0.030) * smoothstep(0.02, 0.20, V.y); vec4 q0 = texture2D(tCena, clamp(us + de, 0.001, 0.999)); if (q0.a < dist * 0.985) q0 = texture2D(tCena, us); vec3 atras = mix(q0.rgb, uAguaCor, corpoMar); float lb = lodo * 0.62 * smoothstep(0.03, 0.25, prof); atras = mix(atras, vec3(0.115, 0.088, 0.048) * uDia + uCorSol * 0.012, lb);
             float toca = 1.0 - smoothstep(0.0, 0.16, (q0.a - dist) * max(V.y, 0.12)); fo = max(fo, toca * smoothstep(0.30, 0.75, tx) * 0.55 * smoothstep(0.05, 0.3, prof));
             vec3 cf = mix(atras * (1.0 - a) + c, cE, fo * (1.0 - vNevoa.a)); cf = mix(cf, vNevoa.rgb, vNevoa.a * 0.55 * step(0.3, prof)); gl_FragColor = vec4(cf, 1.0);
           #endif
