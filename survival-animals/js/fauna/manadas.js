@@ -78,7 +78,7 @@ class Animal {
 }
 
 class Manada {
-  constructor(M, tipo, i) { this.M = M; this.tp = tipo; const T = (this.t = TIPOS[tipo]), c = T.casa[i % T.casa.length]; this.casa = { x: c[0], z: c[1], r: c[2] }; this.n = T.n; this.x = c[0]; this.z = c[1]; this.estado = 'pasta'; this.te = 5 + M.f.r() * 20; this.medo = null; this.tv = 0; this.#lugar(); this.L = Array.from({ length: this.n }, (_, k) => new Animal(M, tipo, this, k)); }
+  constructor(M, tipo, i) { this.M = M; this.tp = tipo; const T = (this.t = TIPOS[tipo]), c = T.casa[(i * (T.casa.length === 6 ? 5 : 3) + (M.f.mundo?.manadas[tipo] ?? 0)) % T.casa.length].map((v, k) => (k < 2 ? v + (M.f.r() - 0.5) * 44 : v)); this.casa = { x: c[0], z: c[1], r: c[2] }; this.n = T.n; this.x = c[0]; this.z = c[1]; this.estado = 'pasta'; this.te = 5 + M.f.r() * 20; this.medo = null; this.tv = 0; this.#lugar(); this.L = Array.from({ length: this.n }, (_, k) => new Animal(M, tipo, this, k)); }
   /** capinzal novo dentro da área da manada: seco, plano e longe de caçadores */
   #lugar() { const f = this.M.f, N = f.nav, ok = (k) => this.t.bioma(...Object.values(N.pos(k))) > 0.6; let m = null; for (let k = 0; k < 5; k++) { const p = N.chao(f.r, this.casa, ok); if (!p) break; const h = alturaEm(p.x, p.z); let n = f.r() * 20 - (h > 4 ? 30 : 0); for (const o of f.oncas) if (o.vivo && !o.fora) n += Math.min(40, Math.hypot(o.e.x - p.x, o.e.z - p.z)); if (!m || n > m.n) m = { ...p, n }; } if (m) { this.x = m.x; this.z = m.z; } }
   assusta(de, ferida = false) { if (!de?.e) return; if (this.estado !== 'foge') for (const b of this.L) b.tr = this.M.f.r() * (ferida ? 0.15 : 0.45); this.estado = 'foge'; this.medo = de; this.te = 6 + this.M.f.r() * 4; }

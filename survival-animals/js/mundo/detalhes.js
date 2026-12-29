@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { sorteador, PI2, lerp, suave, clamp } from '../nucleo/util.js';
 import { atmosfera, U } from '../graficos/atmosfera.js';
-import { alturaEm, mataEm, cerradoEm, amazoniaEm, caatingaEm, praiaEm, margemEm, mangueEm, serraEm, vulcanicoEm, litoralEm, brejoEm, marEm, savanaEm, normalEm, dentroDe, LIM } from './relevo.js';
+import { alturaEm, mataEm, cerradoEm, amazoniaEm, caatingaEm, praiaEm, margemEm, mangueEm, serraEm, vulcanicoEm, litoralEm, brejoEm, marEm, savanaEm, normalEm, dentroDe, noCovil, LIM } from './relevo.js';
 import { colide } from './colisao.js';
 import { Forma, lin } from '../fauna/miudos.js';
 
@@ -21,7 +21,7 @@ const FORMAS = {
   libelula: () => { const c = lin('#1f6f78'), a = lin('#cfe0e0'), f = new Forma().bola([0, 0, 0.012], 0.007, 0.007, 0.013, c, c, 6, 4).tubo([[0, 0, 0], [0, 0.002, -0.062]], 0.0045, 0.0022, c, 4); for (const s of [1, -1]) for (const z of [0.010, -0.004]) f.folha([[0, 0.004, z], [s * 0.030, 0.006, z + 0.010], [s * 0.060, 0.006, z + 0.004], [s * 0.052, 0.006, z - 0.006]], a, [0, 0.5, 1, 1]); return f.fecha(); },
 };
 /** textura das pegadas: à esquerda a pata da onça, à direita a mão do crocodilo */
-function texPegada() {
+export function texPegada() {
   const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d'), e = (px, py, a, b, r = 0) => { x.beginPath(); x.ellipse(px, py, a, b, r, 0, PI2); x.fill(); }; x.fillStyle = '#fff'; e(32, 41, 13, 10); e(25, 45, 7, 7); e(39, 45, 7, 7); for (const [px, py, r] of [[14, 27, -0.5], [25, 17, -0.15], [39, 17, 0.15], [50, 27, 0.5]]) e(px, py, 5.6, 8, r);
   x.translate(64, 0); e(32, 42, 10, 8); x.strokeStyle = '#fff'; x.lineCap = 'round'; for (const [a, l] of [[-1.15, 20], [-0.6, 26], [0, 29], [0.6, 26], [1.15, 20]]) { x.lineWidth = 6.5; x.beginPath(); x.moveTo(32, 42); x.lineTo(32 + Math.sin(a) * l, 42 - Math.cos(a) * l); x.stroke(); x.lineWidth = 2.5; x.beginPath(); x.moveTo(32 + Math.sin(a) * l, 42 - Math.cos(a) * l); x.lineTo(32 + Math.sin(a) * (l + 6), 42 - Math.cos(a) * (l + 6)); x.stroke(); } const t = new THREE.CanvasTexture(c); t.generateMipmaps = true; return t;
 }
@@ -38,7 +38,7 @@ export class Detalhes {
   }
   aplicaQualidade(q) { this.f = q.arbustos > 0 ? clamp((q.distAnimais ?? 62) / 85, 0.6, 1.4) : 0.6; this.R = 20 * this.f + 4; this.ult.x = 1e9; }
   /** ossadas fixas nas terras secas e perto do vulcão */
-  #ossadas() { const r = this.r; let n = 0; for (let k = 0; k < 4000 && n < 30; k++) { const x = lerp(LIM.x0 + 10, LIM.x1 - 10, r()), z = lerp(LIM.z0 + 10, LIM.z1 - 10, r()), h = alturaEm(x, z); if (h < 0.6 || h > 12 || caatingaEm(x, z) * 1.2 + cerradoEm(x, z) * 0.6 + savanaEm(x, z) * 1.1 + vulcanicoEm(x, z) * 0.8 < 0.55 + r() * 0.5 || colide(x, z, 1.3, h, h + 1, emp)) continue; normalEm(x, z, _n); if (_n.y < 0.95) continue; this.#poe(this.osso, n++, x, h - 0.03, z, r() * PI2, 0.8 + r() * 0.75, _n); } this.ossos = Array.from({ length: n }, (_, i) => this.osso.instanceMatrix.array.slice(16 * i, 16 * i + 16)); this.osso.count = 0; }
+  #ossadas() { const r = this.r; let n = 0; for (let k = 0; k < 4000 && n < 30; k++) { const x = lerp(LIM.x0 + 10, LIM.x1 - 10, r()), z = lerp(LIM.z0 + 10, LIM.z1 - 10, r()), h = alturaEm(x, z); if (h < 0.6 || h > 12 || caatingaEm(x, z) * 1.2 + cerradoEm(x, z) * 0.6 + savanaEm(x, z) * 1.1 + vulcanicoEm(x, z) * 0.8 < 0.55 + r() * 0.5 || noCovil(x, z) || colide(x, z, 1.3, h, h + 1, emp)) continue; normalEm(x, z, _n); if (_n.y < 0.95) continue; this.#poe(this.osso, n++, x, h - 0.03, z, r() * PI2, 0.8 + r() * 0.75, _n); } this.ossos = Array.from({ length: n }, (_, i) => this.osso.instanceMatrix.array.slice(16 * i, 16 * i + 16)); this.osso.count = 0; }
   #poe(I, i, x, y, z, a, k, n = null) { _q.setFromAxisAngle(CIMA, a); if (n) _q.premultiply(_q2.setFromUnitVectors(CIMA, n)); I.setMatrixAt(i, _m.compose(_p.set(x, y, z), _q, _s.set(k, k, k))); }
   /** espalha flores e cogumelos nas células em volta da câmera; a posição sai do próprio lugar, então nada muda quando se volta */
   #espalha(cx, cz) {
@@ -50,7 +50,7 @@ export class Detalhes {
     for (const [I, n] of [[this.flor, nf], [this.cog, nc]]) { I.count = n; I.instanceMatrix.needsUpdate = true; I.instanceColor.needsUpdate = true; }
   }
   /** marca de pata no chão mole; `tipo` 0 onça, 1 crocodilo */
-  pegada(x, z, rumo, tam, tipo) { const h = alturaEm(x, z); if (h < 0.03 || h > 1.25) return; const mole = Math.max(praiaEm(x, z), 1 - suave(1.5, 7, margemEm(x, z)), 0.9 * (this.j.clima?.v.chuva ?? 0)); if (mole < 0.45) return; const i = this.ip; this.ip = (i + 1) % NP; normalEm(x, z, _n); this.#poe(this.pg, i, x, h + 0.008, z, rumo + Math.PI, tam, _n); this.pe[2 * i] = tipo; this.pe[2 * i + 1] = U.uTempo.value; this.pg.count = Math.max(this.pg.count, i + 1); this.pg.instanceMatrix.needsUpdate = true; this.aPe.needsUpdate = true; }
+  pegada(x, z, rumo, tam, tipo, forte = false) { const h = alturaEm(x, z); if (h < 0.03 || (h > 1.25 && !forte)) return; const mole = forte ? 1 : Math.max(praiaEm(x, z), 1 - suave(1.5, 7, margemEm(x, z)), 0.9 * (this.j.clima?.v.chuva ?? 0)); if (mole < 0.45) return; const i = this.ip; this.ip = (i + 1) % NP; normalEm(x, z, _n); this.#poe(this.pg, i, x, h + (forte ? 0.045 : 0.008), z, rumo + Math.PI, tam, _n); this.pe[2 * i] = tipo; this.pe[2 * i + 1] = U.uTempo.value; this.pg.count = Math.max(this.pg.count, i + 1); this.pg.instanceMatrix.needsUpdate = true; this.aPe.needsUpdate = true; }
   atualiza(dt, P, submersa) {
     this.grupo.visible = !submersa; if (submersa) return; if (Math.hypot(P.x - this.ult.x, P.z - this.ult.z) > 3) { this.ult.x = P.x; this.ult.z = P.z; this.#espalha(P.x, P.z); } this.t += dt; const r = this.r, vt = 0.4 + 1.3 * (U.uVento?.value ?? 0.4), t = this.t;
     { const I = this.folha, n = Math.round(46 * Math.min(1, this.f)); let c = 0; const mt = mataEm(P.x, P.z) * (1 - caatingaEm(P.x, P.z) * 0.5); for (let i = 0; i < n; i++) { const f = this.fl[i]; if (f.y < alturaEm(f.x, f.z) + 0.02 || Math.hypot(f.x - P.x, f.z - P.z) > 17) { if ((f.t -= dt) > 0) continue; f.t = r() * 5; if (r() > mt * 0.8 + 0.05) continue; const a = r() * PI2, d = 3 + r() * 13, x = P.x + Math.cos(a) * d, z = P.z + Math.sin(a) * d; if (mataEm(x, z) < 0.3) { f.y = -99; continue; } Object.assign(f, { x, z, y: Math.max(alturaEm(x, z), 0) + 3.5 + r() * 3.5, vy: 0.45 + r() * 0.35, a: r() * PI2, cor: r() }); } f.y -= f.vy * dt; f.a += dt * 1.3; const s = Math.sin(t * 2.1 + f.f); f.x += (s * 0.55 + vt * 0.35) * dt; f.z += (Math.cos(t * 1.7 + f.f) * 0.5 + vt * 0.18) * dt; _e.set(0.9 * s, f.a, 0.8 * Math.cos(t * 2.6 + f.f)); _q.setFromEuler(_e); I.setMatrixAt(c, _m.compose(_p.set(f.x, f.y, f.z), _q, _s.set(1.1, 1.1, 1.1))); I.setColorAt(c++, _c.set(f.cor < 0.4 ? '#8a7a2e' : f.cor < 0.7 ? '#9a5a26' : '#5f7030')); } I.count = c; if (c) { I.instanceMatrix.needsUpdate = true; I.instanceColor.needsUpdate = true; } }

@@ -9,7 +9,7 @@ import { sorteador, clamp, lerp, amortece, suave, ruido } from '../nucleo/util.j
 const TREME = 8.35, COMECA = 9.5, ACABA = 16.6, FRENTE_S = 165; // horas do jogo e segundos que a lava leva até o mar
 /** ponto de cada calha a uma distância da cratera */
 const naCalha = (L, r) => { const a = anguloLava(L, r); return [V.x + Math.cos(a) * r, V.z + Math.sin(a) * r]; };
-const FOZ = LAVAS.map((L) => naCalha(L, V.r - 2)), FUMAROLAS = [[-9, 3], [6, -5], [12, 6], [-3, 9], [2, -11], [34, -22], [-58, 96], [88, 74]].map(([x, z], i) => (i < 6 ? [592 + x, -74 + z] : [V.x + x, V.z + z]));
+const FOZ = LAVAS.map((L) => naCalha(L, V.r - 2)), FUMAROLAS = [[-9, 3], [6, -5], [12, 6], [-3, 9], [2, -11], [34, -22], [-93, -103], [120, 84]].map(([x, z], i) => (i < 6 ? [592 + x, -74 + z] : [V.x + x, V.z + z]));
 
 export class Vulcao {
   constructor(jogo, q) {

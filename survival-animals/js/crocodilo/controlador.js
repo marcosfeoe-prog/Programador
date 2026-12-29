@@ -40,7 +40,7 @@ export class Controlador {
     }
     // bote: o corpo gira em direção à presa enquanto a boca fecha
     if (this.prato) { const p = this.prato, er = anguloCurto(Math.atan2(p.x - e.x, p.z - e.z) - e.rumo); giroAlvo = Math.abs(er) > 0.10 ? clamp(er * 1.7, -0.8, 0.8) : 0; } // à mesa: vira de frente para a comida
-    let kg = lerp(6.5, 3.4, agua) * (this.agil ?? 1); this.errBote = null; if (this.presa && a.tMordida >= 0 && a.tMordida < 0.36) { const p = this.presa, er = anguloCurto(Math.atan2(p.x - e.x, p.z - e.z) - e.rumo); this.errBote = er; giroAlvo = clamp(er * 7, -2.9, 2.9); kg = 13; } else if (a.tMordida < 0 || a.tMordida >= 0.36) this.presa = null;
+    let kg = lerp(6.5, 3.4, agua) * (this.agil ?? 1); this.errBote = null; if (this.presa && a.tMordida >= 0 && a.tMordida < (a.tBote ?? 0.36)) { const p = this.presa, er = anguloCurto(Math.atan2(p.x - e.x, p.z - e.z) - e.rumo); this.errBote = er; giroAlvo = a.pesado ? clamp(er * 2.4, -0.62, 0.62) : clamp(er * 7, -2.9, 2.9); kg = a.pesado ? 4 : 13; } else if (a.tMordida < 0 || a.tMordida >= (a.tBote ?? 0.36)) this.presa = null;
     e.giro = amortece(e.giro, giroAlvo * (1 - a.deitar * 0.7), kg, dt); e.rumo += e.giro * dt;
     // ---------- velocidade: aceleração progressiva e inércia ----------
     const vmT = (corre ? c.corre : c.anda) * this.vm, vmA = (corre ? c.nadaRapido : c.nada) * this.vm; const sx = Math.sin(e.rumo), cz = Math.cos(e.rumo);
@@ -89,9 +89,9 @@ export class Controlador {
   }
   /** presa: ponto do corpo visado (opcional) — gira o bote na direção dele */
   rugir() { if (!this.a.rugir()) return false; this.a.ocioso = Math.min(this.a.ocioso, 1.5); return true; }
-  morder(presa = null) { if (this.prato) return false; if (this.a.morder()) { this.presa = presa; this.impulso = 0.55; this.a.ocioso = Math.min(this.a.ocioso, 1.5); return true; } return false; }
+  morder(presa = null) { if (this.prato) return false; if (this.a.morder()) { this.presa = presa; this.impulso = this.a.pesado ? 0 : 0.55; this.a.ocioso = Math.min(this.a.ocioso, 1.5); return true; } return false; }
   /** golpe de garra na direção do alvo (ou com a pata oposta à última) */
-  garra(alvo = null) { if (this.prato) return false; const e = this.e, lado = alvo ? (anguloCurto(Math.atan2(alvo.x - e.x, alvo.z - e.z) - e.rumo) >= 0 ? 1 : -1) : 0; if (!this.a.garra(lado)) return false; this.presa = alvo; this.impulso = 0.62; this.a.ocioso = Math.min(this.a.ocioso, 1.5); return true; }
+  garra(alvo = null) { if (this.prato) return false; const e = this.e, er = alvo ? anguloCurto(Math.atan2(alvo.x - e.x, alvo.z - e.z) - e.rumo) : 0, lado = alvo ? (er >= 0 ? 1 : -1) : 0; if (!this.a.garra(lado, Math.abs(er) > 1.7)) return false; this.presa = alvo; this.impulso = this.a.pesado ? 0 : 0.62; this.a.ocioso = Math.min(this.a.ocioso, 1.5); return true; }
   #colisoes(dt) {
     const e = this.e; this.bateu = Math.max(0, this.bateu - dt);
     for (let it = 0; it < 2; it++) {

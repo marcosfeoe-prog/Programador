@@ -37,6 +37,11 @@ export class Audio {
   bolhas(n = 5) { if (!this.ok) return; for (let i = 0; i < n; i++) { const f = 160 + Math.random() * 380; this.#tom('sine', f, f * 2.1, 0.07, 0.09, 0.01, this.direto, Math.random() * 0.7); } }
   respira(esf) { if (!this.ok) return; const v = lerp(0.045, 0.13, esf), d = lerp(1.5, 0.55, esf); this.#ruido('bandpass', 420, 760, 1.1, v, d, d * 0.45, this.fx); this.#ruido('bandpass', 620, 240, 0.9, v * 1.25, d * 1.25, d * 0.25, this.fx, d * 1.08); this.#ruido('lowpass', 130, 80, 2.2, v * 1.2, d, d * 0.4, this.fx, d * 1.1, this.marrom); }
   bufa() { if (this.ok) { this.#ruido('bandpass', 900, 300, 0.7, 0.42, 0.75, 0.05); this.#ruido('lowpass', 170, 90, 2, 0.35, 0.9, 0.1, this.fx, 0.05, this.marrom); } }
+  /** passo de 30 toneladas: mais sentido do que ouvido */
+  abalo(v, f = 1) { if (!this.ok || v < 0.03) return; this.#tom('sine', 46, 21, Math.min(1, 0.95 * v * f), 0.62, 0.008); this.#tom('sine', 74, 30, 0.38 * v * f, 0.26, 0.004); this.#ruido('lowpass', 190, 48, 0.9, Math.min(1, 0.85 * v * f), 0.75, 0.012, this.fx, 0, this.marrom); for (let i = 0; i < 3; i++) this.#ruido('bandpass', 700 + Math.random() * 700, 320, 2, 0.07 * v * f, 0.10, 0.004, this.fx, 0.08 + Math.random() * 0.4); }
+  bufo(v = 1) { if (!this.ok || v < 0.03) return; this.#ruido('bandpass', 210, 90, 0.7, 0.75 * v, 1.5, 0.16, this.fx, 0, this.marrom); this.#ruido('bandpass', 900, 420, 0.6, 0.12 * v, 1.2, 0.18); }
+  preparaTitan(v = 1) { if (!this.ok) return; this.#ruido('lowpass', 120, 320, 1.2, 0.85 * v, 0.62, 0.30, this.fx, 0, this.marrom); this.#tom('sawtooth', 26, 41, 0.16 * v, 0.6, 0.28); }
+  mordidaTitan(v = 1) { if (!this.ok) return; this.#ruido('bandpass', 1500, 420, 0.9, 0.95 * v, 0.11, 0.001); this.#tom('triangle', 120, 34, 0.95 * v, 0.34, 0.001); this.#ruido('lowpass', 300, 60, 0.8, 0.9 * v, 0.5, 0.002, this.fx, 0, this.marrom); this.#ruido('lowpass', 220, 60, 0.8, 0.5 * v, 1.3, 0.03, this.eco, 0.08, this.marrom); }
   batida(f) { if (this.ok) { this.#tom('sine', 95, 38, 0.4 * clamp(f / 3, 0.3, 1), 0.2); this.#ruido('lowpass', 700, 150, 0.8, 0.25, 0.2); } }
 
   // ---- combate, animais próximos e recompensas ----

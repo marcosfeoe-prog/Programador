@@ -14,14 +14,18 @@ export const TEMPOS = {
   neve: { nome: 'Neve', cob: 0.96, sol: 0.24, amb: [0.86, 0.92, 1.0], nevoa: 2.5, vento: 0.8, mar: 0.22, neve: 1, dy: 0, calor: 0.10, graus: -2 },
   calor: { nome: 'Calor intenso', cob: 0, sol: 1.14, amb: [1.06, 1.02, 0.95], nevoa: 1.0, vento: 0.55, mar: 0.10, dy: 1.15, calor: 1.3, graus: 41, seca: 1 },
 };
+let semente = 0, desvio = 0;
+/** cada vida tem a sua sequência de dias de sol, chuva, neve e erupção */
+export function semeiaClima(s) { semente = s; desvio = s ? s % 5 : 0; }
 /** dias em que Gargantula entra em erupção, em um ciclo de 30 dias */
 export const ERUPCOES = [3, 9, 13, 16, 24];
-export const diaDoCiclo = (d) => ((d - 1) % 30 + 30) % 30 + 1;
+export const diaDoCiclo = (d) => ((d - 1 + desvio) % 30 + 30) % 30 + 1;
 export const temErupcao = (d) => ERUPCOES.includes(diaDoCiclo(d));
-// os primeiros dias mostram um pouco de tudo; depois o tempo é sorteado, sempre igual para o mesmo dia
+// os primeiros dias mostram um pouco de tudo, em ordem diferente a cada vida; depois o tempo é sorteado, sempre igual para o mesmo dia
 const INICIO = ['sol', 'chuva', 'sol', 'nublado', 'calor', 'tempestade', 'neve', 'sol', 'nublado', 'chuva', 'calor', 'tempestade', 'sol', 'neve'];
+const inicial = (d) => (d === 1 ? ['sol', 'sol', 'nublado', 'sol', 'calor'][semente % 5] : INICIO[(d - 1 + (semente % 11)) % INICIO.length]);
 const PESOS = [['sol', 0.30], ['nublado', 0.18], ['chuva', 0.20], ['tempestade', 0.11], ['calor', 0.12], ['neve', 0.09]];
-export function tempoDoDia(d) { if (d <= INICIO.length) return INICIO[Math.max(0, d - 1)]; if (temErupcao(d)) return d % 2 ? 'sol' : 'nublado'; let x = sorteador(d * 7919 + 13)(); for (const [n, p] of PESOS) if ((x -= p) < 0) return n; return 'sol'; }
+export function tempoDoDia(d) { if (d <= INICIO.length) return inicial(Math.max(1, d)); if (temErupcao(d)) return d % 2 ? 'sol' : 'nublado'; let x = sorteador(d * 7919 + 13 + semente * 31)(); for (const [n, p] of PESOS) if ((x -= p) < 0) return n; return 'sol'; }
 
 const CAMPOS = ['cob', 'sol', 'nevoa', 'vento', 'mar', 'chuva', 'neve', 'dy', 'calor', 'graus', 'escuro', 'raios', 'seca'];
 export class Clima {

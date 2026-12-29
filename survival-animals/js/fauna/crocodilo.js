@@ -7,24 +7,26 @@
 import { clamp, lerp, suave, amortece, anguloCurto } from '../nucleo/util.js';
 import { alturaEm } from '../mundo/relevo.js';
 import { colide } from '../mundo/colisao.js';
-import { Animador } from '../crocodilo/animador.js';
+import { criaAnimadorCroc } from '../crocodilo/titan_anim.js';
 import { Controlador } from '../crocodilo/controlador.js';
 import { FASES, porteDe, vidaDe, danoDe, saciedade, cabe } from '../jogo/crescimento.js';
 import { Boca, engoleInteira } from './boca.js';
 import { CONTRA, chance, ousadia } from './juizo.js';
 import { passo as sangra } from '../jogo/sangue.js';
 
-export const ROTULO = { patrulha: 'patrulhando', boia: 'à espreita', sol: 'tomando sol', seguir: 'com o grupo', caca: 'caçando', comer: 'comendo', ameaca: 'ameaçando', luta: 'lutando', fuga: 'fugindo', vitoria: 'venceu a disputa', invasao: 'invadindo território', socorro: 'protegendo', morto: 'abatido', mesa: 'comendo', busca: 'buscando comida', leva: 'levando comida', corte: 'cortejando', ninho: 'cuidando do ninho', investe: 'avançando sobre o invasor', guarda: 'guardando o ninho', ladrao: 'rondando um ninho', atende: 'respondendo ao chamado', observa: 'observando', recua: 'se afastando', procura: 'procurando', descansa: 'recuperando o fôlego', esconde: 'escondido', cuida: 'cuidando da ninhada', cena: '' };
+export const ROTULO = { patrulha: 'patrulhando', boia: 'à espreita', sol: 'tomando sol', seguir: 'com o grupo', caca: 'caçando', comer: 'comendo', ameaca: 'ameaçando', luta: 'lutando', fuga: 'fugindo', vitoria: 'venceu a disputa', invasao: 'invadindo território', socorro: 'protegendo', morto: 'abatido', mesa: 'comendo', busca: 'buscando comida', leva: 'levando comida', corte: 'cortejando', ninho: 'cuidando do ninho', investe: 'avançando sobre o invasor', guarda: 'guardando o ninho', ladrao: 'rondando um ninho', atende: 'respondendo ao chamado', observa: 'observando', recua: 'se afastando', procura: 'procurando', descansa: 'recuperando o fôlego', esconde: 'escondido', cuida: 'cuidando da ninhada', dorme: 'dormindo', cena: '' };
 /** jeito de viver de quem não está em um grupo */
 export const JEITO = { territorial: 'territorial', calmo: 'solitário' };
 const QUIETO = ['patrulha', 'boia', 'sol', 'seguir', 'cuida'], ATENTO = [...QUIETO, 'caca', 'comer', 'busca', 'ninho', 'guarda', 'vitoria', 'invasao', 'atende', 'descansa', 'procura'], HOSTIL = ['luta', 'ameaca', 'investe'];
 const emp = { x: 0, z: 0 }; let serie = 0;
+/** `b` é adulto de uma espécie que `a` não enfrenta (Mortheiro para quase todos; Orodormeu para todos) */
+export const temido = (b, a) => (b.m.cfg.temido ?? 0) > (a.m.cfg.temido ?? 0) && b.fase > 2;
 /** pontos do corpo que podem ser mordidos: [posição, raio, multiplicador de dano] */
 export function pontosCroc(T, S, o) { o.length = 0; o.push([T.focinho, 0.15 * S, 1.1], [T.cabeca, 0.26 * S, 1.35], [T.peito, 0.34 * S, 1.1], [T.meio, 0.36 * S, 1], [T.quadril, 0.33 * S, 0.9], [T.caudaMeio, 0.24 * S, 0.6], [T.ponta, 0.12 * S, 0.45]); return o; }
 
 export class CrocIA {
   constructor(f, modelo, { territorio, pts = 420, grupo = null, agress = 0.5, jeito = '', sexo = 'M', lar = null, x, z }) {
-    this.tipo = 'croc'; this.id = 'c' + ++serie; this.f = f; this.m = modelo; this.anim = new Animador(modelo); this.ctl = new Controlador(modelo, this.anim, alturaEm); this.especie = modelo.id; this.nome = modelo.cfg.nome; this.territorio = territorio; this.agress = agress; this.jeito = jeito; this.sexo = sexo; this.lar = lar ?? { x: territorio?.x ?? x, z: territorio?.z ?? z, r: 30 }; this.boca = new Boca(this, f); this.boca.liga(); this.grupo = grupo; if (grupo) grupo.membros.push(this); this.var = 0.95 + f.r() * 0.07;
+    this.tipo = 'croc'; this.id = 'c' + ++serie; this.f = f; this.m = modelo; this.anim = criaAnimadorCroc(modelo); this.ctl = new Controlador(modelo, this.anim, alturaEm); this.especie = modelo.id; this.nome = modelo.cfg.nome; this.territorio = territorio; this.agress = agress; this.jeito = jeito; this.sexo = sexo; this.lar = lar ?? { x: territorio?.x ?? x, z: territorio?.z ?? z, r: 30 }; this.boca = new Boca(this, f); this.boca.liga(); this.grupo = grupo; if (grupo) grupo.membros.push(this); this.var = 0.95 + f.r() * 0.07;
     this.pts = pts; this.medidas(true); this.ctl.eventos = { respingo: (a, b, q) => f.respinga(a, b, q * 0.8 * Math.min(1, this.S)) }; this.anim.eventos = { pisar: (l, x, z) => { if ((this.dCam ?? 99) < 26 && this.e.submerso < 0.4) f.j.detalhes?.pegada(x, z, this.e.rumo, 0.30 * this.corpo, 1); }, estalo: () => f.morde(this), rugido: () => f.rugido(this), garra: (l) => f.arranha(this, l) }; this.ent = { mx: 0, my: 0, correr: false, mergulhar: false, subir: false }; this.nasce(x, z);
   }
   /** tamanho, vida, dano e temperamento conforme a fase; `ja` aplica de uma vez, senão cresce aos poucos */
@@ -94,7 +96,7 @@ export class CrocIA {
   /** primeira reação: defender a cria, sair do caminho de alguém maior, responder a um ataque ou parar para observar */
   #reage({ b, d }) {
     const f = this.f, J = f.justica, p = chance(this, b) * ousadia(this), junto = d < this.#pessoal(b), contra = HOSTIL.includes(b.estado) && b.alvo === this, livre = () => { if (this.boca.carga) this.boca.larga(); else if (this.boca.prato) this.boca.para(); this.paraFilho = null; };
-    if (b.especie === 'mortheiro' && b.fase > 2 && this.especie !== 'mortheiro' && (b.dominante || b.comprimento > this.comprimento * 1.1)) { if (d < 13 + b.corpo * 2) { if (contra || d < 7) this.foge(b, 16); else this.recua(b); return true; } return false; } // ninguém encara um Mortheiro adulto
+    if (temido(b, this) && (b.dominante || b.comprimento > this.comprimento * 1.1)) { if (d < 13 + b.corpo * 2) { if (contra || d < 7) this.foge(b, 16); else this.recua(b); return true; } return false; } // ninguém encara um Mortheiro adulto, e nem um Mortheiro encara o Orodormeu
     if (this.estado === 'atende' && !(junto && contra)) return false; // a caminho de um par, só se defende
     { const N = this.grupo?.ninho; if (N && this.fase > 2 && p > 0.24 && J.pode(this, b, true) && ((b.estado === 'ladrao' && b.alvo === N) || (b.rouba ?? 0) > f.t || (['guarda', 'cuida'].includes(this.estado) && b.fase > 0 && Math.hypot(b.e.x - N.e.x, b.e.z - N.e.z) < 5 + b.corpo))) { livre(); this.muda(d > 9 ? 'investe' : 'luta', b); this.mob = true; return true; } } // defesa do ninho
     if (this.cuida && b.alvo === this.cuida && p > 0.15) { livre(); this.muda(d > 12 ? 'investe' : 'luta', b); this.mob = true; return true; } // defende o filhote que adotou
@@ -114,7 +116,7 @@ export class CrocIA {
   }
   /** cercado por vários ao mesmo tempo, até um gigante recua; o Mortheiro não */
   #cercado(dt) {
-    if (this.especie === 'mortheiro' || this.fase < 3) return false; const f = this.f; let n = 0, S = 0, p = null; for (const c of f.crocs) { if (c === this || !c.vivo || c.alvo !== this || !HOSTIL.includes(c.estado)) continue; const d = this.distancia(c); if (d > 9 + this.corpo * 3) continue; n++; S += Math.sqrt(c.hp * c.dano); if (!p || d < p.d) p = { c, d }; }
+    if (this.m.cfg.temido || this.fase < 3) return false; const f = this.f; let n = 0, S = 0, p = null; for (const c of f.crocs) { if (c === this || !c.vivo || c.alvo !== this || !HOSTIL.includes(c.estado)) continue; const d = this.distancia(c); if (d > 9 + this.corpo * 3) continue; n++; S += Math.sqrt(c.hp * c.dano); if (!p || d < p.d) p = { c, d }; }
     const k = S * S / Math.max(1, this.hp * this.dano) * (1 + (1 - this.hp / this.hpMax)); if (n >= 3 && k > 0.45) this.medoG += dt * Math.min(0.20, 0.05 + 0.05 * k); else if (n === 2 && k > 1.6) this.medoG += dt * 0.09; else this.medoG = Math.max(0, this.medoG - dt * 0.12); if (this.medoG < 1) return false; this.medoG = 0; f.derrota(this, p.c, false); this.foge(p.c, 40); f.eventos.espantado?.(this, n, p.c); return true;
   }
   /** espertos e famintos, os menores rondam ninhos alheios; só entram se nenhum bicho grande estiver por perto */
@@ -168,7 +170,7 @@ export class CrocIA {
 
   atualiza(dt) {
     const f = this.f, e = this.e, n = this.ent, r = f.r; this.tE += dt; this.tHit += dt; this.tMord = Math.max(0, this.tMord - dt); this.submisso = Math.max(0, this.submisso - dt); n.mx = 0; n.my = 0; n.correr = n.mergulhar = n.subir = false; let am = 0, boca = 0;
-    if (!this.vivo) return this.#morto(dt);
+    if (!this.vivo) return this._morto(dt);
     if (this.fase < 4 && this.fome < 0.75 && !this.sangra) { const a = this.fase; this.pts += dt * 0.030; if (porteDe(this.m.cfg, this.pts).fase > a) f.cresceu(this, a + 1); } this.medidas(false, dt); this.fome = Math.min(1, this.fome + dt / (f.escuro > 0.5 ? 130 : 190)); if (f.escuro > 0.5 && this.estado === 'sol') this.muda('patrulha');
     if ((this.tRug -= dt) < 0 && this.fase > 0) { this.tRug = (this.dominante ? 55 : this.alfa ? 70 : 130) * (0.7 + f.r()); if (QUIETO.includes(this.estado) && !this.boca.ocupada && (this.dominante || this.alfa || f.r() < (f.epoca && this.fase > 3 ? 0.8 : 0.4))) this.ruge(); if (f.epoca && this.fase > 3) this.tRug *= 0.55; } if (this.anim.tRugido >= 0 && e.submerso > 0.2) n.subir = true;
     this.frio = this.estado === 'sol' && this.passoE === 2 ? Math.max(0, this.frio - dt / 60) : Math.min(1, this.frio + dt / (e.nadar > 0.5 ? 130 : 400)); if (this.tHit > 9 && !(this.sangra?.n > 0.06) && this.hp < this.hpMax) { this.hp = Math.min(this.hpMax, this.hp + this.hpMax * dt * (this.estado === 'sol' ? 0.03 : 0.009)); this.m.uFerida.value = clamp(1.1 * (1 - this.hp / this.hpMax), 0, 1); }
@@ -189,7 +191,7 @@ export class CrocIA {
       case 'seguir': {
         const L = a; if (!L?.vivo || !this.grupo || f.guia(this) !== L) { this.muda('patrulha'); break; } const k = Math.max(1, this.grupo.membros.filter((m) => m !== L).indexOf(this) + 1), l = k % 2 ? 1 : -1, fila = Math.ceil(k / 2), tr = 1.2 + 2.9 * fila, la = l * (1.7 + 0.7 * fila), s = Math.sin(L.e.rumo), c = Math.cos(L.e.rumo), x = L.e.x - s * tr + c * la, z = L.e.z - c * tr - s * la, // formação em cunha atrás do líder
           d = Math.hypot(x - e.x, z - e.z);
-        if (HOSTIL.includes(L.estado) && L.alvo?.vivo && this.fase > 1 && (L.jogador || (this.agress > 0.3 && L.tHit < 7)) && this.hp > this.hpMax * 0.45 && (L.alvo.especie !== 'mortheiro' || this.especie === 'mortheiro') && f.equipe(this, L.alvo) > 0.7 && f.justica.pode(this, L.alvo, true)) { this.muda(this.distancia(L.alvo) > 14 ? 'investe' : 'luta', L.alvo); this.mob = true; break; } if (L.estado === 'caca' && L.alvo?.vivo && this.fome > 0.3 && this.distancia(L) < 18) { this.muda('caca', L.alvo); break; }
+        if (HOSTIL.includes(L.estado) && L.alvo?.vivo && this.fase > 1 && (L.jogador || (this.agress > 0.3 && L.tHit < 7)) && this.hp > this.hpMax * 0.45 && !temido(L.alvo, this) && f.equipe(this, L.alvo) > 0.7 && f.justica.pode(this, L.alvo, true)) { this.muda(this.distancia(L.alvo) > 14 ? 'investe' : 'luta', L.alvo); this.mob = true; break; } if (L.estado === 'caca' && L.alvo?.vivo && this.fome > 0.3 && this.distancia(L) < 18) { this.muda('caca', L.alvo); break; }
         if (this.ordem === 'patrulhar') { const P = this.grupo.posto ?? L.e; if (!this.meta || Math.hypot(this.meta.x - e.x, this.meta.z - e.z) < 3.5 || (this.tPat = (this.tPat ?? 0) - dt) < 0) { this.meta = f.nav.agua(r, { x: P.x, z: P.z, r: 28 }) ?? { x: P.x, z: P.z }; this.tPat = 26; } this.#vaiPara(this.meta.x, this.meta.z, 0.75); if (e.submerso > 0.3 && this.ctl.oxigenio < 0.5) n.subir = true; break; } // ronda em volta do ponto marcado pelo alfa
         if (this.ordem === 'proteger' || this.ordem === 'cacar') { const N = this.grupo.membros.length || 1, an = k / N * 6.283 + (this.ordem === 'cacar' ? 0.4 : 0.12 * Math.sin(f.t * 0.3)), R = this.ordem === 'cacar' ? 13 : 2.2 + 1.5 * this.corpo + 1.3 * (L.corpo ?? 1), qx = L.e.x + Math.sin(an) * R, qz = L.e.z + Math.cos(an) * R, dq = Math.hypot(qx - e.x, qz - e.z); if (dq > (this.ordem === 'cacar' ? 5 : 1.8)) { this.#vaiPara(qx, qz, clamp(dq / 5, 0.3, 1), dq > 14); this.#nivel(L.e.y); } else if (e.submerso > 0.3 && L.e.submerso < 0.3) n.subir = true; break; } // anel em volta do alfa; na caça, aberto
         if (d > 2.4) { this.#vaiPara(x, z, clamp(d / 5, 0.3, 1), d > 13 || this.chamado > f.t); this.#nivel(L.e.y); } else if (e.submerso > 0.3 && L.e.submerso < 0.3) n.subir = true; break;
@@ -289,8 +291,9 @@ export class CrocIA {
     if (this.m.cfg.garras && !caca && this.fase > 1 && b < 1.25 * this.corpo && er < 1.5 && this.tMord <= 0 && this.anim.tGarra < 0 && r() < 0.45) { if (this.ctl.garra(this.mira)) { if (this.ctl.semAnimacao) f.arranha(this, this.anim.gLado); this.tMord = 0.95 + r() * 0.4; this.tRec = 0.15; } return 0.2; } // de lado ou de frente, as garras
     if (b < (caca ? 0.75 : 0.95) * Math.max(0.3, this.corpo) && er < (caca ? 1.0 : 1.05) && this.tMord <= 0) this.prep = caca ? 0.07 : 0.22; else if (b < 0.25) n.my = 0.3; return 0;
   }
+  _sangra(dt) { return sangra(this, dt, this.f); }
   /** sem vida: o corpo vira um boneco mole na física, boia ou fica caído na margem e serve de alimento */
-  #morto(dt) {
+  _morto(dt) {
     if (!this.naBoca) this.tMorto += dt; const e = this.e, A = this.anim; e.morto = 1; e.ameaca = e.abrirBoca = 0; if (!A.mole) { const g = this.golpe ?? { x: 0, z: 1, lado: 1 }, l = Math.hypot(g.x, g.z) || 1; A.desossa(e, alturaEm, { x: g.x / l, z: g.z / l, f: 1.3, lado: g.lado }); }
     if (this.naBoca) return; const longe = (this.dCam ?? 0) > 75; if (!longe) A.atualiza(dt, e, alturaEm); e.nadar = alturaEm(e.x, e.z) < -0.4 ? 1 : 0; e.submerso = suave(0.1, 0.55, this.ctl.flutua - e.y); if (this.tMorto > 200) this.m.murcha = Math.min(0.09, this.m.murcha + dt * 0.002); if (this.tMorto > 150 && (this.dCam ?? 0) > 40 && !this.m.raiz.visible) this.fora = true; if (this.tMorto > 420) this.fora = true;
   }

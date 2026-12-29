@@ -60,6 +60,10 @@ export const PEDRA_REI = { nome: 'Pedra do Rei', x: -536, z: 166, r: 25, h: 8.6,
 export const VULCAO = { nome: 'Gargantula', x: 700, z: -165, r: 205, cone: 176, alto: 132, boca: 25, fundo: 114, lava: 117.5 };
 /** correntes de lava: ângulo na boca, serpenteio, fase e meia-largura */
 export const LAVAS = [[2.88, 0.30, 0.6, 5.0], [1.35, 0.34, 2.1, 4.2], [-0.95, 0.30, 4.0, 4.4]];
+/** caldeiras velhas na encosta, com o chão plano e a parede de cima quase a pique: [x, z, raio, altura do chão, rumo da saída] */
+export const COVIS = [[-2.356, 'Caldeira do Poente'], [-0.035, 'Caldeira do Nascente'], [0.611, 'Caldeira do Sul']].map(([a, nome]) => ({ nome, a, x: 700 + 140 * Math.cos(a), z: -165 + 140 * Math.sin(a), r: 21, y: 12.5 }));
+/** dentro de uma caldeira velha? (nada nasce ali) */
+export const noCovil = (x, z, m = 4) => x > 560 && COVIS.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < (c.r + m) ** 2);
 export const anguloLava = (L, d) => L[0] + L[1] * Math.sin(d * 0.030 + L[2]) * suave(14, 60, d) + 0.10 * Math.sin(d * 0.083 + L[2] * 2);
 /** ilhotas de coqueiros do arquipélago [x, z, raio, altura] */
 export const ILHOTAS = [[468, -18, 17, 3.0], [500, 88, 14, 2.4], [560, 48, 20, 3.8], [610, 112, 12, 2.2], [434, 114, 12, 2.2], [846, 262, 19, 3.6], [786, 312, 13, 2.4]];
@@ -86,7 +90,7 @@ export const FLUXO = { C: 6, nx: Math.ceil((NX - 1) / 6), nz: Math.ceil((NZ - 1)
 /** `prog(f)` é chamado entre faixas de linhas para a tela de carregamento continuar viva */
 // O relevo sai sempre igual das mesmas contas. Depois da primeira vez ele fica guardado no aparelho (IndexedDB) e as próximas aberturas
 // pulam essa etapa. Sem permissão para guardar, o jogo apenas calcula de novo.
-const VERSAO_MAPA = '1.3-a', tudo = () => ({ altura, margem, normais, praia, mata, brejo, cerrado, mangue, amazonia, caatinga, litoral, mar, vulcanico, serra, recife, savana }); let doCache = false;
+const VERSAO_MAPA = '1.4-a', tudo = () => ({ altura, margem, normais, praia, mata, brejo, cerrado, mangue, amazonia, caatinga, litoral, mar, vulcanico, serra, recife, savana }); let doCache = false;
 const banco = () => new Promise((ok, no) => { const r = indexedDB.open('survival-animals', 1); r.onupgradeneeded = () => r.result.createObjectStore('mapa'); r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => no(r.error); });
 async function leCache() {
   const db = await banco(); try { const v = await new Promise((ok, no) => { const q = db.transaction('mapa').objectStore('mapa').get(VERSAO_MAPA); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); if (!v?.fluxo) return false; const T = tudo(); for (const k in T) if (v[k]?.length !== T[k].length) return false; for (const k in T) T[k].set(v[k]); FLUXO.v = v.fluxo; return true; } finally { db.close(); }
@@ -141,6 +145,7 @@ function cone(x, z, d, dv) { // encosta côncava com ravinas, cratera e calhas p
   h += suave(26, 44, dv) * suave(0.32, 0.05, q) * 1.5 * (1 - Math.abs(ruido(x * 0.05 + 2, z * 0.05)) * 2.2) ; /* campos de lava antiga, em cordões */
   if (d < V.boca + 6) { const c = d / V.boca + 0.10 * ruido(x * 0.12, z * 0.12); h = lerp(h, V.alto + 2.5 * ruido(x * 0.10 + 5, z * 0.10), suave(1.24, 0.98, c)); h = lerp(h, V.fundo + 1.5 * ruido(x * 0.2, z * 0.2), 1 - suave(0.52, 1.0, c)); }
   if (d > 16) for (const L of LAVAS) { let u = a - anguloLava(L, d); u = Math.atan2(Math.sin(u), Math.cos(u)); const lat = Math.abs(u * d), w = L[3] * (0.75 + 0.55 * d / V.r); if (lat < w * 2.6) h -= (0.6 + 1.5 * suave(20, 60, d)) * Math.exp(-((lat / w) ** 2) * 1.5) * suave(6, 26, dv); }
+  if (d > 100 && d < 186) for (const c of COVIS) { const dx = x - c.x, dz = z - c.z, r2 = dx * dx + dz * dz; if (r2 > 2100) continue; const r = Math.sqrt(r2), fora = (dx * Math.cos(c.a) + dz * Math.sin(c.a)) / Math.max(r, 1), bor = c.r + 2.6 * ruido(x * 0.09 + 3, z * 0.09), t = 1 - suave(bor, bor + lerp(8, 21, suave(-0.1, 0.7, fora)), r); h = lerp(h, c.y + 0.55 * fbm(x * 0.06 + 2, z * 0.06, 2) + 0.12 * Math.max(0, r - 12) * (1 - suave(-0.3, 0.3, fora)) - 1.6 * suave(8, 24, r) * suave(0.3, 0.9, fora), t); }
   return h;
 }
 const LAGOS_SERRA = LAGOAS.filter((l) => l[0] > 380 && l[1] > 200);

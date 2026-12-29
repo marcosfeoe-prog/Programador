@@ -61,14 +61,14 @@ export const MODELOS = {
   },
   mortheiro: {
     arquivo: 'assets/modelos/mortheiro.glb', bytes: 2269780, leve: 'assets/modelos/mortheiro_leve.glb', bytesLeve: 759036,
-    nome: 'Mortheiro', detalhe: 'Mais de 10 toneladas, lento e devastador · 11 m', olhos: [0.216, 0.309, 0.728], grupoMax: 3, labio: -6.2, pressao: 130, comprimento: 11, kg: 7.9, alfaExtra: 0.5, domExtra: 1.5, vida: 2000, dano: 135,
+    temido: 1, nome: 'Mortheiro', detalhe: 'Mais de 10 toneladas, lento e devastador · 11 m', olhos: [0.216, 0.309, 0.728], grupoMax: 3, labio: -6.2, pressao: 130, comprimento: 11, kg: 7.9, alfaExtra: 0.5, domExtra: 1.5, vida: 2000, dano: 135,
     anda: 0.88, corre: 2.4, nada: 1.55, nadaRapido: 3.7, agil: 0.74,
     apoio: 0.800, apoioCorrida: 0.820, deitado: 0.606,
     exc: 0.90, latTras: 0.62, latFrente: 0.74, zTras: 0.03, zFrente: 0.03, abrePe: 6, abreMao: 14, baixaFrente: 0.06, giro: 0.60, pescocoNado: 0.12, emerso: 0.16,
   },
   // segredo do Gargantula: só aparece para o jogador depois de ser encontrado
   orodormeu: {
-    arquivo: 'assets/modelos/orodormeu.glb', bytes: 2442836, leve: 'assets/modelos/orodormeu_leve.glb', bytesLeve: 788172, titan: true, segredo: true,
+    arquivo: 'assets/modelos/orodormeu.glb', bytes: 2442836, leve: 'assets/modelos/orodormeu_leve.glb', bytesLeve: 788172, titan: true, segredo: true, temido: 2,
     nome: 'Orodormeu Giganteus', curto: 'Orodormeu', detalhe: 'O maior animal do jogo: 30 toneladas · 16 m', olhos: [0.30, 0.42, 0.62], grupoMax: 2, garras: true, pressao: 170, comprimento: 16, kg: 7.33, kgMax: 30000, alfaExtra: 1, domExtra: 4, vida: 2500, vidaMax: 2500, dano: 260, danoMax: 350, hemorragia: 2.1,
     anda: 0.92, corre: 2.15, nada: 1.25, nadaRapido: 2.7, agil: 0.62,
     apoio: 1.470, apoioCorrida: 1.500, deitado: 1.080,

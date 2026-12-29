@@ -17,14 +17,14 @@ export const progresso = (pts) => { const i = faseDe(pts); return i === 5 ? 1 : 
 /** pontos por segundo de vida em cada fase, para quem escolhe crescer também com o tempo (≈ 4 dias de jogo até adulto) */
 export const PTS_SEGUNDO = [0.105, 0.098, 0.090, 0.085, 0.060, 0];
 /** peso aproximado em quilos */
-export const pesoDe = (cfg, comp) => (cfg.kg ?? 5.6) * comp ** 3;
+export const pesoDe = (cfg, comp) => Math.min(cfg.kgMax ?? 1e9, (cfg.kg ?? 5.6) * comp ** 3);
 /** tamanho do corpo para uma quantidade de pontos: contínuo, do ovo ao adulto */
 export function porteDe(cfg, pts, alfa = false) {
   const i = faseDe(pts), F = FASES[i]; if (i === 5) return { fase: 5, S: (cfg.comprimento + (cfg.domExtra ?? DOMINANTE.extra)) / cfg.comprimento, robusto: DOMINANTE.robusto, infantil: 0 };
   const p = progresso(pts), G = FASES[i + 1]; return { fase: i, S: i === 4 ? (alfa ? (cfg.comprimento + (cfg.alfaExtra ?? ALFA.extra)) / cfg.comprimento : 1) : lerp(F.porte, G.porte, p), robusto: i === 4 ? 0.06 * p + (alfa ? ALFA.robusto : 0) : -0.05 * F.infantil, infantil: lerp(F.infantil, G.infantil, p) };
 }
-export const vidaDe = (cfg, S, dom) => Math.max(20, Math.round(cfg.vida * (S < 1 ? S ** 1.55 : S * S) * (dom ? DOMINANTE.vida : 1) / 2) * 2);
-export const danoDe = (cfg, S, dom) => cfg.dano * (S < 1 ? S ** 1.15 : S) * (dom ? DOMINANTE.dano : 1);
+export const vidaDe = (cfg, S, dom) => Math.min(cfg.vidaMax ?? 1e9, Math.max(20, Math.round(cfg.vida * (S < 1 ? S ** 1.55 : S * S) * (dom ? DOMINANTE.vida : 1) / 2) * 2));
+export const danoDe = (cfg, S, dom) => Math.min(cfg.danoMax ?? 1e9, cfg.dano * (S < 1 ? S ** 1.15 : S) * (dom ? DOMINANTE.dano : 1));
 /** quanto uma porção (kg aproximados) enche a barriga de um crocodilo de `comp` metros: 0…0,6 */
 export const saciedade = (massa, comp) => clamp(massa / (0.62 * comp ** 1.85), 0.02, 0.6);
 /** cabe inteiro na boca? */
