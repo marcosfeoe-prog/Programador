@@ -33,7 +33,7 @@ export class Jogador {
   /** depois de uma derrota: perde o que juntou na fase atual e recomeça com fome moderada */
   recomeca() { if (this.rp) { this.rp.fome = 1; this.rp.calor = 0.8; return; } const v = this.v; v.pts = FASES[this.fase].pts; v.fome = Math.max(v.fome, 0.45); v.calor = Math.max(v.calor, 0.55); this.#porte(true); this.salva(); }
   novaVida() { if (this.rp) return; this.est.vidas[this.m.id] = { pts: 0, fome: 0.70, calor: 0.62, dias: 0 }; this.#porte(true); this.hp = this.hpMax; this.salva(); }
-  fere(d, de, lado) {
+  fere(d, de, lado = 1) {
     if (!this.vivo || this.imune) return; if (this.boca?.prato && !this.boca.prato.inteira) this.boca.para(); if (!de?.danoFixo) d = Math.min(d, this.hpMax * 0.45); this.hp = Math.max(0, this.hp - d); this.tHit = 0; this.combate = 8; this.agressor = de; this.anim.impacto(lado, clamp(d / (0.14 * this.hpMax), 0.4, 1)); this.anim.ocioso = 0; this.m.uFerida.value = clamp(1.1 * (1 - this.hp / this.hpMax), 0, 1); this.eventos.ferido?.(d, de); if (de) this.j.fauna.alerta(this, de);
     if (this.hp <= 0) { this.#morre(de, lado); }
   }

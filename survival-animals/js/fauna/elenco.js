@@ -15,10 +15,15 @@ const ESPECIES = ['sentinel', 'alligator', 'asiatico', 'pampa', 'austriaco', 'rh
 
 export const novaSemente = () => (Math.floor(Math.random() * 0x7fffffff) ^ (Date.now() & 0xfffffff)) >>> 0 || 1;
 
+/** semente cujo mundo não repete o anterior: outra água de nascimento, outra caldeira e outras terras dos bandos e alcateias */
+export function sementeDiferente(ant, casa = null) {
+  if (!ant) return novaSemente(); const igual = (M) => (casa === null && M.casa === ant.casa ? 3 : 0) + (M.titan.covil === ant.titan.covil ? 3 : 0) + ['onca', 'leao', 'parda', 'lobo'].filter((k) => M.berco[k] === ant.berco[k]).length; let s = 0, n = 99;
+  for (let i = 0; i < 40 && n; i++) { const t = novaSemente() + i, k = igual(sorteiaMundo(t, casa)); if (k < n) { s = t; n = k; } } return s;
+}
 /** mundo de uma vida. `casa`: posição, em TERRITORIOS, da água onde o jogador nasce (0 mantém o Poço da Ilha) */
 export function sorteiaMundo(semente, casa = null) {
   const r = sorteador((semente ^ 0x9e3779b9) >>> 0), um = (L) => L[Math.floor(r() * L.length)], entre = (a, b) => a + (b - a) * r(), mistura = (L) => { L = [...L]; for (let i = L.length - 1; i > 0; i--) { const k = Math.floor(r() * (i + 1)); [L[i], L[k]] = [L[k], L[i]]; } return L; }, sexo = () => (r() < 0.5 ? 'M' : 'F');
-  casa ??= r() < 0.3 ? 0 : um(CASAS); const H = TERRITORIOS[casa], longe = (i, d) => Math.hypot(TERRITORIOS[i].x - H.x, TERRITORIOS[i].z - H.z) > d, cabe = (e, i) => !GRANDES.has(e) || TERRITORIOS[i].r >= 20;
+  casa ??= um(CASAS); const H = TERRITORIOS[casa], longe = (i, d) => Math.hypot(TERRITORIOS[i].x - H.x, TERRITORIOS[i].z - H.z) > d, cabe = (e, i) => !GRANDES.has(e) || TERRITORIOS[i].r >= 20;
 
   // ---------------------------------------------------------------- crocodilos: 16 grupos, 10 dominantes e os solitários
   const livres = mistura(TERRITORIOS.map((_, i) => i).filter((i) => i !== casa && !TERRITORIOS[i].mar && !TERRITORIOS[i].savana && i < 31)), pega = (e, d = 0) => { let k = livres.findIndex((i) => cabe(e, i) && longe(i, d)); if (k < 0) k = livres.findIndex((i) => cabe(e, i)); return k < 0 ? null : livres.splice(k, 1)[0]; };
