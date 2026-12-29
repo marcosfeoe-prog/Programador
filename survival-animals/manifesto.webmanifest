@@ -1,6 +1,7 @@
 {
-  "name": "Crocodile Simulator ALPHA 0.7",
-  "short_name": "Crocodile Sim",
+  "name": "Survival Animals",
+  "short_name": "Survival Animals",
+  "description": "Simulador 3D de sobrevivência animal",
   "lang": "pt-BR",
   "start_url": "./index.html",
   "display": "fullscreen",

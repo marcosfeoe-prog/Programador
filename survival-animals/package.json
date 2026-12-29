@@ -1,0 +1,8 @@
+{
+  "name": "survival-animals",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Survival Animals: simulador 3D de sobrevivência animal no navegador",
+  "scripts": { "start": "node servidor.js" }
+}

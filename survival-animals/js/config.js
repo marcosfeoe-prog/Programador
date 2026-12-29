@@ -1,5 +1,5 @@
-// CROCODILE SIMULATOR — configuração central
-export const VERSAO = 'ALPHA 0.7';
+// SURVIVAL ANIMALS — configuração central
+export const VERSAO = 'Survival Animals 1.0';
 
 export const MODELOS = {
   sentinel: {

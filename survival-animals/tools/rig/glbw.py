@@ -16,7 +16,7 @@ def write(path,prims,nodes=None,skin=None,images=(),materials=None,extras=None,t
             i=add(a,34962,k=='POSITION'); at[k]=i
             if a.dtype.char in 'Bbh' and k not in('JOINTS_0',): ac[i]['normalized']=True
         P.append(dict(attributes=at,indices=add(p['idx'].ravel().astype(np.uint16 if p['idx'].max()<65535 else np.uint32),34963),material=p.get('material',0)))
-    j=dict(asset=dict(version='2.0',generator='crocodile-simulator rig pipeline'),scene=0,meshes=[dict(name='corpo',primitives=P)],accessors=ac,bufferViews=bv)
+    j=dict(asset=dict(version='2.0',generator='survival-animals rig pipeline'),scene=0,meshes=[dict(name='corpo',primitives=P)],accessors=ac,bufferViews=bv)
     if nodes is None: j['nodes']=[dict(mesh=0)]; j['scenes']=[dict(nodes=[0])]
     else:
         j['nodes']=nodes['nodes']; j['scenes']=[dict(nodes=nodes['roots'])]; ibm=add(skin['ibm'].astype(np.float32)); j['skins']=[dict(joints=skin['joints'],inverseBindMatrices=ibm,skeleton=skin['joints'][0])]

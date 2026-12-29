@@ -1,4 +1,4 @@
-// CROCODILE SIMULATOR ALPHA 0.7 — ponto de entrada: carga, laço principal e ligação entre os sistemas.
+// SURVIVAL ANIMALS 1.0 — ponto de entrada: carga, laço principal e ligação entre os sistemas.
 import * as THREE from 'three';
 import { MODELOS, TEXTURAS, QUALIDADES, VERSAO, SKINS, precoDe } from './config.js';
 import { clamp, lerp, suave, pausa, anguloCurto } from './nucleo/util.js';
@@ -17,7 +17,7 @@ import { Vegetacao } from './mundo/vegetacao.js';
 import { Agua } from './mundo/agua.js';
 import { MAR, ondaEm } from './mundo/ondas.js';
 import { Particulas } from './mundo/particulas.js';
-import { Clima, TEMPOS, tempoDoDia, temErupcao } from './mundo/clima.js';
+import { Clima, TEMPOS, tempoDoDia, temErupcao, ERUPCOES, diaDoCiclo } from './mundo/clima.js';
 import { Precipitacao } from './mundo/precipitacao.js';
 import { Vulcao } from './mundo/vulcao.js';
 import { Modelo } from './crocodilo/modelo.js';
@@ -36,7 +36,7 @@ import { Mapa } from './interface/mapa.js';
 import { DiaOnca } from './jogo/dia_onca.js';
 import { Nascimento } from './jogo/nascimento.js';
 
-const CHAVE = 'crocsim.alpha01', ui = new Interface(), audio = new Audio();
+const CHAVE = 'crocsim.alpha01', /* nome antigo de propósito: mantém o progresso de quem já jogava */ ui = new Interface(), audio = new Audio();
 const est = { animal: 'sentinel', qualidade: null, auto: true, vol: 0.8, amb: 1, sens: 1, inv: false, fps: true };
 try { Object.assign(est, JSON.parse(localStorage.getItem(CHAVE) || '{}')); } catch {} if (!MODELOS[est.animal]) est.animal = 'sentinel'; if (!est.skins?.compradas) est.skins = { compradas: [], uso: {} }; est.vidas ??= {}; est.terr ??= [];
 const salva = () => { try { localStorage.setItem(CHAVE, JSON.stringify(est)); } catch {} };
@@ -216,6 +216,7 @@ async function fechaLoja() {
 function abreMapa() {
   const foi = jogo.estado === 'jogando'; if (foi) { jogo.soConfig = true; pausaJogo(false); } ui.abre('mapa'); const m = mis.atual, a = m && mis.rumo(jog, fauna), perto = (c) => c.vivo && jog_d(c) < 60;
   mapa.abre({ eu: ctl.e, toca: inicio, alvo: a, aguas: fauna.donos().map((o) => ({ T: o.T, dono: o.dono?.nome, alfa: o.alfa?.nome, meu: est.terr.includes(o.i) && !o.dono })), erupcao: vulcao.ativo, ninhos: fauna.ninhos.L.filter((n) => n.meu || mapa.viu(n.e.x, n.e.z)).map((n) => ({ x: n.e.x, z: n.e.z, meu: n.meu, p: n.p })), aliados: fauna.npcs.filter((c) => c.vivo && c.grupo !== jog.grupo && fauna.amigos(c, jog)).map((c) => c.e), grupo: (jog.grupo?.membros ?? []).map((c) => c.e), perto: fauna.npcs.filter((c) => perto(c) && c.grupo !== (jog.grupo ?? 0)).map((c) => ({ x: c.e.x, z: c.e.z, cor: c.dominante ? '#f0a050' : c.alfa ? '#8fd6c2' : '#c9b98a' })) });
+  ui.previsao(Array.from({ length: 5 }, (_, i) => { const d = tempo.dia + i, t = i ? tempoDoDia(d) : clima.tipo; return { dia: i === 0 ? 'Hoje' : i === 1 ? 'Amanhã' : `Dia ${d}`, tipo: t, nome: TEMPOS[t].nome, graus: TEMPOS[t].graus, erupcao: temErupcao(d) }; }), VULCAO.nome);
   document.querySelector('#mp-info').textContent = `${tempo.texto} · Dia ${tempo.dia} · ${jog.faseNome}, ${metros(jog.comprimento)} e ${quilos(pesoDe(jog.m.cfg, jog.comprimento))} · ${Math.round(mapa.explorado * 100)}% explorado`;
 }
 function abreMissoes() { const foi = jogo.estado === 'jogando'; if (foi) { jogo.soConfig = true; pausaJogo(false); } const mostra = () => ui.listaMissoes(MISSOES, mis, (id) => { mis.segue(id); mostra(); }); mostra(); ui.abre('missoes'); }

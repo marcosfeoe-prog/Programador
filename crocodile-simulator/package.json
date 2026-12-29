@@ -1,8 +1,0 @@
-{
-  "name": "crocodile-simulator",
-  "version": "0.7.0-alpha",
-  "private": true,
-  "type": "module",
-  "description": "Crocodile Simulator ALPHA 0.7",
-  "scripts": { "start": "node servidor.js" }
-}
