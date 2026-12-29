@@ -33,7 +33,7 @@ import { FASES, porteDe, pesoDe } from './jogo/crescimento.js';
 import { Familia } from './jogo/familia.js';
 import { engoleInteira } from './fauna/boca.js';
 import { Mapa } from './interface/mapa.js';
-import { DiaOnca } from './jogo/dia_onca.js';
+import { DiaOnca, INICIO as INICIO_ONCA } from './jogo/dia_onca.js';
 import { Nascimento } from './jogo/nascimento.js';
 
 const CHAVE = 'crocsim.alpha01', /* nome antigo de propósito: mantém o progresso de quem já jogava */ ui = new Interface(), audio = new Audio();
@@ -246,7 +246,7 @@ function ligaOnca() {
   };
 }
 function jogaOnca() {
-  audio.inicia(); telaCheia(); fam.guarda(); fam.desfaz(); jog.boca.larga(); jog.boca.para(); tempo.define(6); tempo.dia = 1; clima.define('sol', true); vulcao.para(); if (!dia.comeca()) return ui.aviso('Não achei uma mata boa para a toca. Tente de novo.', 4);
+  audio.inicia(); telaCheia(); fam.guarda(); fam.desfaz(); jog.boca.larga(); jog.boca.para(); tempo.define(INICIO_ONCA); tempo.dia = 1; clima.define('sol', true); vulcao.para(); if (!dia.comeca()) return ui.aviso('Não achei uma mata boa para a toca. Tente de novo.', 4);
   jog.imune = true; jog.fantasma = true; modelo.raiz.visible = false; ui.mostra('menu', false); ui.mostra('hud', true); ui.modoOnca(true); jogo.estado = 'jogando'; ent.ativo = true; cam.lateral = 0; cam.muda(0, dia.o.e.rumo); cam.alinha(dia.o.e.rumo); cam.pitch = 0.2; ui.orientacao(true); ui.premio('Um dia como onça', 'Cace e leve comida para a toca até 100% antes do anoitecer', 0, 7); setTimeout(() => { if (dia.ativo) ui.dica('Agache para chegar perto sem ser visto e use Pular para atacar', 8); }, 7500);
 }
 function saiOnca() { if (!dia?.ativo) return; dia.termina(); jog.fantasma = false; modelo.raiz.visible = true; ui.modoOnca(false); }

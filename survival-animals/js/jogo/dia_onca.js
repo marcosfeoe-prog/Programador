@@ -5,6 +5,7 @@ import { alturaEm, margemEm, mataEm, biomaEm } from '../mundo/relevo.js';
 import { colide } from '../mundo/colisao.js';
 import { U } from '../graficos/atmosfera.js';
 
+export const INICIO = 6.6; // o sol já saiu
 const FIM = 18.25, emp = { x: 0, z: 0 };
 export class DiaOnca {
   constructor(jogo) { this.j = jogo; this.o = null; this.eventos = {}; }
@@ -28,7 +29,7 @@ export class DiaOnca {
   rugir() { if (this.o.vivo) this.o.anim.esturra(); }
   agachar(v) { this.o.agachaH = v ? 1 : 0; }
   #livre() { const o = this.o; if (o.estado !== 'humano') { o.muda('humano'); } o.e.deita = o.e.dorme = o.e.come = o.e.bebe = 0; this.bebe = 0; }
-  #comeCarne() { const o = this.o; o.fome = Math.max(0, o.fome - o.carne_ * 1.5); o.hp = Math.min(o.hpMax, o.hp + o.hpMax * o.carne_ * 0.6); o.carne_ = 0; this.j.audio.come?.(0.8); this.eventos.comeu?.(); }
+  #comeCarne() { const o = this.o; o.fome = Math.max(0, o.fome - o.carne_ * 2.6); o.hp = Math.min(o.hpMax, o.hp + o.hpMax * o.carne_ * 0.6); o.carne_ = 0; this.j.audio.come?.(0.8); this.eventos.comeu?.(); }
   #naToca() { const o = this.o.e, t = this.toca; return Math.hypot(o.x - t.x, o.z - t.z) < 3.4; }
   #carcaca() { const o = this.o; let m = null; for (const p of this.j.fauna.presas) { if (p.vivo || p.fora || !(p.carne > 0) || p.miudo) continue; let d = 99; for (const [q, r] of p.pontos(o._pt)) d = Math.min(d, Math.hypot(q.x - o.e.x, q.z - o.e.z) - r); if (d < 2.4 && (!m || d < m.d)) m = { p, d }; } return m?.p ?? null; }
   #agua() { const e = this.o.e; for (const d of [0.9, 1.8]) if (alturaEm(e.x + Math.sin(e.rumo) * d, e.z + Math.cos(e.rumo) * d) < -0.02) return true; return false; }
@@ -47,5 +48,5 @@ export class DiaOnca {
   /** para onde a seta aponta: a toca, com comida na boca; senão a presa mais fácil */
   rumo() { const o = this.o, e = o.e, t = this.toca, f = this.j.fauna; if (o.carne_ || t.est !== 'aberta') return { x: t.x, z: t.z, d: Math.hypot(t.x - e.x, t.z - e.z), nome: 'Toca' }; let m = null; for (const b of f.miudos.bichos) if (b.vivo && !b.fora) { const d = Math.hypot(b.e.x - e.x, b.e.z - e.z); if (!m || d < m.d) m = { x: b.e.x, z: b.e.z, d, nome: b.nome }; } for (const p of f.presas) if (!p.vivo && !p.miudo && p.carne > 0 && alturaEm(p.e.x, p.e.z) > -0.4) { const d = Math.hypot(p.e.x - e.x, p.e.z - e.z); if (d < 60 && (!m || d < m.d * 1.4)) m = { x: p.e.x, z: p.e.z, d, nome: 'Carcaça' }; } for (const c of f.npcs) if (c.vivo && c.comprimento < 1.6 && alturaEm(c.e.x, c.e.z) > -0.4) { const d = Math.hypot(c.e.x - e.x, c.e.z - e.z); if (d < 70 && (!m || d < m.d)) m = { x: c.e.x, z: c.e.z, d, nome: 'Filhote de crocodilo' }; } if (!m) { const p = f.nav.praia(e.x, e.z, 120, f.r, null); if (p) m = { x: p.x, z: p.z, d: Math.hypot(p.x - e.x, p.z - e.z), nome: 'Margem do rio' }; } return m; }
   /** dados para as barras do painel */
-  get painel() { const o = this.o; return { hp: o.hp, hpMax: o.hpMax, faseNome: 'Onça-pintada', alfa: false, progresso: clamp((this.j.tempo.h - 6) / (FIM - 6), 0, 1), v: { fome: 1 - o.fome, calor: 1 - o.sede } }; }
+  get painel() { const o = this.o; return { hp: o.hp, hpMax: o.hpMax, faseNome: 'Onça-pintada', alfa: false, progresso: clamp((this.j.tempo.h - INICIO) / (FIM - INICIO), 0, 1), v: { fome: 1 - o.fome, calor: 1 - o.sede } }; }
 }
