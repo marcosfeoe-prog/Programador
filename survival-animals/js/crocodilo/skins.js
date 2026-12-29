@@ -1,9 +1,11 @@
 // Desenho das skins no shader da pele. A textura original dá o relevo das escamas; aqui entram a cor e o padrão.
 // tipos: 0 cor lisa · 1 malhas grandes · 2 listras de tigre · 5 rosetas de onça · 8 dorso mais escuro que os flancos · 9 metal · 12 anéis de cobra-coral · 13 camuflado
 // da 1.0: 15 Geada · 16 Recife · 17 Ametista (facetas) · 18 Pôr do sol · 19 Tubarão-amarelo; especiais: 20 Dragão de Jade · 21 Boitatá · 22 Gargantula · 23 Iara
+// da 1.2: 28 leão (uma cor no corpo, outra na juba) · 29 parda de cor lisa · 30 parda malhada de filhote
 // da onça (1.1): 24 Nevada · 25 Canela · 26 Tigrada · 27 Scar
 // especiais: 3 ossos · 4 Shadow · 6 Magma · 7 Fantasma · 10 Galáxia · 11 Trovão; 14 Abissal tem pontos de luz (brilho próprio)
 export const GLSL_SKIN = /* glsl */`
+/*JUBA*/
 uniform vec4 uCorpoA, uCorpoB; uniform vec3 uOlhoS; varying float vPt; varying vec3 vNob; vec3 gEm = vec3(0.0); float gMet = 0.0;
 float sorte(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 /** pontos espalhados em grade irregular: brilho, sorteio de cada ponto em h */
@@ -26,7 +28,17 @@ vec3 pinta(vec3 cor, float mapaL) {
   float l = mapaL / abs(uSkinP.y), k = uSkinP.z, e = 0.92; vec3 cs = uSkin; if (uSkinP.y < 0.0 && l > 1.0) l = 1.0 + log2(l) * 0.30; // pele de dorso preto e ventre branco: aproxima os extremos
   float ang = atan(vLoc.x, vLoc.y - uCorpoB.x + 0.02), alto = (vLoc.y - uCorpoB.x) / uCorpoB.z;
   if (k > 14.5) { float W = uCorpoB.y, n1 = texture2D(uRuido, vLoc.zy * 0.5 / W * 0.36 + vLoc.x * 0.3).r, h, bar = smoothstep(0.35, 0.85, -vNob.y);
-    if (k > 23.5) { // onça: a pintura natural continua por baixo, mais forte ou mais fraca
+    if (k > 27.5) { // leão e onça-parda
+      vec3 o = uOlhoS, q = vec3(abs(vLoc.x), vLoc.yz); float olho = smoothstep(0.022, 0.012, distance(q, o)), foc = smoothstep(uCorpoA.w - 0.17, uCorpoA.w - 0.03, vLoc.z), lab = foc * smoothstep(0.02, -0.06, vLoc.y - o.y + 0.03), pel = texture2D(uRuido, vLoc.zy * vec2(5.0, 1.8) + vLoc.x * 1.7).g, esc = smoothstep(0.62, 0.30, l); e = 0.55;
+      if (k < 28.5) { float jb = 0.0;
+        #ifdef TEM_JUBA
+          jb = smoothstep(0.12, 0.85, vJuba + 0.25 * (pel - 0.5)) * smoothstep(0.15, 0.7, uJuba);
+        #endif
+        float tufo = smoothstep(uCorpoB.w + 0.40, uCorpoB.w + 0.26, vLoc.z); cs = uSkin * mix(0.82, 1.18, n1) * mix(0.9, 1.1, pel); cs = mix(cs, min(uSkin * 1.35 + 0.02, vec3(0.62)), max(bar * 0.6, lab * 0.8)); cs = mix(cs, uSkin2 * mix(0.62, 1.45, pel) * mix(1.0, 0.72, smoothstep(1.9, 0.4, l)), max(jb, tufo * 0.95)); e = mix(0.55, 0.36, jb); }
+      else if (k < 29.5) { cs = uSkin * mix(0.86, 1.14, n1); cs = mix(cs, uSkin2, max(bar * 0.9, lab * 0.6)); e = 0.78; }
+      else { float ce, r = rosetas(vec2(vLoc.z * 9.5, ang * 2.6 + vPt * vLoc.y * 6.0), ce), an = smoothstep(uCorpoA.x - 0.10, uCorpoA.x - 0.30, vLoc.z) * smoothstep(0.1, 0.5, sin(vLoc.z * 34.0)); cs = mix(uSkin * mix(0.88, 1.14, n1), vec3(0.72, 0.62, 0.50), max(bar * 0.85, lab * 0.5)); cs = mix(cs, uSkin2, max(r * 0.78 * (1.0 - bar) * (1.0 - foc), an * 0.85)); e = 0.74; }
+      if (olho > 0.0) { cs = mix(cs, vec3(0.62, 0.42, 0.10), olho * 0.0); e = mix(e, 1.0, olho); }
+    } else if (k > 23.5) { // onça: a pintura natural continua por baixo, mais forte ou mais fraca
       vec3 o = uOlhoS, q = vec3(abs(vLoc.x), vLoc.yz); float ro = smoothstep(0.75, 0.30, l), olho = smoothstep(0.019, 0.012, distance(q, o + vec3(0.004, 0.002, 0.004))), cab = smoothstep(uCorpoA.z - 0.05, uCorpoA.z + 0.03, vLoc.z);
       if (k > 26.5) { // Scar: pelo castanho, juba escura, focinho claro, olhos verdes e a cicatriz no olho esquerdo
         float ju = smoothstep(uCorpoA.y - 0.30, uCorpoA.y + 0.02, vLoc.z + 0.10 * alto + 0.10 * (n1 - 0.5)) * smoothstep(uCorpoA.z + 0.15, uCorpoA.z + 0.02, vLoc.z - 0.10 * max(alto - 0.6, 0.0)), top = smoothstep(0.55, 0.95, vNob.y) * (1.0 - cab) * smoothstep(0.35, 0.8, alto), fo = smoothstep(uCorpoA.w - 0.20, uCorpoA.w - 0.05, vLoc.z) * smoothstep(0.10, -0.45, vNob.y - 0.2);
