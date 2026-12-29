@@ -11,10 +11,10 @@ const G = Math.PI / 180;
 /** quaternion de uma base ortonormal construída de (x, n) */
 function base(x, n, alvo) { _u.copy(x); _w.crossVectors(_u, n).normalize(); _n.crossVectors(_w, _u); _m.makeBasis(_u, _n, _w); return alvo.setFromRotationMatrix(_m); }
 /** base a partir de frente/cima */
-function baseFC(f, c, alvo) { _w.copy(f).addScaledVector(c, -f.dot(c)).normalize(); _u.crossVectors(c, _w).normalize(); _m.makeBasis(_u, _k.copy(c), _w); return alvo.setFromRotationMatrix(_m); }
+export function baseFC(f, c, alvo) { _w.copy(f).addScaledVector(c, -f.dot(c)).normalize(); _u.crossVectors(c, _w).normalize(); _m.makeBasis(_u, _k.copy(c), _w); return alvo.setFromRotationMatrix(_m); }
 
-const FRENTE = ['lombar', 'torax_1', 'torax_2', 'peito'], PESCOCO = ['pescoco_1', 'pescoco_2', 'cabeca'];
-const NC = 18, HIST = 256, MP = [0.42, 0.34, 0.24], MY = [0.38, 0.34, 0.28], MS = [0.30, 0.36, 0.34];
+export const FRENTE = ['lombar', 'torax_1', 'torax_2', 'peito'], PESCOCO = ['pescoco_1', 'pescoco_2', 'cabeca'];
+export const NC = 18, HIST = 256, MP = [0.42, 0.34, 0.24], MY = [0.38, 0.34, 0.28], MS = [0.30, 0.36, 0.34];
 
 /** velocidade relativa ao porte: filhotes são lentos em m/s, mas rápidos para o tamanho */
 export const velPorte = (S) => (S < 1 ? Math.pow(S, 0.42) : Math.sqrt(S));
@@ -85,7 +85,7 @@ export class Animador {
   }
   reposiciona() { this.histPronto = false; this._cp = false; this.tRugido = -1; if (this.mole) { this.mole.solta(); this.mole = null; } for (const l of this.patas) l.pronto = false; }
 
-  #historico(tau, k) { // rumo (k=0) ou inclinação (k=1) há `tau` segundos
+  _historico(tau, k) { // rumo (k=0) ou inclinação (k=1) há `tau` segundos
     const f = clamp(tau * 60, 0, HIST - 3), i = Math.floor(f), r = f - i, a = (this.hi - i + HIST) % HIST, b = (a - 1 + HIST) % HIST; return lerp(this.hist[2 * a + k], this.hist[2 * b + k], r);
   }
 
@@ -128,7 +128,7 @@ export class Animador {
     const pitch = this.pit.passo(lerp(pSolo, pAgua, nadar), dt, lerp(8, 4.2, nadar));
     const rSolo = Math.atan2(gE - gD, 2 * lar) * 0.75 + Math.sin(this.fase * PI2 + 0.9) * lerp(2.2, 3.6, kr) * G * this.andar, rAgua = clamp(-e.giro * av * 0.10, -0.32, 0.32) + 0.02 * Math.sin(t * 0.77) + (1 - e.submerso) * (e.ondaR ?? 0) * 0.8;
     const rolar = this.rol.passo(lerp(rSolo, rAgua, nadar), dt);
-    const raiz = this.m.raiz; raiz.scale.setScalar(this.S); raiz.position.set(e.x, e.y + gGar * 0.07 * this.S, e.z); raiz.rotation.set(-pitch * (1 - mo) - gGar * 0.17 + this.kCava * 0.07 + mo * 0.06 * Math.sin(t * 0.6), Rumo, rolar + gq * 0.5 + gL * 0.17 * gGar * (1 - 1.5 * this.gS) + this.#mesa(dt, e, nadar) + mo * lerp(0.42, 2.7 + 0.10 * Math.sin(t * 0.5), nadar));
+    const raiz = this.m.raiz; raiz.scale.setScalar(this.S); raiz.position.set(e.x, e.y + gGar * 0.07 * this.S, e.z); raiz.rotation.set(-pitch * (1 - mo) - gGar * 0.17 + this.kCava * 0.07 + mo * 0.06 * Math.sin(t * 0.6), Rumo, rolar + gq * 0.5 + gL * 0.17 * gGar * (1 - 1.5 * this.gS) + this._mesa(dt, e, nadar) + mo * lerp(0.42, 2.7 + 0.10 * Math.sin(t * 0.5), nadar));
 
     // ---------- coluna: ondulação lateral + curva da direção ----------
     const phi = this.fase * PI2, aP = lerp(8.5, 12.5, kr) * G * this.andar * terra, dob = this.dobra.passo(clamp(e.giro * lerp(0.42, 0.5, nadar), -0.62, 0.62), dt, 5.5) + gq * 0.55 + (this._dm ?? 0); this._dm = 0; this.dobras = dob;
@@ -182,14 +182,14 @@ export class Animador {
     let sAc = 0; const th0 = thA;
     for (let i = 0; i < NC; i++) {
       const u = (i + 1) / NC, L = this.segCauda[i]; sAc += L; const tau = sAc / velT;
-      const env = Math.pow(u, 1.15); let th = this.#historico(tau, 0) + (thA - th0) * 0;
+      const env = Math.pow(u, 1.15); let th = this._historico(tau, 0) + (thA - th0) * 0;
       th += (th0 - Rumo) * Math.exp(-u * 4);                                                   // continua o giro do quadril
       th += aW * Math.pow(u, 0.7) * Math.sin(phi - u * 4.2 - 1.6) + aS * env * Math.sin(wN - u * 5.6 - 0.5);  // onda da base à ponta
       th += (0.10 * Math.sin(t * 0.55 - u * 3) + 0.42 * ab * Math.sin(t * 2.1 - u * 3.6)) * u * u * lerp(1, 0.6, nadar) * parado + 0.05 * ruido(t * 0.2 + 3, u) * u;
       th = thA + clamp(th - thA, -0.27, 0.27);
       // vertical: pousa no chão em terra; acompanha a trajetória na água
       const dxs = -Math.sin(th) * L, dzs = -Math.cos(th) * L, g = chao(px + dxs, pz + dzs) + this.raioCauda[Math.min(i + 1, NC - 1)];
-      const rg = Math.asin(clamp((g - py) / L, -0.9, 0.9)); let ra = -this.#historico(tau * 0.8, 1) - 0.05 * (1 - e.submerso) * u; ra = Math.max(ra, rg);
+      const rg = Math.asin(clamp((g - py) / L, -0.9, 0.9)); let ra = -this._historico(tau * 0.8, 1) - 0.05 * (1 - e.submerso) * u; ra = Math.max(ra, rg);
       let ro = lerp(rg, ra, nadar) + ru * 0.16 * Math.sin(Math.min(1, u * 1.6) * Math.PI) ; ro = roA + clamp(ro - roA, -0.24, 0.24); this.rhoC[i] = ro = this._cp ? amortece(this.rhoC[i], ro, 14, dt) : ro; if (ro < rg - 0.02) this.rhoC[i] = ro = Math.min(rg, roA + 0.35);
       rlA *= 0.80; _e.set(ro, th, rlA, 'YXZ'); _q2.setFromEuler(_e); this.cauda[i].quaternion.copy(_q).invert().multiply(_q2); _q.copy(_q2);
       const cr = Math.cos(ro); px += dxs * cr; pz += dzs * cr; py += Math.sin(ro) * L; thA = th; roA = ro; if (i === 8) this.tresPontos.caudaMeio.set(px, py, pz);
@@ -197,14 +197,14 @@ export class Animador {
     this._cp = true; this.tresPontos.ponta.set(px, py, pz);
 
     // ---------- patas ----------
-    this.#patas(dt, e, chao, { duty, offF, f, mov, kr, av, nadar, terra, sx, cz, Rumo, pitch, t });
+    this._patas(dt, e, chao, { duty, offF, f, mov, kr, av, nadar, terra, sx, cz, Rumo, pitch, t });
     raiz.updateMatrixWorld(true);
     const T = this.tresPontos; T.cabeca.setFromMatrixPosition(o.cabeca.matrixWorld); T.focinho.set(0, 0.02, this.focinhoZ * 0.96).applyMatrix4(o.cabeca.matrixWorld); T.peito.setFromMatrixPosition(o.peito.matrixWorld); T.quadril.setFromMatrixPosition(o.quadril.matrixWorld); T.meio.setFromMatrixPosition(o.torax_1.matrixWorld);
-    if (o.boca) this.pBoca.setFromMatrixPosition(o.boca.matrixWorld); if (this.gE > 0.01) this.pGarra.setFromMatrixPosition(o[this.gLado > 0 ? 'dedos_mao_E' : 'dedos_mao_D'].matrixWorld); this.#apontaBoca(dt);
+    if (o.boca) this.pBoca.setFromMatrixPosition(o.boca.matrixWorld); if (this.gE > 0.01) this.pGarra.setFromMatrixPosition(o[this.gLado > 0 ? 'dedos_mao_E' : 'dedos_mao_D'].matrixWorld); this._apontaBoca(dt);
   }
 
   /** linha do tempo da refeição e da presa carregada; devolve a rotação do corpo (giro da morte) */
-  #mesa(dt, e, nadar) {
+  _mesa(dt, e, nadar) {
     const M = (this.me ??= { on: false, a: 0, y: 0, r: 0, e: 0, j: 0, g: 0, seg: 0.2 }), R = this.ref; this.carga = amortece(this.carga, this.levando ? 1 : 0, 9, dt); this.cava = Math.max(0, this.cava - dt); M.y = M.r = M.g = 0; let giro = 0; const alvoE = this.levando ? lerp(0.20, 0.10, nadar) : 0;
     if (!R) { M.a = amortece(M.a, this.alvoBoca ? 1 : 0, 5, dt); M.e = amortece(M.e, alvoE, 5, dt); M.y = this.carga * 0.05 * Math.sin(this.tempo * 1.7); M.on = M.a > 0.002 || Math.abs(M.e) > 0.002 || this.carga > 0.01; return 0; }
     const q0 = R.t, q = (R.t += dt * R.ritmo), ev = (n, t) => { if (q0 < t && q >= t) this.mesaEv?.(n, R); }; M.on = true; const gole = (t0) => { const g = (q - t0) / 0.44; if (g < 0 || g >= R.goles) return 0; const f = g % 1; M.g = Math.max(0, Math.sin((f - 0.45) * Math.PI / 0.55)) * (f > 0.45 ? 1 : 0); return f; };
@@ -221,12 +221,12 @@ export class Animador {
   /** quanto da refeição já passou pela garganta (0…1), para encolher o que está na boca */
   get engolido() { const R = this.ref; if (!R) return 0; const s = R.tipo === 'arranca' ? 0.70 + R.sac + 0.24 + 0.42 : 0.38; return clamp((R.t - s) / (R.goles * 0.44 * 0.8), 0, 1); }
   /** realimentação: corrige o pescoço até a boca encostar no ponto visado */
-  #apontaBoca(dt) {
+  _apontaBoca(dt) {
     const A = this.alvoBoca, k = Math.min(1, dt * 7); if (!A || (this.ref && (this.ref.giro || this.ref.t > 1.7) && this.ref.t > 0.7)) { if (!A) { this.miraP = amortece(this.miraP, 0, 5, dt); this.miraY = amortece(this.miraY, 0, 5, dt); } return; }
     const B = _a.setFromMatrixPosition(this.o.pescoco_1.matrixWorld), F = this.pBoca, dS = Math.hypot(F.x - B.x, F.z - B.z), dA = Math.max(0.05, Math.hypot(A.x - B.x, A.z - B.z)), eP = Math.atan2(A.y - B.y, dA) - Math.atan2(F.y - B.y, dS), eY = anguloCurto(Math.atan2(A.x - B.x, A.z - B.z) - Math.atan2(F.x - B.x, F.z - B.z)); this.miraP = clamp(this.miraP + clamp(eP, -0.5, 0.5) * k, -1.15, 0.7); this.miraY = clamp(this.miraY + clamp(eY, -0.5, 0.5) * k, -0.85, 0.85); this.erroBoca = F.distanceTo(A);
   }
 
-  #patas(dt, e, chao, k) {
+  _patas(dt, e, chao, k) {
     const { duty, offF, f, mov, kr, av, nadar, terra, sx, cz, Rumo, t } = k, cfg = this.cfg, H = this.centro, S = this.S, qR = this.m.raiz.quaternion;
     const off = { HL: 0, HR: 0.5, FL: offF, FR: offF + 0.5 }; let balancando = 0, tenso = 0; for (const l of this.patas) if (l.modo === 'balanco') balancando++;
     const recolhe = this.recolhe = amortece(this.recolhe ?? 0, suave(0.25, 1.1, av), 2.6, dt), dl = this.deitar, nb = suave(0.05, 0.95, nadar);
@@ -263,11 +263,11 @@ export class Animador {
         poe(); if (l.modo === 'apoio') for (let q = 0, D = _t.distanceTo(quadril); q < 10 && l.rol < 1.1 && D > 0.984 * l.L; q++) { l.rol += 0.11; poe(); const n = _t.distanceTo(quadril); if (n >= D) { l.rol -= 0.11; poe(); l.forca = true; break; } D = n; }
         const cima = _c.copy(l.normal).applyAxisAngle(latv, l.rol), frr = _p.copy(fr).applyAxisAngle(latv, l.rol);
         const qPe = _q2.copy(baseFC(frr, cima, _qb).multiply(l.invP));
-        this.#ik(l, quadril, _t, _w.copy(l.polo).applyQuaternion(qR), qPe); if (l.modo === 'apoio') { if (l.dobra > 0.990) l.forca = true; tenso = Math.max(tenso, l.dobra); }
+        this._ik(l, quadril, _t, _w.copy(l.polo).applyQuaternion(qR), qPe); if (l.modo === 'apoio') { if (l.dobra > 0.990) l.forca = true; tenso = Math.max(tenso, l.dobra); }
       }
-      if (nb > 0) this.#remo(l, t, recolhe, e, chao);
+      if (nb > 0) this._remo(l, t, recolhe, e, chao);
       if (nb <= 0) { l.a.quaternion.copy(l.qa); l.b.quaternion.copy(l.qb); l.c.quaternion.copy(l.qc); } else if (nb >= 1) { l.a.quaternion.copy(l.fa); l.b.quaternion.copy(l.fb); l.c.quaternion.copy(l.fc); } else { l.a.quaternion.slerpQuaternions(l.qa, l.fa, nb); l.b.quaternion.slerpQuaternions(l.qb, l.fb, nb); l.c.quaternion.slerpQuaternions(l.qc, l.fc, nb); }
-      const kg = l.tras ? 0 : Math.max(l.lado === this.gLado ? this.gE : 0, this.kCava); if (kg > 0.01) { this.#garras(l, kg, t); l._g = true; } else if (l._g) { l._g = false; l.pronto = false; }
+      const kg = l.tras ? 0 : Math.max(l.lado === this.gLado ? this.gE : 0, this.kCava); if (kg > 0.01) { this._garras(l, kg, t); l._g = true; } else if (l._g) { l._g = false; l.pronto = false; }
       l.d.quaternion.setFromAxisAngle(l.eixoPe, l.dedos0 - l.rol * 0.8 * (1 - nb) - kg * 0.45);
     }
     this.abaixa = amortece(this.abaixa, suave(0.955, 1.0, tenso) * 0.10 * this.cApoio * terra, 9, dt);   // pernas muito esticadas: o corpo baixa um pouco
@@ -276,14 +276,14 @@ export class Animador {
   }
 
   /** pata dianteira livre do chão: golpe de garra ou escavação, em direções do tórax */
-  #garras(l, k, t) {
+  _garras(l, k, t) {
     const s = l.lado, golpe = l.lado === this.gLado && this.gE > 0.01, q = golpe ? this.gS : 0.5 + 0.5 * Math.sin(t * 8.2 / Math.sqrt(Math.max(0.6, this.S)) + (s > 0 ? 0 : Math.PI)), m = (a, b, v) => v.set(s * lerp(a[0], b[0], q), lerp(a[1], b[1], q), lerp(a[2], b[2], q)).normalize();
     const A = golpe ? m([0.78, 0.20, 0.62], [0.34, -0.28, 0.92], _a) : m([0.40, -0.12, 0.92], [0.55, -0.66, 0.05], _a), B = golpe ? m([0.42, 0.52, 0.80], [-0.62, -0.42, 0.66], _b) : m([0.12, -0.42, 0.92], [0.18, -0.86, -0.42], _b), C = golpe ? m([0.22, 0.10, 0.98], [-0.72, -0.66, 0.26], _c) : m([0.05, -0.62, 0.78], [0.10, -0.55, -0.85], _c);
     l.ga ??= Qt(); l.gb ??= Qt(); l.gc ??= Qt(); l.ga.setFromUnitVectors(l.dB, A); _qa.copy(l.ga).invert(); l.gb.setFromUnitVectors(l.dC, B.applyQuaternion(_qa)); _qa.copy(l.ga).multiply(l.gb).invert(); l.gc.setFromUnitVectors(l.dD, C.applyQuaternion(_qa)); l.a.quaternion.slerp(l.ga, k); l.b.quaternion.slerp(l.gb, k); l.c.quaternion.slerp(l.gc, k);
   }
 
   /** patas na água: cada junta só dobra (sem torção), a partir da direção de repouso de cada osso */
-  #remo(l, t, recolhe, e, chao) {
+  _remo(l, t, recolhe, e, chao) {
     const s = l.lado, tr = l.tras, r = recolhe, w = t * 1.25 + (tr ? 0 : 2.2) + (s > 0 ? 0 : 1.7), rem = Math.sin(w) * (1 - r), remc = Math.cos(w) * (1 - r), v = clamp(e.giro * s * -0.5, 0, 0.45) * r; // a pata de fora ajuda na curva
     const fundo = 1 - clamp((e.y - this.ventre - chao(e.x, e.z)) / (0.25 * this.S), 0, 1);
     const dir = (ax, ay, az, bx, by, bz, alvo) => alvo.set(s * lerp(ax, bx, r), lerp(ay, by, r), lerp(az, bz, r));
@@ -294,7 +294,7 @@ export class Animador {
   }
 
   /** IK de dois ossos: comprimentos fixos e torção de repouso preservada */
-  #ik(l, H, T, polo, qPe) {
+  _ik(l, H, T, polo, qPe) {
     const d = _d.copy(T).sub(H); let D = d.length(); const max = l.L * 0.992, mn = Math.abs(l.l1 - l.l2) + l.L * 0.12; l.falta = Math.max(0, D - max); const pede = D; if (D > max) { D = max; d.setLength(D); } else if (D < mn) { D = mn; d.setLength(D); }
     const l1 = l.l1, l2 = l.l2, a = clamp((l1 * l1 - l2 * l2 + D * D) / (2 * D), -l1, l1), h = Math.sqrt(Math.max(l1 * l1 - a * a, 1e-6)); l.dobra = Math.min(pede / l.L, 1.2);
     const tt = _a.copy(d).divideScalar(D), pp = _b.copy(polo).addScaledVector(tt, -polo.dot(tt)).normalize(), nn = _c.crossVectors(pp, tt).normalize().clone();

@@ -283,7 +283,8 @@ def feet(n,d,m,W,idx):
         J={k:np.array(JUNTAS[n][a+k]) for k in 'LR'}; fi={k:ang(J[k][3]-J[k][2]) for k in 'LR'}; ta={k:ang(J[k][4]-J[k][3]) for k in 'LR'}; ref=max('LR',key=lambda k:fi[k]); v=J[ref][4]-J[ref][2]; fora=np.arctan2(v[0]*(1 if ref=='L' else -1),v[2])
         for k in 'LR':
             de=fi[k]-fi[ref]; yaw=fora*(1 if k=='L' else -1)
-            if abs(de)<.5: q=J[k][4]-J[k][2]; yaw=np.arctan2(q[0],q[2])
+            q=J[k][4]-J[k][2]
+            if abs(de)<.5 and q[2]>.3*np.hypot(q[0],q[1]): yaw=np.arctan2(q[0],q[2])      # pata esculpida dobrada para tras: usa a direcao da outra
             R=np.array([[np.cos(yaw),0,np.sin(yaw)],[0,1,0],[-np.sin(yaw),0,np.cos(yaw)]]); up=R@np.array([0,np.cos(de),-np.sin(de)]); fr=R@np.array([0,np.sin(de),np.cos(de)])
             sd='_E' if k=='L' else '_D'; nm=('mao' if a=='F' else 'pe')+sd; P=m.V[W[:,idx[nm]]>.5]; sola=np.percentile((P-J[k][2])@up,4); dd=(ta[k]-fi[k])-(ta[ref]-fi[ref])
             o[a+k]=dict(up=up.round(4).tolist(),frente=fr.round(4).tolist(),sola=float(sola),dedos0=float(dd),fora=float(np.degrees(yaw)*(1 if k=='L' else -1))); print('   pata',a+k,'up',up.round(2),'frente',fr.round(2),'sola %.3f dedos0 %.0f fora %.0f'%(sola,np.degrees(dd),o[a+k]['fora']),len(P))

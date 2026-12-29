@@ -66,7 +66,9 @@ def run(n):
     Ts=nrm(gaussian_filter1d(T,.22/ds,axis=0,mode='nearest')); mix=sstep(socc-.05,socc+.25,sg)[:,None]; T=nrm(Ts*(1-mix)+hd*mix)
     Fr=frames(T)
     # torcao (roll) da cabeca
-    rl=roll*sstep(socc-.9,socc+.05,sg); R=Fr.copy(); R[:,:,0]=Fr[:,:,0]*np.cos(rl)[:,None]+Fr[:,:,1]*np.sin(rl)[:,None]; R[:,:,1]=np.cross(R[:,:,2],R[:,:,0]); Fr=R
+    rl=roll*sstep(socc-.9,socc+.05,sg)
+    if c.get('torce_cauda'): a,b,g_=c['torce_cauda']; rl=rl-np.radians(g_)*(1-sstep(a,b,sg))      # crista torcida na escultura: volta a ficar em pe
+    R=Fr.copy(); R[:,:,0]=Fr[:,:,0]*np.cos(rl)[:,None]+Fr[:,:,1]*np.sin(rl)[:,None]; R[:,:,1]=np.cross(R[:,:,2],R[:,:,0]); Fr=R
     f=S.geod(c['snout'])-S.geod(c['tail']); f=(f-f.min())/(f.max()-f.min())
     # s de cada vertice: projecao com tangente, iniciando pelo campo geodesico
     fs=np.interp(sg/sg[-1],np.linspace(0,1,2),[1,0])
