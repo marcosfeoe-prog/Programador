@@ -258,7 +258,7 @@ export class Fauna {
 
   // ---------------------------------------------------------------- laço
   atualiza(dt, cam, submersa) {
-    if (!this.nav) return; this.escuro = this.j.tempo?.escuro ?? 0; this.hora = this.j.tempo?.h ?? 12; this.dt = dt; this.t += dt; this.orc = Math.max(0, this.orc - dt * 5); this.quadro++; const q = this.q, P = cam.position; this._f.setFromProjectionMatrix(this._m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    if (!this.nav) return; this.nav.trabalha(); this.escuro = this.j.tempo?.escuro ?? 0; this.hora = this.j.tempo?.h ?? 12; this.dt = dt; this.t += dt; this.orc = Math.max(0, this.orc - dt * 5); this.quadro++; const q = this.q, P = cam.position; this._f.setFromProjectionMatrix(this._m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     this.tS = (this.tS ?? 1) - dt; if (this.tS < 0) { this.#social(1); this.tS = 1; if (this.j.vulcao?.ativo && this.r() < 0.4) this.evacua(700, -165, 300); } this.#lava(dt); this.#separa();
     const ve = (b, comp) => { const e = b.e, d = (b.dCam = Math.hypot(e.x - P.x, e.y - P.y, e.z - P.z)); this._e.center.set(e.x, e.y, e.z); this._e.radius = comp * 0.62; let v = d < (submersa ? 34 : q.distAnimais) && this._f.intersectsSphere(this._e); if (v && !submersa && e.y + b.m.info.dorso * b.S < -1.5 && d > 6) v = false; if (v && submersa && e.y > 0.35 && d > 10) v = false; return v; };
     const J = this.jogador.e; let i = 0, nv = 0; const vis = (this._vis ??= []); vis.length = 0; for (const c of this.npcs) { c._v = ve(c, c.comprimento); if (c._v) vis.push(c); } if (vis.length > q.maxVis) { vis.sort((a, b) => a.dCam - b.dCam); for (let k = q.maxVis; k < vis.length; k++) vis[k]._v = false; }

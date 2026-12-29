@@ -19,7 +19,8 @@ export const TERRITORIOS = [
 
 /** lista de células com busca por vizinhança (baldes de 36 m) */
 class Pontos {
-  constructor(L) { this.L = L; this.g = new Map(); for (const k of L) { const q = Math.floor(c_(k % N) / 36) * 1024 + Math.floor(l_((k / N) | 0) / 36); (this.g.get(q) ?? this.g.set(q, []).get(q)).push(k); } }
+  constructor(L) { this.L = L; this.g = new Map(); for (const _ of this.monta()); }
+  *monta() { let n = 0; for (const k of this.L) { if (!(++n & 2047)) yield; const q = Math.floor(c_(k % N) / 36) * 1024 + Math.floor(l_((k / N) | 0) / 36); (this.g.get(q) ?? this.g.set(q, []).get(q)).push(k); } }
   get length() { return this.L.length; }
   qualquer(sorte) { return this.L.length ? this.L[Math.floor(sorte() * this.L.length)] : -1; }
   /** sorteia uma célula dentro do círculo; -1 se não houver */
@@ -41,16 +42,20 @@ export class Navegacao {
     }
   }
   /** (re)faz o que depende do nível da água: na seca, lagoas rasas e corixos deixam de ser caminho */
-  listas() {
-    const A = this.alt, dy = (this.dy = TERRA.dy); for (let k = 0; k < TT; k++) A[k] = this.alt0[k] + dy;
+  listas() { for (const _ of this.#refaz()); }
+  /** o mesmo trabalho em fatias, para não travar nenhum quadro */
+  *#refaz() {
+    const A = this.alt, dy = (this.dy = TERRA.dy), C2 = (this.corpo2 ??= new Int16Array(TT)); for (let k = 0; k < TT; k++) { A[k] = this.alt0[k] + dy; if ((k & 16383) === 16383) yield; }
     // corpos d'água com fundura para o peixe
-    this.corpo.fill(-1); let id = 0; this.tam = []; for (let s = 0; s < TT; s++) { if (A[s] > -1.75 || this.corpo[s] >= 0) continue; const f = [s]; this.corpo[s] = id; let n = 0; while (f.length) { const k = f.pop(); n++; const x = k % N, y = (k / N) | 0; if (x > 0 && A[k - 1] <= -1.75 && this.corpo[k - 1] < 0) { this.corpo[k - 1] = id; f.push(k - 1); } if (x < N - 1 && A[k + 1] <= -1.75 && this.corpo[k + 1] < 0) { this.corpo[k + 1] = id; f.push(k + 1); } if (y > 0 && A[k - N] <= -1.75 && this.corpo[k - N] < 0) { this.corpo[k - N] = id; f.push(k - N); } if (y < NL - 1 && A[k + N] <= -1.75 && this.corpo[k + N] < 0) { this.corpo[k + N] = id; f.push(k + N); } } this.tam.push(n); id++; }
-    const F = [], M = [], L = []; for (let k = 0; k < TT; k++) if (this.ehMar[k]) { if (A[k] < -2.6) M.push(k); } else if (A[k] < -2.3 && this.tam[this.corpo[k]] > 14) F.push(k); this.fundos = new Pontos(F); this.mares = new Pontos(M);
+    C2.fill(-1); let id = 0, q = 0; const tam = []; for (let s = 0; s < TT; s++) { if ((s & 8191) === 8191) yield; if (A[s] > -1.75 || C2[s] >= 0) continue; const f = [s]; C2[s] = id; let n = 0; while (f.length) { if (!(++q & 4095)) yield; const k = f.pop(); n++; const x = k % N, y = (k / N) | 0; if (x > 0 && A[k - 1] <= -1.75 && C2[k - 1] < 0) { C2[k - 1] = id; f.push(k - 1); } if (x < N - 1 && A[k + 1] <= -1.75 && C2[k + 1] < 0) { C2[k + 1] = id; f.push(k + 1); } if (y > 0 && A[k - N] <= -1.75 && C2[k - N] < 0) { C2[k - N] = id; f.push(k - N); } if (y < NL - 1 && A[k + N] <= -1.75 && C2[k + N] < 0) { C2[k + N] = id; f.push(k + N); } } tam.push(n); id++; }
+    const F = [], M = [], L = []; for (let k = 0; k < TT; k++) if ((k & 16383) === 16383) yield; else if (this.ehMar[k]) { if (A[k] < -2.6) M.push(k); } else if (A[k] < -2.3 && tam[C2[k]] > 14) F.push(k); const fz = function* (L) { const p = Object.create(Pontos.prototype); p.L = L; p.g = new Map(); yield* p.monta(); return p; }, fu = yield* fz(F), ma = yield* fz(M);
     // toda água em que um crocodilo consegue nadar e mergulhar: lagoas rasas, braços de rio, igarapés e a beira do mar também são lar
-    for (let j = 1; j < NL - 1; j++) for (let i = 1; i < N - 1; i++) { const k = j * N + i; if (this.ehMar[k] < 2 && A[k] < -0.95 && A[k - 1] < -0.7 && A[k + 1] < -0.7 && A[k - N] < -0.7 && A[k + N] < -0.7 && !this.pedra[k]) L.push(k); } this.aguas = new Pontos(L);
+    for (let j = 1; j < NL - 1; j++) { if (!(j & 15)) yield; for (let i = 1; i < N - 1; i++) { const k = j * N + i; if (this.ehMar[k] < 2 && A[k] < -0.95 && A[k - 1] < -0.7 && A[k + 1] < -0.7 && A[k - N] < -0.7 && A[k + N] < -0.7 && !this.pedra[k]) L.push(k); } } const ag = yield* fz(L); this.corpo2 = this.corpo; this.corpo = C2; this.tam = tam; this.fundos = fu; this.mares = ma; this.aguas = ag;
   }
   /** chamado quando o nível da água muda devagar; só refaz as listas de vez em quando */
-  nivel() { if (Math.abs(TERRA.dy - this.dy) > 0.22) { this.listas(); return true; } return false; }
+  nivel() { if (this.obra || Math.abs(TERRA.dy - this.dy) <= 0.22) return false; this.obra = this.#refaz(); return true; }
+  /** adianta a obra em andamento por alguns milésimos */
+  trabalha(ms = 1.5) { if (!this.obra) return; const t = performance.now(); do if (this.obra.next().done) { this.obra = null; return; } while (performance.now() - t < ms); }
   pos(k) { return { x: c_(k % N), z: l_((k / N) | 0) }; }
   prof(x, z) { return -alturaEm(x, z); }
   corpoEm(x, z) { return this.corpo[j_(z) * N + i_(x)]; }
