@@ -29,7 +29,7 @@ import { Diagnostico } from './diagnostico/diagnostico.js';
 import { Fauna } from './fauna/fauna.js';
 import { Jogador } from './jogo/jogador.js';
 import { Missoes, MISSOES } from './jogo/missoes.js';
-import { FASES, porteDe } from './jogo/crescimento.js';
+import { FASES, porteDe, pesoDe } from './jogo/crescimento.js';
 import { Familia } from './jogo/familia.js';
 import { engoleInteira } from './fauna/boca.js';
 import { Mapa } from './interface/mapa.js';
@@ -105,9 +105,9 @@ function ligaAnim() {
   anim.eventos.respirar = (f) => { if (ctl.meio !== 'mergulho' && jogo.estado !== 'menu') audio.respira(f); };
 }
 const vibra = (n) => { if (ent?.toque) try { navigator.vibrate?.(n); } catch {} };
-const comArtigo = (c) => c.tipo === 'onca' ? 'Uma onça-pintada' : c.tipo === 'gigante' ? `Um ${c.nome}` : `Um ${c.nome}${c.dominante ? ' dominante' : c.alfa ? ' alfa' : ''}`, metros = (v) => v.toFixed(1).replace('.', ',') + ' m';
+const comArtigo = (c) => c.tipo === 'onca' ? 'Uma onça-pintada' : c.tipo === 'gigante' ? `Um ${c.nome}` : `Um ${c.nome}${c.dominante ? ' dominante' : c.alfa ? ' alfa' : ''}`, metros = (v) => v.toFixed(1).replace('.', ',') + ' m', quilos = (k) => (k < 1000 ? `${Math.max(1, Math.round(k))} kg` : `${(k / 1000).toFixed(1).replace('.', ',')} t`);
 /** linha do menu: fase, tamanho e dias vividos do animal escolhido */
-function resumo() { const v = est.vidas[est.animal] ?? { pts: 0, dias: 0 }, c = MODELOS[est.animal], p = porteDe(c, v.pts); ui.resumoVida(`Animal · ${FASES[p.fase].nome}, ${metros(c.comprimento * p.S)}, ${v.dias ? `${v.dias} ${v.dias > 1 ? 'dias vividos' : 'dia vivido'}` : 'primeiro dia'}`); }
+function resumo() { const v = est.vidas[est.animal] ?? { pts: 0, dias: 0 }, c = MODELOS[est.animal], p = porteDe(c, v.pts); ui.resumoVida(`Animal · ${FASES[p.fase].nome}, ${metros(c.comprimento * p.S)}, ${quilos(pesoDe(c, c.comprimento * p.S))}, ${v.dias ? `${v.dias} ${v.dias > 1 ? 'dias vividos' : 'dia vivido'}` : 'primeiro dia'}`); }
 function ligaJogo() { // vida, missões e notícias da fauna
   jog.eventos = {
     ferido: (d, de) => { ui.dor(); audio.dor(); cam.treme(1.5); vibra([40, 30, 40]); },
@@ -160,6 +160,7 @@ function ligaJogo() { // vida, missões e notícias da fauna
     cresceu: (c, f) => { if (jog_d(c) < 45) ui.aviso(`Um ${c.nome} chegou à fase ${FASES[f].nome.toLowerCase()}`, 3); },
     rugiu: (c, d) => { cam.treme(clamp(1.1 - d / 45, 0.2, 1)); if (c.dominante || c.alfa) ui.aviso(`${comArtigo(c)} rugiu por perto`, 2.4); },
     intimidou: (c) => ui.aviso(`${c.nome} recuou com o seu rugido`, 2.2),
+    queimou: () => { ui.aviso('Lava! Saia daí', 2); vibra([80, 30, 80]); audio.dor(); },
     seguidor: (c, n) => { ui.premio(n === 1 ? 'Você agora é um alfa' : `Grupo com ${n} seguidores`, `Um ${c.nome} passou a seguir você`, 0, 3.4); audio.cresceu(); },
     socorro: (n) => ui.aviso(n > 1 ? `${n} adultos da sua espécie vieram proteger você` : 'Um adulto da sua espécie veio proteger você', 3.2),
     conquista: (T) => { if (jog.fase >= 3 && !est.terr.includes(T.i)) { est.terr.push(T.i); salva(); setTimeout(() => ui.premio('Território conquistado', `${T.nome} agora é seu: 10 moedas por dia`, 0, 4.5), 3300); } },
@@ -215,7 +216,7 @@ async function fechaLoja() {
 function abreMapa() {
   const foi = jogo.estado === 'jogando'; if (foi) { jogo.soConfig = true; pausaJogo(false); } ui.abre('mapa'); const m = mis.atual, a = m && mis.rumo(jog, fauna), perto = (c) => c.vivo && jog_d(c) < 60;
   mapa.abre({ eu: ctl.e, toca: inicio, alvo: a, aguas: fauna.donos().map((o) => ({ T: o.T, dono: o.dono?.nome, alfa: o.alfa?.nome, meu: est.terr.includes(o.i) && !o.dono })), erupcao: vulcao.ativo, ninhos: fauna.ninhos.L.filter((n) => n.meu || mapa.viu(n.e.x, n.e.z)).map((n) => ({ x: n.e.x, z: n.e.z, meu: n.meu, p: n.p })), aliados: fauna.npcs.filter((c) => c.vivo && c.grupo !== jog.grupo && fauna.amigos(c, jog)).map((c) => c.e), grupo: (jog.grupo?.membros ?? []).map((c) => c.e), perto: fauna.npcs.filter((c) => perto(c) && c.grupo !== (jog.grupo ?? 0)).map((c) => ({ x: c.e.x, z: c.e.z, cor: c.dominante ? '#f0a050' : c.alfa ? '#8fd6c2' : '#c9b98a' })) });
-  document.querySelector('#mp-info').textContent = `${tempo.texto} · Dia ${tempo.dia} · ${jog.faseNome}, ${metros(jog.comprimento)} · ${Math.round(mapa.explorado * 100)}% explorado`;
+  document.querySelector('#mp-info').textContent = `${tempo.texto} · Dia ${tempo.dia} · ${jog.faseNome}, ${metros(jog.comprimento)} e ${quilos(pesoDe(jog.m.cfg, jog.comprimento))} · ${Math.round(mapa.explorado * 100)}% explorado`;
 }
 function abreMissoes() { const foi = jogo.estado === 'jogando'; if (foi) { jogo.soConfig = true; pausaJogo(false); } const mostra = () => ui.listaMissoes(MISSOES, mis, (id) => { mis.segue(id); mostra(); }); mostra(); ui.abre('missoes'); }
 function ligaEventos() {

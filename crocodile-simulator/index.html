@@ -35,6 +35,7 @@
   </div>
   <div class="hud-dir"><span id="h-moedas" class="moedas" aria-label="Moedas"><svg class="moeda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7.5 13.2c2.6-2.6 6.4-2.6 9 0M8.6 10.4l1.2 1.5M12 9.8v1.8M15.4 10.4l-1.2 1.5"/></svg><b>0</b></span><span id="h-fps">-- FPS</span><button id="b-mapa" class="redondo" aria-label="Abrir mapa"><svg viewBox="0 0 24 24"><path d="M3 6l6-2.5 6 2.5 6-2.5v14.5l-6 2.5-6-2.5-6 2.5zM9 3.5v14.5M15 6v14.5"/></svg></button><button id="b-config" class="redondo" aria-label="Configurações"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button><button id="b-pausa" class="redondo" aria-label="Pausar"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button></div>
   <div id="vida" role="meter" aria-label="Pontos de vida"><span>HP</span><i><s></s><em></em></i><b id="h-hp">0</b></div>
+  <div id="sangue" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 5.500 6.500 8.800 6.500 12a6.500 6.500 0 0 1-13 0C5.500 11.800 8 8.500 12 3z"/></svg><span></span></div>
   <div id="corpo"><div id="comida" role="meter" aria-label="Alimentação"><span>Comida</span><i><em></em></i></div><div id="calor" role="meter" aria-label="Calor do corpo"><span>Calor</span><i><em></em></i></div></div>
   <div id="relogio"><div class="hora"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="r-sol"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></g><path class="r-lua" d="M19 14.5A8 8 0 0 1 9.5 5a8 8 0 1 0 9.5 9.5z"/></svg><b id="r-hora">06:00</b><span id="r-dia">Dia 1</span></div><div id="clima"><svg id="t-ico" viewBox="0 0 24 24" aria-hidden="true"></svg><b id="t-graus">28°</b><span id="t-nome">Ensolarado</span></div><div class="fase"><span id="r-fase">Filhote</span><i><em></em></i></div></div>
   <div id="oxigenio" role="meter" aria-label="Oxigênio"><span>Oxigênio</span><i><em></em></i></div>
@@ -92,6 +93,7 @@
   <fieldset class="escolha" id="c-qualidade"><legend>Qualidade gráfica</legend></fieldset>
   <label class="chave"><span>Ajuste automático<small>Reduz a resolução para manter a fluidez</small></span><input type="checkbox" id="c-auto"></label>
   <fieldset class="escolha" id="c-animal"><legend>Animal</legend></fieldset>
+  <fieldset class="escolha" id="c-cresce"><legend>Crescimento</legend></fieldset>
   <label class="faixa"><span>Volume geral</span><input type="range" id="c-vol" min="0" max="1" step="0.05"></label>
   <label class="faixa"><span>Volume do ambiente</span><input type="range" id="c-amb" min="0" max="1.5" step="0.05"></label>
   <label class="faixa"><span>Sensibilidade da câmera</span><input type="range" id="c-sens" min="0.3" max="2.2" step="0.05"></label>

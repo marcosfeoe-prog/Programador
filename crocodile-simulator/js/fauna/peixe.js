@@ -2,6 +2,7 @@
 import { clamp, lerp, suave, amortece, anguloCurto } from '../nucleo/util.js';
 import { alturaEm, marEm } from '../mundo/relevo.js';
 import { AnimadorPeixe } from './peixe_anim.js';
+import { passo as sangra } from '../jogo/sangue.js';
 
 let serie = 0;
 export class Peixe {
@@ -9,7 +10,7 @@ export class Peixe {
     this.tipo = 'peixe'; this.id = 'p' + ++serie; this.f = f; this.m = modelo; this.anim = new AnimadorPeixe(modelo); this.S = modelo.escala; this.especie = modelo.id; this.nome = modelo.cfg.nome; this.comprimento = modelo.cfg.comprimento * this.S; this.k = this.comprimento / 2.5; this.hpMax = Math.round(modelo.cfg.vida * this.S * this.S); this.cardume = null; this.massa = modelo.cfg.massa * (modelo.cfg.cardume ? (this.comprimento / 0.6) ** 1.6 : 1); this.grande = this.comprimento > 0.85;
     this.raso = -Math.max(0.55, 1.15 * Math.min(1, this.k * 1.4)); this.e = { x: p.x, y: -1.4, z: p.z, rumo: f.r() * 6.28, vel: 0.5, giro: 0, vx: 0, vz: 0, vy: 0, nadar: 1, submerso: 1, morto: 0, debate: 0 }; this.nasce(p);
   }
-  nasce(p) { Object.assign(this.e, { x: p.x, y: Math.min(-0.9, alturaEm(p.x, p.z) * 0.5), z: p.z, vel: 0.4, vy: 0, morto: 0, debate: 0 }); this.hp = this.hpMax; this.vivo = true; this.carne = this.carneMax = this.m.cfg.carne + (this.m.cfg.cardume && this.grande ? 1 : 0); this.folego = 1; this.medo = 0; this.naBoca = null; this.m.kCarne = 1; this.anim.reposiciona(); this.alvo = null; this.tAlvo = 0; this.tMorto = 0; this.fora = false; this.corpo = this.f.nav.corpoEm(p.x, p.z); this.mar = marEm(p.x, p.z) > 0.5; this.fundoY = 0.45 + this.f.r() * 0.2; this.m.uFerida.value = 0; this.m.raiz.scale.setScalar(this.S); this.preso = null; }
+  nasce(p) { Object.assign(this.e, { x: p.x, y: Math.min(-0.9, alturaEm(p.x, p.z) * 0.5), z: p.z, vel: 0.4, vy: 0, morto: 0, debate: 0 }); this.hp = this.hpMax; this.vivo = true; this.carne = this.carneMax = this.m.cfg.carne + (this.m.cfg.cardume && this.grande ? 1 : 0); this.folego = 1; this.medo = 0; this.naBoca = null; this.sangra = null; this.m.kCarne = 1; this.anim.reposiciona(); this.alvo = null; this.tAlvo = 0; this.tMorto = 0; this.fora = false; this.corpo = this.f.nav.corpoEm(p.x, p.z); this.mar = marEm(p.x, p.z) > 0.5; this.fundoY = 0.45 + this.f.r() * 0.2; this.m.uFerida.value = 0; this.m.raiz.scale.setScalar(this.S); this.preso = null; }
   /** próximo destino: poço do mesmo corpo d'água ou ponto do mar */
   poco(o) { const n = this.f.nav; return this.mar ? n.mar(this.f.r, { x: o.x, z: o.z, r: o.r }) : n.fundo(this.f.r, o); }
   get alturaCorpo() { return 0.42 * this.k; }
@@ -23,6 +24,7 @@ export class Peixe {
     if (!this.vivo) { // carcaça: corpo mole que boia, afunda em terra e pode ser carregado
       this.tMorto += dt; e.morto = 1; if (!this.anim.mole) this.anim.desossa(e); this.anim.mole.passo(dt, e, alturaEm); if (this.tMorto > (this.cardume ? 60 : 120)) this.fora = true; return;
     }
+    if (this.sangra && !sangra(this, dt, f)) return;
     // medo: o quanto o predador mais próximo ameaça (rápido = visto de longe; parado ou lento = quase despercebido)
     this._tm = (this._tm ?? f.r()) - dt; if (this._tm < 0) { this._tm = 0.22; let pior = 0, quem = null; for (const b of f.gigantes.length && this.mar ? [...f.crocs, ...f.gigantes] : f.crocs) { if (!b.vivo) continue; const q = b.e, d = Math.hypot(q.x - e.x, (q.y - e.y) * 1.3, q.z - e.z), v = Math.abs(q.vel), al = lerp(2.6, 8.5, suave(1.2, 4.2, v)) * clamp(0.35 + 0.65 * b.S, 0.45, 1.1), ap = clamp(((e.x - q.x) * q.vx + (e.z - q.z) * q.vz) / (d * Math.max(v, 0.3)), -1, 1), n = (1 - d / al) * (0.55 + 0.45 * ap); if (q.y > 0.1) continue; if (n > pior) { pior = n; quem = b; } } if (pior > 0.02) { this.medo = Math.max(this.medo, 2.2 + pior * 2); this.fugeDe = quem; } }
     this.medo = Math.max(0, this.medo - dt); const foge = this.medo > 0 && this.fugeDe; this.folego = clamp(this.folego + dt * (foge ? -0.30 : 0.10), 0, 1);

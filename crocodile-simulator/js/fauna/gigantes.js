@@ -7,6 +7,7 @@ import { ondaEm } from '../mundo/ondas.js';
 import { TERRITORIOS } from './navegacao.js';
 import { AnimadorGigante } from './gigante_anim.js';
 import { CONTRA, chance } from './juizo.js';
+import { passo as sangra } from '../jogo/sangue.js';
 
 export const ROTULO_GIGANTE = { patrulha: 'rondando', passeia: '', repousa: 'parado no fundo', fareja: 'farejando sangue', circula: 'cercando', ataca: 'atacando', passa: 'dando a volta', procura: 'procurando', caca: 'caçando', come: 'comendo', avisa: 'avisando', foge: 'fugindo', morto: '' };
 const LEQUE = [0, 0.35, -0.35, 0.75, -0.75, 1.25, -1.25, 1.9, -1.9, 2.8]; let serie = 0; const FOSSA = TERRITORIOS.find((t) => t.nome === 'Fossa do Amarelo'), RECIFE = TERRITORIOS.find((t) => t.nome === 'Recife dos Corais');
@@ -56,6 +57,7 @@ class Gigante {
   atualiza(dt, anima) {
     const e = this.e, f = this.f; if (!this.vivo) { this.tMorto += dt; e.morto = 1; if (!this.anim.mole) this.anim.desossa(e); this.anim.mole.passo(dt, e, alturaEm); if (this.tMorto > this.c.dura || (this.tMorto > this.c.dura * 0.5 && (this.dCam ?? 0) > 60)) this.fora = true; return; }
     this.tE += dt; this.tHit += dt; this.submisso = Math.max(0, this.submisso - dt); this.fome = Math.min(1, this.fome + dt / 260); if (this.tHit > this.c.cura && this.hp < this.hpMax) { this.hp = Math.min(this.hpMax, this.hp + this.hpMax * dt * 0.005); this.m.uFerida.value = clamp(1.05 * (1 - this.hp / this.hpMax), 0, 1); }
+    if (this.sangra && !sangra(this, dt, f)) return;
     if (this.preso) { const p = this.preso, a = p.a, B = this.anim.tresPontos.boca; if ((p.t -= dt) <= 0 || !a.vivo || a.imune) this.preso = null; else { const k = Math.min(1, dt * 7); a.e.x += (B.x - a.e.x) * k; a.e.z += (B.z - a.e.z) * k; } } // arrasta a vítima enquanto sacode
     e.ameaca = 0; this.vive(dt); this.anim._dp = dt; if (anima) this.anim.atualiza(dt, e); else this.anim.pausado(e);
   }
@@ -65,7 +67,7 @@ export class Tubarao extends Gigante {
   get inicial() { return 'patrulha'; } get faseNome() { return 'Rei do mar'; } get furia() { return this.hp < this.hpMax * 0.35; }
   /** quem está na água funda do mar: sangue e barulho atraem de muito longe */
   #vitima() {
-    const f = this.f; let m = null; for (const a of f.crocs) { if (!a.vivo || a.imune || a.naBoca || marEm(a.e.x, a.e.z) < 0.35 || !this.alcanca(a) || (this.evitar.get(a.id) ?? 0) > f.t) continue; const d = this.distancia(a), sg = a.sangra ? 1 : 0, v = Math.abs(a.e.vel ?? 0), al = (sg ? 130 : lerp(24, 52, suave(0.8, 4.5, v))) * (a.jogador && !sg ? 1 - 0.5 * a.escondido : 1); if (d > al) continue; const n = d * (sg ? 0.5 : 1); if ((!m || n < m.n) && f.justica.pode(this, a, sg || (this.ofensas.get(a.id) ?? 0) > 0)) m = { a, n, d }; } return m;
+    const f = this.f; let m = null; for (const a of f.crocs) { if (!a.vivo || a.imune || a.naBoca || marEm(a.e.x, a.e.z) < 0.35 || !this.alcanca(a) || (this.evitar.get(a.id) ?? 0) > f.t) continue; const d = this.distancia(a), sg = a.sangra?.n > 0.04 ? 1 : 0, v = Math.abs(a.e.vel ?? 0), al = (sg ? 130 : lerp(24, 52, suave(0.8, 4.5, v))) * (a.jogador && !sg ? 1 - 0.5 * a.escondido : 1); if (d > al) continue; const n = d * (sg ? 0.5 : 1); if ((!m || n < m.n) && f.justica.pode(this, a, sg || (this.ofensas.get(a.id) ?? 0) > 0)) m = { a, n, d }; } return m;
   }
   reage(de) { if (!de || de.tipo !== 'croc') return; if (['patrulha', 'fareja', 'caca', 'come', 'procura'].includes(this.estado)) { this.muda('circula', de); this.tCirc = 2.2; } }
   vive(dt) {

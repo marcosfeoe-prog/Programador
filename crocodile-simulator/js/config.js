@@ -47,7 +47,7 @@ export const MODELOS = {
   },
   hauro: {
     arquivo: 'assets/modelos/hauro.glb', bytes: 2561292, leve: 'assets/modelos/hauro_leve.glb', bytesLeve: 786088,
-    nome: 'Haurosaurus', detalhe: 'Gigante pesado e lento · 9,7 m', olhos: [0.334, 0.358, 0.546], grupoMax: 4, labio: -8.4, comprimento: 9.7, vida: 1100, dano: 84,
+    nome: 'Haurosaurus', detalhe: 'Gigante pesado e lento · 9,7 m', olhos: [0.334, 0.358, 0.546], grupoMax: 4, labio: -8.4, comprimento: 9.7, kg: 6.4, vida: 1100, dano: 84,
     anda: 0.95, corre: 2.9, nada: 1.7, nadaRapido: 4.1, agil: 0.84,
     apoio: 0.860, apoioCorrida: 0.880, deitado: 0.640,
     exc: 0.86, latTras: 0.55, latFrente: 0.56, zTras: 0.03, zFrente: 0.03, abrePe: 14, abreMao: 22, baixaFrente: 0.06, giro: 0.72, pescocoNado: 0.12, emerso: 0.17,
@@ -61,7 +61,7 @@ export const MODELOS = {
   },
   mortheiro: {
     arquivo: 'assets/modelos/mortheiro.glb', bytes: 2269780, leve: 'assets/modelos/mortheiro_leve.glb', bytesLeve: 759036,
-    nome: 'Mortheiro', detalhe: 'Mais de 10 toneladas, lento e devastador · 11 m', olhos: [0.216, 0.309, 0.728], grupoMax: 3, labio: -6.2, comprimento: 11, alfaExtra: 0.5, domExtra: 1.5, vida: 2000, dano: 135,
+    nome: 'Mortheiro', detalhe: 'Mais de 10 toneladas, lento e devastador · 11 m', olhos: [0.216, 0.309, 0.728], grupoMax: 3, labio: -6.2, comprimento: 11, kg: 7.9, alfaExtra: 0.5, domExtra: 1.5, vida: 2000, dano: 135,
     anda: 0.88, corre: 2.4, nada: 1.55, nadaRapido: 3.7, agil: 0.74,
     apoio: 0.800, apoioCorrida: 0.820, deitado: 0.606,
     exc: 0.90, latTras: 0.62, latFrente: 0.74, zTras: 0.03, zFrente: 0.03, abrePe: 6, abreMao: 14, baixaFrente: 0.06, giro: 0.60, pescocoNado: 0.12, emerso: 0.16,
