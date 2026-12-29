@@ -1,7 +1,7 @@
 // Terreno em blocos com LOD: mistura de solos por bioma, rocha nas encostas, lava, e as marcas do tempo (chuva, poças, neve, seca e cinza).
 import * as THREE from 'three';
 import { atmosfera, U } from '../graficos/atmosfera.js';
-import { NX, NZ, X0, Z0, TAM, VULCAO, LAVAS, altura, normais, praia, mata, brejo, cerrado, mangue, amazonia, caatinga, litoral, mar, vulcanico, serra, recife } from './relevo.js';
+import { NX, NZ, X0, Z0, TAM, VULCAO, LAVAS, altura, normais, praia, mata, brejo, cerrado, mangue, amazonia, caatinga, litoral, mar, vulcanico, serra, recife, savana } from './relevo.js';
 import { clamp, suave, ruido, lerp } from '../nucleo/util.js';
 
 const LADO = 45, NBX = (NX - 1) / LADO, NBZ = (NZ - 1) / LADO, P8 = 1 / 255;
@@ -12,10 +12,10 @@ export function texturaAltura() {
   t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
 
-/** peso dos biomas, um texel a cada 3 m: [Amazônia, Caatinga, Litoral, mar] e [vulcânico, serra, recife, —] */
+/** peso dos biomas, um texel a cada 3 m: [Amazônia, Caatinga, Litoral, mar] e [vulcânico, serra, recife, savana] */
 export function texturaBiomas() {
   const n = (NX - 1) / 3, m = (NZ - 1) / 3, faz = (...c) => { const d = new Uint8Array(n * m * 4); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const k = (3 * j + 1) * NX + 3 * i + 1, q = 4 * (j * n + i); c.forEach((v, a) => (d[q + a] = v ? v[k] : 255)); } const t = new THREE.DataTexture(d, n, m, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
-  return [faz(amazonia, caatinga, litoral, mar), faz(vulcanico, serra, recife, null)];
+  return [faz(amazonia, caatinga, litoral, mar), faz(vulcanico, serra, recife, savana)];
 }
 
 /** pesos: capim, serrapilheira, areia, lama (somam 1; na textura a lama é o que falta e o canal A leva o bioma) */
@@ -32,6 +32,7 @@ export function pesosSolo(k, saida) {
     const am = amazonia[k] * P8, cq = caatinga[k] * P8, li = litoral[k] * P8, vu = vulcanico[k] * P8, se = serra[k] * P8;
     if (am > 0) { la = lerp(la, 0.75 * beira + 0.30 * suave(0.55, 0.8, n), am); ar *= 1 - 0.85 * am; fo = lerp(fo, 1.15, am); ca = lerp(ca, 0.22 * n * (1 - beira), am); }
     if (cq > 0) { la = lerp(la, 0.62 + 0.6 * suave(0.35, 0.7, n) + suave(0.06, 0.18, incl) * 1.2, cq); ar = lerp(ar, 0.45 + 0.5 * suave(0.6, 0.3, n), cq); ca = lerp(ca, 0.30 * suave(0.5, 0.85, n), cq); fo = lerp(fo, 0.10, cq); }
+    const sv = savana[k] * P8; if (sv > 0) { la = lerp(la, 0.70 * beira * (1 - p) + 0.62 * suave(0.60, 0.86, n) + suave(0.08, 0.22, incl) * 1.2, sv); ar = lerp(ar, 0.9 * beira * suave(0.3, 0.7, p) + 0.22 * suave(0.35, 0.15, n), sv); ca = lerp(ca, (1 - beira) * 1.15, sv); fo = lerp(fo, 0.35 * mt * n, sv); }
     if (li > 0) { la *= 1 - li; ar = lerp(ar, 1.3, li); ca = lerp(ca, 0.45 * mt, li); fo = lerp(fo, 0.25 * mt, li); }
     if (se > 0) { ca = lerp(ca, (1 - 0.55 * mt) * (1.1 - 0.8 * beira), se); fo = lerp(fo, 1.1 * mt * (1 - beira), se); la = lerp(la, 0.55 * beira + 0.25 * suave(0.6, 0.85, n) + suave(0.16, 0.34, incl) * 1.3, se); ar = lerp(ar, 0.7 * beira * suave(0.4, 0.7, n), se); }
     if (vu > 0) { ca = lerp(ca, 0.30 * suave(0.10, 0.3, mt) * suave(0.45, 0.7, n), vu); fo = lerp(fo, 0.02, vu); ar = lerp(ar, 1.2 * (1 - suave(0.8, 2.6, h)), vu); la = lerp(la, 1, vu); }
@@ -146,17 +147,17 @@ export class Terreno {
         vec3 r1 = texture2D(uRuido, sp * 0.0131).rgb, r2 = texture2D(uRuido, sp * 0.093).rgb;
         vec4 w = texture2D(tCtl, UV_ALT(sq)); float cer = clamp(w.a * 2.0 - 1.0, 0.0, 1.0), mng = clamp(1.0 - w.a * 2.0, 0.0, 1.0); w.a = max(0.0, 1.0 - w.r - w.g - w.b);
         w = max(w + (r2.r - 0.5) * 1.15 * w * (1.0 - w) * vec4(1.0, -1.0, 1.0, -1.0) * 2.0, 0.0); w *= w; w /= dot(w, vec4(1.0)) + 1e-4; gPeso = w;
-        vec4 bio = texture2D(uBio, UV_BIO(sq)), bi2 = texture2D(uBio2, UV_BIO(sq)); bio = clamp(bio + (r2.r - 0.5) * 0.7 * bio * (1.0 - bio) * 4.0, 0.0, 1.0); bi2 = clamp(bi2 + (r2.g - 0.4) * 0.6 * bi2 * (1.0 - bi2) * 4.0, 0.0, 1.0); float seco = max(cer, bio.g), vul = bi2.r, ser = bi2.g;
+        vec4 bio = texture2D(uBio, UV_BIO(sq)), bi2 = texture2D(uBio2, UV_BIO(sq)); bio = clamp(bio + (r2.r - 0.5) * 0.7 * bio * (1.0 - bio) * 4.0, 0.0, 1.0); bi2 = clamp(bi2 + (r2.g - 0.4) * 0.6 * bi2 * (1.0 - bi2) * 4.0, 0.0, 1.0); float sav = bi2.a, seco = max(max(cer, bio.g), sav), vul = bi2.r, ser = bi2.g;
         vec3 c = vec3(0.0); float amar = uClima.z * (1.0 - vul);
-        if (w.r > 0.02) c += w.r * textureGrad(tG, sp * 0.31, dx * 0.31, dy * 0.31).rgb * mix(mix(vec3(1.18, 1.05, 0.72), vec3(0.72, 0.86, 0.70), smoothstep(0.3, 0.7, r1.r)), mix(vec3(1.75, 1.18, 0.58), vec3(1.30, 0.98, 0.55), r1.g), clamp(max(seco, bio.b * 0.7) + amar * (0.45 + 0.4 * r1.b), 0.0, 1.0)) * mix(vec3(1.0), vec3(0.80, 0.96, 0.66), bio.r) * mix(vec3(1.0), vec3(0.88, 0.98, 0.98), ser);
+        if (w.r > 0.02) c += w.r * textureGrad(tG, sp * 0.31, dx * 0.31, dy * 0.31).rgb * mix(mix(vec3(1.18, 1.05, 0.72), vec3(0.72, 0.86, 0.70), smoothstep(0.3, 0.7, r1.r)), mix(vec3(1.75, 1.18, 0.58), vec3(1.30, 0.98, 0.55), r1.g), clamp(max(seco, bio.b * 0.7) + amar * (0.45 + 0.4 * r1.b), 0.0, 1.0)) * mix(vec3(1.0), vec3(0.80, 0.96, 0.66), bio.r) * mix(vec3(1.0), vec3(0.88, 0.98, 0.98), ser) * mix(vec3(1.0), mix(vec3(2.05, 1.72, 1.10), vec3(1.55, 1.40, 0.98), r1.b), sav);
         if (w.g > 0.02) c += w.g * textureGrad(tF, sp * 0.36, dx * 0.36, dy * 0.36).rgb * mix(vec3(0.82), vec3(1.10, 0.78, 0.55), cer) * mix(1.0, 0.72, mng) * mix(vec3(1.0), vec3(1.42, 1.34, 1.02), bio.r) * mix(vec3(1.0), vec3(1.05, 0.90, 0.78), ser);
         if (w.b > 0.02) c += w.b * textureGrad(tA, sp * 0.22, dx * 0.22, dy * 0.22).rgb * mix(mix(vec3(0.92, 0.88, 0.80), vec3(1.04, 0.80, 0.58), cer), vec3(1.16, 0.96, 0.76), bio.g) * mix(vec3(1.0), vec3(1.62, 1.82, 2.18), max(bio.b, bio.a) * (1.0 - vul));
-        if (w.a > 0.02) c += w.a * textureGrad(tL, sp * 0.24, dx * 0.24, dy * 0.24).rgb * mix(mix(vec3(0.98, 0.95, 0.88), vec3(1.95, 0.92, 0.52), cer), vec3(0.74, 0.75, 0.72), mng) * mix(vec3(1.0), vec3(1.0, 0.84, 0.66), bio.r) * mix(vec3(1.0), vec3(2.05, 1.68, 1.28), bio.g);
+        if (w.a > 0.02) c += w.a * textureGrad(tL, sp * 0.24, dx * 0.24, dy * 0.24).rgb * mix(mix(vec3(0.98, 0.95, 0.88), vec3(1.95, 0.92, 0.52), cer), vec3(0.74, 0.75, 0.72), mng) * mix(vec3(1.0), vec3(1.0, 0.84, 0.66), bio.r) * mix(vec3(1.0), vec3(2.05, 1.68, 1.28), bio.g) * mix(vec3(1.0), vec3(2.05, 1.36, 0.86), sav);
         gRocha = 0.0; gEmite = vec3(0.0);
         if (vul > 0.01) { // cinza, areia preta e escória avermelhada
           float l = dot(c, vec3(0.3, 0.6, 0.1)); vec3 cv = mix(vec3(0.42, 0.40, 0.41), vec3(1.05, 0.52, 0.36), smoothstep(0.52, 0.74, r1.g + 0.25 * r2.r) * smoothstep(6.0, 40.0, vMundo.y)) * (l * 0.62 + 0.012); c = mix(c, mix(cv, c * vec3(0.62, 0.70, 0.52), w.r * w.r), vul); }
-        if (vul + ser > 0.01) { gRocha = smoothstep(0.17, 0.36, incl + (r2.r - 0.5) * 0.22) * max(vul * 0.85, ser);
-          if (gRocha > 0.01) { vec3 an = abs(nM); vec2 ul = an.x > an.z ? vMundo.zy : vMundo.xy; vec3 cr = mix(texture2D(tP, ul * vec2(0.13, 0.17)).rgb, texture2D(tP, sp * 0.14).rgb, smoothstep(0.62, 0.86, an.y)); float ve = texture2D(uRuido, vec2(vMundo.y * 0.11, (ul.x) * 0.012)).r; cr *= mix(0.72, 1.18, ve); cr = mix(cr * vec3(0.86, 0.84, 0.80), vec3(dot(cr, vec3(0.33))) * mix(vec3(0.40, 0.37, 0.37), vec3(0.78, 0.44, 0.33), smoothstep(0.5, 0.75, r1.g)), vul); c = mix(c, cr, gRocha); } }
+        if (vul + ser + sav > 0.01) { float alto = smoothstep(4.0, 5.2, vMundo.y - uTerra + (r2.g - 0.5) * 1.6) * sav; /* granito dos outeiros */ gRocha = max(smoothstep(0.17, 0.36, incl + (r2.r - 0.5) * 0.22) * max(max(vul * 0.85, ser), sav), alto * 0.92);
+          if (gRocha > 0.01) { vec3 an = abs(nM); vec2 ul = an.x > an.z ? vMundo.zy : vMundo.xy; vec3 cr = mix(texture2D(tP, ul * vec2(0.13, 0.17)).rgb, texture2D(tP, sp * 0.14).rgb, smoothstep(0.62, 0.86, an.y)); float ve = texture2D(uRuido, vec2(vMundo.y * 0.11, (ul.x) * 0.012)).r; cr *= mix(0.72, 1.18, ve); cr = mix(cr * vec3(0.86, 0.84, 0.80), vec3(dot(cr, vec3(0.33))) * mix(vec3(0.40, 0.37, 0.37), vec3(0.78, 0.44, 0.33), smoothstep(0.5, 0.75, r1.g)), vul); cr = mix(cr, cr * mix(vec3(1.42, 1.14, 0.86), vec3(1.20, 1.06, 0.92), r1.b), sav); c = mix(c, cr, gRocha); } }
         c *= mix(0.74, 1.24, r1.r * 0.6 + r2.r * 0.4) * mix(0.9, 1.1, r2.b);
         gFino = vec2(0.0); gSeixo = 0.0; ${hd ? `{ float dc = length(vMundo - cameraPosition), kd = 1.0 - smoothstep(${(q.detalheChao * 0.35).toFixed(1)}, ${q.detalheChao.toFixed(1)}, dc); if (kd > 0.0) { // de perto: grão, folhas e seixos em escala real
           float lf = w.r * lumi(texture2D(tG, sp.yx * 1.37 + 0.31).rgb) * 11.0 + w.g * lumi(texture2D(tF, sp.yx * 1.51 + 0.17).rgb) * 15.0 + w.b * lumi(texture2D(tA, sp.yx * 1.13 + 0.43).rgb) * 3.6 + w.a * lumi(texture2D(tL, sp.yx * 1.23 + 0.29).rgb) * 9.0; c *= mix(1.0, clamp(0.42 + 0.58 * lf, 0.45, 1.75), kd * (1.0 - 0.8 * gRocha));

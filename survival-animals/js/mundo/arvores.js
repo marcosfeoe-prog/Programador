@@ -57,6 +57,24 @@ function frondosa(sem, det, o) {
   }
   return m.fecha();
 }
+/** acácia-guarda-chuva: tronco que se abre em leque e copa larga e plana */
+function acacia(sem, det) {
+  const r = sorteador(sem), m = new Molde(), H = 7.0, hT = 2.5, sw = (p) => suave(1.5, H, p.y) * 0.55, topo = v3(r.entre(-0.4, 0.4), hT, r.entre(-0.4, 0.4)), pts = curva(v3(0, -0.5, 0), topo, det ? 3 : 6, r, 0.22), R = 0.24, Rx = 4.7, c = v3(topo.x, H - 1.5, topo.z), ocl = (p) => clamp(0.45 + 0.42 * (p.y - H + 0.9) + 0.05 * Math.hypot(p.x - c.x, p.z - c.z), 0.3, 1);
+  m.tubo(pts, (t) => R * (1 - 0.30 * t) * (1 + 0.45 * Math.exp(-t * 9)), det ? 6 : 9, C.casca, sw, 0.45); const nb = det ? 5 : 7;
+  for (let k = 0; k < nb; k++) { const a = k * 2.39996 + r() * 0.5, d = Rx * r.entre(0.42, 0.74), e = v3(topo.x + Math.cos(a) * d, H - 0.55 + r.entre(-0.3, 0.2), topo.z + Math.sin(a) * d), md = topo.clone().lerp(e, 0.5).add(v3(-Math.cos(a) * 0.35, 0.55, -Math.sin(a) * 0.35)), g = [topo.clone().add(v3(0, -0.12, 0)), md, e]; m.tubo(g, (t) => R * 0.52 * (1 - 0.72 * t), det ? 3 : 5, C.casca, sw, 0.5, 0.65);
+    if (!det) for (let q = 0; q < 3; q++) { const b = a + (q - 1) * 0.75, L = r.entre(0.9, 1.7), p0 = md.clone().lerp(e, 0.35 + 0.2 * q); m.tubo([p0, p0.clone().add(v3(Math.cos(b) * L, r.entre(0.35, 0.8), Math.sin(b) * L))], (t) => 0.045 * (1 - 0.6 * t), 3, C.casca, sw, 0.5, 0.6); } }
+  const n = det ? 34 : 104; for (let k = 0; k < n; k++) { const f = (k + 0.5) / n, a = k * 2.39996 + r() * 0.5, lob = 0.82 + 0.26 * ruido(Math.cos(a) * 1.6 + sem, Math.sin(a) * 1.6), d = Math.sqrt(f) * Rx * lob, x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d, y = H - 0.42 * (d / Rx) ** 2 * 1.5 + r.entre(-0.30, 0.16) + 0.25 * ruido(x * 0.7, z * 0.7), el = r.entre(0.05, 0.42), g = a + r.entre(-0.9, 0.9), dir = v3(Math.cos(g) * Math.cos(el), Math.sin(el), Math.sin(g) * Math.cos(el)), t = r.entre(1.25, 1.75) * (det ? 1.62 : 1);
+    m.carta(v3(x, y, z).addScaledVector(dir, -t * 0.5), dir, v3(-dir.x * 0.6 + r.entre(-0.25, 0.25), 1, -dir.z * 0.6 + r.entre(-0.25, 0.25)).normalize(), t, t, k % 3 ? C.clara : C.arbusto, v3(x, y - 1.6, z), ocl, sw, 0.8, 0.04, 0.4); }
+  return m.fecha();
+}
+/** baobá: tronco enorme e barrigudo, galhos curtos com poucas folhas */
+function baoba(sem, det) {
+  const r = sorteador(sem), m = new Molde(), H = 11.5, hT = 7.2, sw = (p) => suave(6, H, p.y) * 0.4, pts = curva(v3(0, -0.7, 0), v3(0.2, hT, -0.1), det ? 5 : 9, r, 0.03), R = 1.55, fz = r() * 6;
+  m.tubo(pts, (t, a) => R * (0.86 + 0.24 * Math.sin(Math.PI * clamp(t * 1.15, 0, 1)) - 0.42 * suave(0.62, 1, t)) * (1 + 0.24 * Math.exp(-t * 10)) * (1 + 0.055 * Math.cos(a * 6 + fz) + 0.03 * Math.cos(a * 11 + t * 4)), det ? 9 : 16, C.cascaClara, sw, 0.30, 0.95); const c = v3(0, H * 0.86, 0), ocl = (p) => clamp(0.5 + 0.22 * (p.y - c.y), 0.35, 1);
+  const nb = det ? 7 : 10; for (let k = 0; k < nb; k++) { const a = k * 2.39996 + r() * 0.4, L = r.entre(2.0, 3.9), b = v3(Math.cos(a) * 0.45, hT - r.entre(0.05, 1.1), Math.sin(a) * 0.45), e = b.clone().add(v3(Math.cos(a) * L, r.entre(1.4, 3.4), Math.sin(a) * L)), g = curva(b, e, det ? 2 : 4, r, 0.35); m.tubo(g, (t) => 0.34 * (1 - 0.82 * t) + 0.02, det ? 4 : 6, C.cascaClara, sw, 0.4, 0.8);
+    for (let q = 0; q < (det ? 1 : 3); q++) { const w = a + (q - 1) * 0.9, p0 = g[g.length - 2].clone().lerp(e, r() * 0.8), f = p0.clone().add(v3(Math.cos(w) * r.entre(0.7, 1.5), r.entre(0.3, 1.2), Math.sin(w) * r.entre(0.7, 1.5))); m.tubo([p0, f], (t) => 0.07 * (1 - 0.7 * t), 3, C.cascaClara, sw, 0.5, 0.8); for (let i = 0; i < (det ? 3 : 4); i++) { const d = v3(r.entre(-1, 1), r.entre(0.1, 0.9), r.entre(-1, 1)).normalize(), t = r.entre(1.0, 1.4) * (det ? 1.7 : 1); m.carta(f.clone().addScaledVector(d, -t * 0.4), d, v3(r.entre(-1, 1), 0.8, r.entre(-1, 1)).normalize(), t, t, i % 2 ? C.galhos : C.clara, f, ocl, sw, 0.8, 0.05, 0.3); } } }
+  return m.fecha();
+}
 function palmeira(sem, det, o) {
   const r = sorteador(sem), m = new Molde(), H = o.h, sw = (p) => suave(0.5, H, p.y) * 1.1, topo = v3(r.entre(-0.5, 0.5) * o.inclina, H, r.entre(-0.5, 0.5) * o.inclina);
   m.tubo(curva(v3(0, -0.4, 0), topo, det ? 4 : 9, r, 0.10), (t, a) => o.raio * (1 - 0.25 * t + 0.45 * Math.exp(-t * 14)) * (1 + (o.escamas ? 0.10 * Math.sin(t * 60 + a * 2) : 0)), det ? 5 : 8, o.casca, sw, 0.5);
@@ -166,6 +184,9 @@ export const ESPECIES = [
   { nome: 'bracatinga', r: 0.18, gera: (d) => frondosa(223, d, { h: 8.2, tronco: 0.46, raio: 0.15, copa: 2.6, galhos: 7, cartas0: 110, cartas1: 38, folha: 1.7, folhaCel: C.escura, casca: C.cascaClara }) },
   { nome: 'xaxim', r: 0.22, gera: (d) => palmeira(227, d, { h: 2.9, inclina: 0.3, raio: 0.20, casca: C.casca, comp: 2.3, larg: 0.62, f0: 18, f1: 10, folhaCel: C.samambaia }) },
   { nome: 'queimada', r: 0.22, gera: (d) => queimada(229, d) },
+  // Savana
+  { nome: 'acacia', r: 0.26, gera: (d) => acacia(233, d) },
+  { nome: 'baoba', r: 1.55, gera: (d) => baoba(239, d) },
 ];
 /** plantas baixas: raio máximo de visão relativo e geometria única */
 export const PLANTAS = {

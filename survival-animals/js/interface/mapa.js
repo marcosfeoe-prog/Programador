@@ -1,16 +1,16 @@
 // Mapa do mundo: relevo pintado a partir dos dados do terreno, áreas ainda não exploradas encobertas, donos de cada água,
 // jogador, grupo e um marcador que o jogador põe com um toque.
-import { NX, NZ, X0, Z0, TAM, LIM, VULCAO, altura, normais, praia, mata, cerrado, mangue, amazonia, caatinga, litoral, mar, vulcanico, serra, recife } from '../mundo/relevo.js';
+import { NX, NZ, X0, Z0, TAM, LIM, VULCAO, altura, normais, praia, mata, cerrado, mangue, amazonia, caatinga, litoral, mar, vulcanico, serra, recife, savana } from '../mundo/relevo.js';
 import { clamp } from '../nucleo/util.js';
 
 const CEL = 30, NCX = (NX - 1) / CEL, NCZ = (NZ - 1) / CEL, B = 8, MX = LIM.x0 - B, MZ = LIM.z0 - B, LX = LIM.x1 - LIM.x0 + 2 * B, LZ = LIM.z1 - LIM.z0 + 2 * B; // o mapa mostra a área jogável com uma borda pequena
 export const PROPORCAO = LX / LZ;
 const $ = (s) => document.querySelector(s), curto = (n) => n.replace(/^Crocodilo[- ](da-)?/, '').replace('caravela-do-sul', 'caravela').toLowerCase(), P8 = 1 / 255;
-const REGIOES = [[-318, 128, 'Cerrado'], [-30, 66, 'Pantanal'], [216, -58, 'Manguezal'], [-60, -366, 'Floresta Amazônica'], [-60, 362, 'Caatinga'], [352, 158, 'Litoral'], [VULCAO.x, VULCAO.z - 62, 'Terras de Gargantula'], [540, 362, 'Serra das Araucárias'], [470, -190, 'Mar aberto']];
+const REGIOES = [[-530, 20, 'Savana'], [-318, 128, 'Cerrado'], [-30, 66, 'Pantanal'], [216, -58, 'Manguezal'], [-60, -366, 'Floresta Amazônica'], [-60, 362, 'Caatinga'], [352, 158, 'Litoral'], [VULCAO.x, VULCAO.z - 62, 'Terras de Gargantula'], [540, 362, 'Serra das Araucárias'], [470, -190, 'Mar aberto']];
 export class Mapa {
   constructor(est) {
     this.est = est; this.cv = $('#mapa canvas'); this.marca = null; this.vis = new Uint8Array(NCX * NCZ); const t = est.expl;
-    if (typeof t === 'string' && t.length === NCX * NCZ) for (let i = 0; i < t.length; i++) this.vis[i] = +t[i]; else if (typeof t === 'string' && t.length === 729) { for (let j = 0; j < 27; j++) for (let i = 0; i < 27; i++) this.vis[j * NCX + i] = +t[j * 27 + i]; est.expl = this.vis.join(''); } /* mapa da 0.7, menor: vira o oeste do novo */
+    if (typeof t === 'string' && t.length === NCX * NCZ) for (let i = 0; i < t.length; i++) this.vis[i] = +t[i]; else if (typeof t === 'string' && (t.length === 729 || t.length === 1215)) { const w = t.length / 27, d = NCX - 45; for (let j = 0; j < 27; j++) for (let i = 0; i < w; i++) this.vis[j * NCX + i + d] = +t[j * w + i]; est.expl = this.vis.join(''); } /* mapas da 0.7 e da 1.0, sem a Savana: entram a leste dela */
     this.t = 0; this.cv.addEventListener('pointerdown', (e) => { const r = this.cv.getBoundingClientRect(), x = MX + (e.clientX - r.left) / r.width * LX, z = MZ + (e.clientY - r.top) / r.height * LZ; this.marca = this.marca && Math.hypot(this.marca.x - x, this.marca.z - z) < 16 ? null : { x: clamp(x, LIM.x0, LIM.x1), z: clamp(z, LIM.z0, LIM.z1) }; this.desenha(); this.aoMarcar?.(this.marca); });
   }
   get explorado() { let n = 0, t = 0; for (let j = 1; j < NCZ - 1; j++) for (let i = 1; i < NCX - 1; i++) { t++; n += this.vis[j * NCX + i]; } return n / t; }
@@ -24,6 +24,7 @@ export class Mapa {
       if (h < 0) { const d = Math.min(1, -h / 3.6), f = clamp((-h - 5) / 12, 0, 1); r = 92 - 50 * d; gg = 128 - 58 * d; b = 122 - 34 * d; if (mg > 128) { r += 4; gg += 4; b -= 14; } const am = amazonia[k] * P8, ma = Math.max(mar[k], litoral[k] * 0.6) * P8, rc = recife[k] * P8; r += am * (46 - r * 0.9) * 0.8 - ma * (30 + 10 * f); gg += am * (44 - gg * 0.9) * 0.8 + ma * (22 - 62 * f); b += am * (36 - b * 0.9) * 0.8 + ma * (34 - 46 * f); r += rc * 44; gg += rc * 22; b -= rc * 6; } else {
         const f = mata[k] * P8 * (1 - 0.5 * ce), a = praia[k] * P8 * Math.exp(-h * 1.1), l = clamp(0.62 + (normais[3 * k] * 0.62 + normais[3 * k + 1] * 0.62 + normais[3 * k + 2] * 0.40) * 0.55, 0.45, 1.25), q = 1 + Math.min(0.12, h * 0.012), mq = mg * P8; r = (128 - 58 * f + 58 * a + 52 * ce - 52 * mq) * l * q; gg = (132 - 44 * f + 34 * a - 12 * ce - 22 * mq) * l * q; b = (84 - 38 * f + 40 * a - 14 * ce - 4 * mq) * l * q;
         const am = amazonia[k] * P8, cq = caatinga[k] * P8, li = litoral[k] * P8; r += am * (52 * l - r) * 0.75 + cq * (196 * l * q - r) * 0.8 + li * (228 * l - r) * 0.9; gg += am * (92 * l - gg) * 0.75 + cq * (168 * l * q - gg) * 0.8 + li * (218 * l - gg) * 0.9; b += am * (46 * l - b) * 0.75 + cq * (122 * l * q - b) * 0.8 + li * (188 * l - b) * 0.9;
+        const sv = savana[k] * P8; if (sv > 0) { const p = clamp((h - 4) / 2, 0, 1); r += sv * ((214 - 40 * f - 22 * p) * l * q - r) * 0.88; gg += sv * ((178 - 26 * f - 14 * p) * l * q - gg) * 0.88; b += sv * ((98 - 16 * f + 34 * p) * l * q - b) * 0.88; }
         if (se > 0) { const n = clamp((h - 15) / 14, 0, 1); r += se * ((104 - 44 * f + 96 * n) * l - r) * 0.85; gg += se * ((126 - 34 * f + 78 * n) * l - gg) * 0.85; b += se * ((96 - 40 * f + 116 * n) * l - b) * 0.85; } if (vu > 0) { const e = clamp((h - 96) / 30, 0, 1); r += vu * ((82 + 66 * e) * l - r) * 0.95; gg += vu * ((74 - 6 * e) * l - gg) * 0.95; b += vu * ((74 - 22 * e) * l - b) * 0.95; }
         if (h < 0.12) { r *= 0.8; gg *= 0.8; b *= 0.8; } }
       D[4 * k] = r; D[4 * k + 1] = gg; D[4 * k + 2] = b; D[4 * k + 3] = 255; }

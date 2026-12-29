@@ -12,7 +12,7 @@ import { Tempo } from './mundo/tempo.js';
 import { VisaoNoturna } from './graficos/visao_noturna.js';
 import { Pos } from './graficos/pos.js';
 import { Terreno, texturaAltura, texturaBiomas } from './mundo/terreno.js';
-import { VULCAO, geraRelevo, guardaRelevo, alturaEm, margemEm, praiaEm, mataEm, cerradoEm, mangueEm, amazoniaEm, caatingaEm, litoralEm, marEm, serraEm, vulcanicoEm, biomaEm } from './mundo/relevo.js';
+import { VULCAO, geraRelevo, guardaRelevo, alturaEm, margemEm, praiaEm, mataEm, cerradoEm, mangueEm, amazoniaEm, caatingaEm, litoralEm, marEm, serraEm, vulcanicoEm, savanaEm, biomaEm } from './mundo/relevo.js';
 import { Vegetacao } from './mundo/vegetacao.js';
 import { Agua } from './mundo/agua.js';
 import { MAR, ondaEm } from './mundo/ondas.js';
@@ -378,18 +378,18 @@ function efeitos(dt) {
 }
 /** chuva, partículas soltas no ar e na água e som do lugar */
 function ambiente(dt, e, faseNado) {
-  detalhes.atualiza(dt, cam.pos, cam.submersa); precip.atualiza(dt, clima, cam.pos, cam.submersa); part.atualiza(dt, cam.submersa, -cam.pos.y, qual.alt); audio.atualiza(dt, { submersa: cam.submersa, distAgua: Math.max(0, margemEm(cam.pos.x, cam.pos.z)), mata: mataEm(cam.pos.x, cam.pos.z), vel: e.vel, nadar: e.nadar, faseNado, escuro: tempo.escuro, h: tempo.h, calor: tempo.calor, mar: pertoDoMar(cam.pos), ondas: MAR.a, chuva: clima.v.chuva, vento: clima.v.vento, neve: clima.v.neve, cerrado: cerradoEm(cam.pos.x, cam.pos.z), mangue: mangueEm(cam.pos.x, cam.pos.z) });
+  detalhes.atualiza(dt, cam.pos, cam.submersa); precip.atualiza(dt, clima, cam.pos, cam.submersa); part.atualiza(dt, cam.submersa, -cam.pos.y, qual.alt); audio.atualiza(dt, { submersa: cam.submersa, distAgua: Math.max(0, margemEm(cam.pos.x, cam.pos.z)), mata: mataEm(cam.pos.x, cam.pos.z), vel: e.vel, nadar: e.nadar, faseNado, escuro: tempo.escuro, h: tempo.h, calor: tempo.calor, mar: pertoDoMar(cam.pos), ondas: MAR.a, chuva: clima.v.chuva, vento: clima.v.vento, neve: clima.v.neve, cerrado: Math.max(cerradoEm(cam.pos.x, cam.pos.z), savanaEm(cam.pos.x, cam.pos.z)), mangue: mangueEm(cam.pos.x, cam.pos.z) });
 }
 
 /** 0…1: o quanto se ouve o mar daqui (costa do continente e ilhas) */
 const pertoDoMar = (p) => { let m = marEm(p.x, p.z); if (m < 0.95) for (const [a, b] of [[32, 0], [-32, 0], [0, 32], [0, -32], [70, 0], [0, 70], [0, -70]]) m = Math.max(m, marEm(p.x + a, p.z + b) * (Math.abs(a + b) > 40 ? 0.35 : 0.75)); return m * Math.exp(-Math.max(0, p.y - 2) * 0.05); };
 const AR = { cor: new THREE.Color(0.052, 0.058, 0.026), ext: new THREE.Vector3(1.05, 0.80, 1.25) }, SUB = { cor: new THREE.Color(0.205, 0.232, 0.092), ext: new THREE.Vector3(0.150, 0.108, 0.215) }; let nq = 0;
 /** cor da água e do ar conforme o bioma em que a câmera está: água preta na Amazônia, barrenta na Caatinga, clara no mar */
-const bioCam = { am: 0, ca: 0, li: 0, se: 0, vu: 0, ok: false }, TOM = { am: { cor: [0.42, 0.20, 0.08], ext: [1.45, 2.2, 2.0] }, ca: { cor: [2.0, 1.45, 1.5], ext: [1.25, 1.4, 1.15] }, li: { cor: [0.42, 1.75, 4.2], ext: [0.46, 0.22, 0.13] }, se: { cor: [0.62, 1.05, 1.9], ext: [0.80, 0.62, 0.50] }, vu: { cor: [1.5, 3.1, 5.2], ext: [1.3, 1.0, 0.9] } }, corA = new THREE.Color(), extA = new THREE.Vector3();
+const bioCam = { am: 0, ca: 0, li: 0, se: 0, vu: 0, sa: 0, ok: false }, TOM = { am: { cor: [0.42, 0.20, 0.08], ext: [1.45, 2.2, 2.0] }, ca: { cor: [2.0, 1.45, 1.5], ext: [1.25, 1.4, 1.15] }, li: { cor: [0.42, 1.75, 4.2], ext: [0.46, 0.22, 0.13] }, se: { cor: [0.62, 1.05, 1.9], ext: [0.80, 0.62, 0.50] }, vu: { cor: [1.5, 3.1, 5.2], ext: [1.3, 1.0, 0.9] }, sa: { cor: [1.75, 1.35, 1.5], ext: [1.15, 1.25, 1.05] } }, corA = new THREE.Color(), extA = new THREE.Vector3();
 function aguaDoLugar(base, dt) {
-  const p = cam.pos, f = bioCam.ok ? 1 - Math.exp(-0.9 * dt) : 1; bioCam.ok = true; bioCam.am = lerp(bioCam.am, amazoniaEm(p.x, p.z), f); bioCam.ca = lerp(bioCam.ca, caatingaEm(p.x, p.z), f); bioCam.li = lerp(bioCam.li, Math.max(litoralEm(p.x, p.z), marEm(p.x, p.z)), f); bioCam.se = lerp(bioCam.se, serraEm(p.x, p.z) * (1 - marEm(p.x, p.z)), f); bioCam.vu = lerp(bioCam.vu, vulcanicoEm(p.x, p.z) * (1 - marEm(p.x, p.z)), f); jogo.bioCam = bioCam;
-  corA.copy(base.cor); extA.copy(base.ext); for (const k of ['am', 'ca', 'li', 'se', 'vu']) { const w = bioCam[k], t = TOM[k]; if (w < 0.004) continue; corA.r *= lerp(1, t.cor[0], w); corA.g *= lerp(1, t.cor[1], w); corA.b *= lerp(1, t.cor[2], w); extA.x *= lerp(1, t.ext[0], w); extA.y *= lerp(1, t.ext[1], w); extA.z *= lerp(1, t.ext[2], w); }
-  U.uAguaCor.value.copy(corA).multiply(U.uDia.value); { const tb = clima ? clima.v.chuva * (1 - 0.75 * bioCam.li) : 0; extA.multiplyScalar(1 + 0.8 * tb); corA.r *= 1 + 0.9 * tb; corA.g *= 1 + 0.45 * tb; } U.uAguaExt.value.copy(extA); U.kNevoa.value = 1 + 0.35 * bioCam.am - 0.34 * bioCam.ca - 0.30 * bioCam.li;
+  const p = cam.pos, f = bioCam.ok ? 1 - Math.exp(-0.9 * dt) : 1; bioCam.ok = true; bioCam.am = lerp(bioCam.am, amazoniaEm(p.x, p.z), f); bioCam.ca = lerp(bioCam.ca, caatingaEm(p.x, p.z), f); bioCam.li = lerp(bioCam.li, Math.max(litoralEm(p.x, p.z), marEm(p.x, p.z)), f); bioCam.se = lerp(bioCam.se, serraEm(p.x, p.z) * (1 - marEm(p.x, p.z)), f); bioCam.vu = lerp(bioCam.vu, vulcanicoEm(p.x, p.z) * (1 - marEm(p.x, p.z)), f); bioCam.sa = lerp(bioCam.sa, savanaEm(p.x, p.z), f); jogo.bioCam = bioCam;
+  corA.copy(base.cor); extA.copy(base.ext); for (const k of ['am', 'ca', 'li', 'se', 'vu', 'sa']) { const w = bioCam[k], t = TOM[k]; if (w < 0.004) continue; corA.r *= lerp(1, t.cor[0], w); corA.g *= lerp(1, t.cor[1], w); corA.b *= lerp(1, t.cor[2], w); extA.x *= lerp(1, t.ext[0], w); extA.y *= lerp(1, t.ext[1], w); extA.z *= lerp(1, t.ext[2], w); }
+  U.uAguaCor.value.copy(corA).multiply(U.uDia.value); { const tb = clima ? clima.v.chuva * (1 - 0.75 * bioCam.li) : 0; extA.multiplyScalar(1 + 0.8 * tb); corA.r *= 1 + 0.9 * tb; corA.g *= 1 + 0.45 * tb; } U.uAguaExt.value.copy(extA); U.kNevoa.value = 1 + 0.35 * bioCam.am - 0.34 * bioCam.ca - 0.30 * bioCam.li - 0.36 * bioCam.sa;
 }
 /** diagnóstico ou visualizador: o mundo fica escondido */
 const estudio = () => !!(diag?.ativo || vis?.ativo);

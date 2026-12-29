@@ -25,7 +25,7 @@ export const U = {
   uSombraTex: { value: null },             // sombra/oclusão pré-calculada das copas
   uFoco: { value: new THREE.Vector4(0, 0, 0, 25) }, // centro e alcance das sombras dinâmicas
   uAlturaTex: { value: null },
-  uBio: { value: null }, uBio2: { value: null }, // pesos dos biomas: [Amazônia, Caatinga, Litoral, mar] e [vulcânico, serra, recife, —]
+  uBio: { value: null }, uBio2: { value: null }, // pesos dos biomas: [Amazônia, Caatinga, Litoral, mar] e [vulcânico, serra, recife, savana]
   uTerra: { value: 0 },                    // o quanto a terra subiu em relação à água (seca) ou desceu (cheia)
   uClima: { value: new THREE.Vector4(0, 0, 0, 0) }, // molhado, neve, seca, cinza vulcânica
   uLava: { value: new THREE.Vector4(0, 0, 0, 1) },  // frente da corrente, brilho, tempo próprio, crosta

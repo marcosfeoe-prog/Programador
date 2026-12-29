@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { sorteador, PI2, lerp, suave, clamp } from '../nucleo/util.js';
 import { atmosfera, U } from '../graficos/atmosfera.js';
-import { alturaEm, mataEm, cerradoEm, amazoniaEm, caatingaEm, praiaEm, margemEm, mangueEm, serraEm, vulcanicoEm, litoralEm, brejoEm, marEm, normalEm, dentroDe, LIM } from './relevo.js';
+import { alturaEm, mataEm, cerradoEm, amazoniaEm, caatingaEm, praiaEm, margemEm, mangueEm, serraEm, vulcanicoEm, litoralEm, brejoEm, marEm, savanaEm, normalEm, dentroDe, LIM } from './relevo.js';
 import { colide } from './colisao.js';
 import { Forma, lin } from '../fauna/miudos.js';
 
@@ -38,7 +38,7 @@ export class Detalhes {
   }
   aplicaQualidade(q) { this.f = q.arbustos > 0 ? clamp((q.distAnimais ?? 62) / 85, 0.6, 1.4) : 0.6; this.R = 20 * this.f + 4; this.ult.x = 1e9; }
   /** ossadas fixas nas terras secas e perto do vulcão */
-  #ossadas() { const r = this.r; let n = 0; for (let k = 0; k < 4000 && n < 30; k++) { const x = lerp(LIM.x0 + 10, LIM.x1 - 10, r()), z = lerp(LIM.z0 + 10, LIM.z1 - 10, r()), h = alturaEm(x, z); if (h < 0.6 || h > 12 || caatingaEm(x, z) * 1.2 + cerradoEm(x, z) * 0.6 + vulcanicoEm(x, z) * 0.8 < 0.55 + r() * 0.5 || colide(x, z, 1.3, h, h + 1, emp)) continue; normalEm(x, z, _n); if (_n.y < 0.95) continue; this.#poe(this.osso, n++, x, h - 0.03, z, r() * PI2, 0.8 + r() * 0.75, _n); } this.ossos = Array.from({ length: n }, (_, i) => this.osso.instanceMatrix.array.slice(16 * i, 16 * i + 16)); this.osso.count = 0; }
+  #ossadas() { const r = this.r; let n = 0; for (let k = 0; k < 4000 && n < 30; k++) { const x = lerp(LIM.x0 + 10, LIM.x1 - 10, r()), z = lerp(LIM.z0 + 10, LIM.z1 - 10, r()), h = alturaEm(x, z); if (h < 0.6 || h > 12 || caatingaEm(x, z) * 1.2 + cerradoEm(x, z) * 0.6 + savanaEm(x, z) * 1.1 + vulcanicoEm(x, z) * 0.8 < 0.55 + r() * 0.5 || colide(x, z, 1.3, h, h + 1, emp)) continue; normalEm(x, z, _n); if (_n.y < 0.95) continue; this.#poe(this.osso, n++, x, h - 0.03, z, r() * PI2, 0.8 + r() * 0.75, _n); } this.ossos = Array.from({ length: n }, (_, i) => this.osso.instanceMatrix.array.slice(16 * i, 16 * i + 16)); this.osso.count = 0; }
   #poe(I, i, x, y, z, a, k, n = null) { _q.setFromAxisAngle(CIMA, a); if (n) _q.premultiply(_q2.setFromUnitVectors(CIMA, n)); I.setMatrixAt(i, _m.compose(_p.set(x, y, z), _q, _s.set(k, k, k))); }
   /** espalha flores e cogumelos nas células em volta da câmera; a posição sai do próprio lugar, então nada muda quando se volta */
   #espalha(cx, cz) {
@@ -46,7 +46,7 @@ export class Detalhes {
     const C = 1.9, R = this.R, i0 = Math.floor((cx - R) / C), i1 = Math.floor((cx + R) / C), j0 = Math.floor((cz - R) / C), j1 = Math.floor((cz + R) / C); let nf = 0, nc = 0;
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const a = acaso(i, j, 1), x = (i + acaso(i, j, 2)) * C, z = (j + acaso(i, j, 3)) * C, d = Math.hypot(x - cx, z - cz); if (d > R || !dentroDe(x, z, 2)) continue; const h = alturaEm(x, z); if (h < 0.42 || h > 60) continue; const mt = mataEm(x, z), am = amazoniaEm(x, z), ca = caatingaEm(x, z), vu = vulcanicoEm(x, z), se = serraEm(x, z), mg = mangueEm(x, z), pr = praiaEm(x, z), li = litoralEm(x, z);
       const umido = clamp(mt * 0.8 + am * 0.7 + se * 0.35, 0, 1) * (1 - ca) * (1 - vu) * (1 - pr) * (1 - mg); if (a < umido * 0.105 && nc < 90) { if (!colide(x, z, 0.1, h, h + 0.3, emp)) { const t = Math.floor(acaso(i, j, 5) * 4); this.#poe(this.cog, nc, x, h, z, a * 90, 1.1 + acaso(i, j, 6) * 1.3); this.cog.setColorAt(nc++, _c.set(COGUMELOS[t])); } continue; }
-      const campo = clamp((1 - mt) * (0.55 + 0.6 * cerradoEm(x, z)) + 0.2 * brejoEm(x, z), 0, 1) * (1 - ca * 0.75) * (1 - vu) * (1 - pr) * (1 - li * 0.6) * (1 - mg), moita = suave(0.30, 0.62, 0.5 + 0.5 * Math.sin(x * 0.11 + 1.3) * Math.cos(z * 0.09 - 0.7) + 0.25 * Math.sin(x * 0.031 - z * 0.027)); if (a > 1 - campo * moita * 0.85 && nf < 260) { const t = Math.floor(acaso(Math.floor(i / 6), Math.floor(j / 6), 9) * 6), t2 = acaso(i, j, 7) < 0.8 ? t : (t + 2) % 6; this.#poe(this.flor, nf, x, h - 0.01, z, a * 60, 0.85 + acaso(i, j, 8) * 0.55); this.flor.setColorAt(nf++, _c.set(FLORES[t2])); } }
+      const campo = clamp((1 - mt) * (0.55 + 0.6 * cerradoEm(x, z)) + 0.2 * brejoEm(x, z), 0, 1) * (1 - ca * 0.75) * (1 - 0.85 * savanaEm(x, z)) * (1 - vu) * (1 - pr) * (1 - li * 0.6) * (1 - mg), moita = suave(0.30, 0.62, 0.5 + 0.5 * Math.sin(x * 0.11 + 1.3) * Math.cos(z * 0.09 - 0.7) + 0.25 * Math.sin(x * 0.031 - z * 0.027)); if (a > 1 - campo * moita * 0.85 && nf < 260) { const t = Math.floor(acaso(Math.floor(i / 6), Math.floor(j / 6), 9) * 6), t2 = acaso(i, j, 7) < 0.8 ? t : (t + 2) % 6; this.#poe(this.flor, nf, x, h - 0.01, z, a * 60, 0.85 + acaso(i, j, 8) * 0.55); this.flor.setColorAt(nf++, _c.set(FLORES[t2])); } }
     for (const [I, n] of [[this.flor, nf], [this.cog, nc]]) { I.count = n; I.instanceMatrix.needsUpdate = true; I.instanceColor.needsUpdate = true; }
   }
   /** marca de pata no chão mole; `tipo` 0 onça, 1 crocodilo */

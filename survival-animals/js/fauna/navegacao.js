@@ -1,9 +1,9 @@
 // Navegação dos animais: grade de 3 m com profundidade, corpos d'água ligados, rotas (A*), poços fundos e pontos de banho de sol.
-import { alturaEm, margemEm, praiaEm, mataEm, marEm, LIM, TERRA } from '../mundo/relevo.js';
+import { alturaEm, margemEm, praiaEm, mataEm, marEm, savanaEm, serraEm, vulcanicoEm, litoralEm, mangueEm, LIM, TERRA } from '../mundo/relevo.js';
 import { colide } from '../mundo/colisao.js';
 import { clamp, sorteador } from '../nucleo/util.js';
 
-const C = 3, N = 432, NL = 252, XA = LIM.x0 - 3, ZA = LIM.z0 - 3, i_ = (x) => clamp(Math.floor((x - XA) / C), 0, N - 1), j_ = (z) => clamp(Math.floor((z - ZA) / C), 0, NL - 1), c_ = (i) => i * C + XA + C / 2, l_ = (j) => j * C + ZA + C / 2, TT = N * NL, emp = { x: 0, z: 0 };
+const C = 3, N = (LIM.x1 - LIM.x0 + 6) / 3, NL = 252, XA = LIM.x0 - 3, ZA = LIM.z0 - 3, i_ = (x) => clamp(Math.floor((x - XA) / C), 0, N - 1), j_ = (z) => clamp(Math.floor((z - ZA) / C), 0, NL - 1), c_ = (i) => i * C + XA + C / 2, l_ = (j) => j * C + ZA + C / 2, TT = N * NL, emp = { x: 0, z: 0 };
 export const TERRITORIOS = [
   { nome: 'Poço da Ilha', x: 14, z: -34, r: 26 }, { nome: 'Remanso do Leste', x: 90, z: 16, r: 25, dom: 44 }, { nome: 'Lagoa Grande', x: -104, z: -70, r: 28 }, { nome: 'Volta do Rio', x: -78, z: 82, r: 27 }, { nome: 'Lagoa dos Ipês', x: 84, z: 96, r: 25 }, { nome: 'Lagoa Escondida', x: -34, z: -122, r: 17 },
   { nome: 'Baía do Norte', x: 24, z: -196, r: 24 }, { nome: 'Lagoa do Sul', x: -8, z: 196, r: 26 }, { nome: 'Vereda dos Buritis', x: -204, z: -62, r: 25 }, { nome: 'Rio Vermelho', x: -192, z: 74, r: 27 }, { nome: 'Baía dos Mangues', x: 204, z: 34, r: 31 }, { nome: 'Canal do Caranguejo', x: 198, z: -118, r: 25 }, { nome: 'Boca do Estuário', x: 206, z: 150, r: 26 }, { nome: 'Lagoa do Poente', x: -203, z: 173, r: 20 },
@@ -15,6 +15,8 @@ export const TERRITORIOS = [
   { nome: 'Lagoa Azul', x: 296, z: -204, r: 21 }, { nome: 'Lagoa das Dunas', x: 299, z: 196, r: 22 }, { nome: 'Vereda Comprida', x: -346, z: -96, r: 25 }, { nome: 'Vereda do Tamanduá', x: -332, z: 176, r: 23 },
   // Terras de Gargantula, Serra das Araucárias e mar
   { nome: 'Lagoa Fervente', x: 592, z: -74, r: 21 }, { nome: 'Lago do Pinhão', x: 500, z: 316, r: 27 }, { nome: 'Lagoa da Geada', x: 612, z: 314, r: 30 }, { nome: 'Olho-d’Água', x: 430, z: 340, r: 17 }, { nome: 'Recife dos Corais', x: 520, z: 34, r: 58, mar: true }, { nome: 'Fossa do Amarelo', x: 792, z: 118, r: 80, mar: true },
+  // Savana: águas dos leões, sem crocodilos
+  { nome: 'Poço dos Leões', x: -500, z: 112, r: 25, savana: true }, { nome: 'Lagoa das Acácias', x: -566, z: -186, r: 26, savana: true }, { nome: 'Bebedouro do Baobá', x: -600, z: 214, r: 21, savana: true }, { nome: 'Poça das Gazelas', x: -462, z: -232, r: 17, savana: true },
 ];
 
 /** lista de células com busca por vizinhança (baldes de 36 m) */
@@ -29,14 +31,16 @@ class Pontos {
 
 export class Navegacao {
   constructor() {
-    this.alt0 = new Float32Array(TT); this.alt = new Float32Array(TT); this.corpo = new Int16Array(TT); this.pedra = new Uint8Array(TT); this.ehMar = new Uint8Array(TT); const r = sorteador(77);
-    for (let j = 0; j < NL; j++) for (let i = 0; i < N; i++) { const x = c_(i), z = l_(j), k = j * N + i; const h = this.alt0[k] = Math.max(alturaEm(x, z), 0.5 * (alturaEm(x + 1, z) + alturaEm(x - 1, z)), 0.5 * (alturaEm(x, z + 1) + alturaEm(x, z - 1))) - TERRA.dy; if (marEm(x, z) > 0.5) this.ehMar[k] = margemEm(x, z) < -26 ? 2 : 1; if (h > -1.6 && colide(x, z, 0.7, h + TERRA.dy, h + TERRA.dy + 0.6, emp)) this.pedra[k] = 1; }
+    this.alt0 = new Float32Array(TT); this.alt = new Float32Array(TT); this.corpo = new Int16Array(TT); this.pedra = new Uint8Array(TT); this.leoes = new Uint8Array(TT); /* células da Savana: nenhum crocodilo mora ali */ this.ehMar = new Uint8Array(TT); const r = sorteador(77);
+    for (let j = 0; j < NL; j++) for (let i = 0; i < N; i++) { const x = c_(i), z = l_(j), k = j * N + i; const h = this.alt0[k] = Math.max(alturaEm(x, z), 0.5 * (alturaEm(x + 1, z) + alturaEm(x - 1, z)), 0.5 * (alturaEm(x, z + 1) + alturaEm(x, z - 1))) - TERRA.dy; if (x < -340 && savanaEm(x, z) > 0.3) this.leoes[k] = 1; if (marEm(x, z) > 0.5) this.ehMar[k] = margemEm(x, z) < -26 ? 2 : 1; if (h > -1.6 && colide(x, z, 0.7, h + TERRA.dy, h + TERRA.dy + 0.6, emp)) this.pedra[k] = 1; }
     this.listas();
     // mata fechada em terra firme: morada das onças
     { const L = []; for (let k = 0; k < TT; k += 1) if (this.alt[k] > 0.55 && this.alt[k] < 16 && !this.pedra[k] && mataEm(c_(k % N), l_((k / N) | 0)) > 0.42) L.push(k); this.matas = new Pontos(L); }
+    // chão firme e aberto: morada de leões (Savana) e onças-pardas (Cerrado, Caatinga e Serra)
+    { const L = []; for (let k = 0; k < TT; k++) if (this.alt[k] > 0.6 && this.alt[k] < 14 && !this.pedra[k]) { const x = c_(k % N), z = l_((k / N) | 0); if (margemEm(x, z) > 3.5 && vulcanicoEm(x, z) + litoralEm(x, z) + mangueEm(x, z) < 0.3) L.push(k); } this.secos = new Pontos(L); }
     // praias boas para tomar sol: baixas, pouco inclinadas, livres e perto da água
     this.praias = []; for (let t = 0; t < 120000 && this.praias.length < 1200; t++) {
-      const x = LIM.x0 + 8 + r() * (LIM.x1 - LIM.x0 - 16), z = LIM.z0 + 8 + r() * (LIM.z1 - LIM.z0 - 16), mg = margemEm(x, z); if (mg < 2.4 || mg > 6.5) continue; const h = alturaEm(x, z); if (h < 0.32 || h > 1.0 || praiaEm(x, z) < 0.25) continue;
+      const x = LIM.x0 + 8 + r() * (LIM.x1 - LIM.x0 - 16), z = LIM.z0 + 8 + r() * (LIM.z1 - LIM.z0 - 16), mg = margemEm(x, z); if (mg < 2.4 || mg > 6.5 || savanaEm(x, z) > 0.3) continue; const h = alturaEm(x, z); if (h < 0.32 || h > 1.0 || praiaEm(x, z) < 0.25) continue;
       const gx = margemEm(x + 2, z) - margemEm(x - 2, z), gz = margemEm(x, z + 2) - margemEm(x, z - 2), l = Math.hypot(gx, gz); if (l < 0.8) continue; const ag = [x - gx / l * 9, z - gz / l * 9]; if (alturaEm(ag[0], ag[1]) > (this.ehMar[j_(ag[1]) * N + i_(ag[0])] ? -0.5 : -0.9)) continue; if (colide(x, z, 1.5, h, h + 0.8, emp) || this.praias.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 14)) continue;
       const lado = r() < 0.5 ? 1 : -1, ru = Math.atan2(gx, gz) + lado * (0.6 + r() * 0.8); let livre = true; for (let d = -2.6; d <= 2.6; d += 0.65) if (colide(x + Math.sin(ru) * d, z + Math.cos(ru) * d, 0.5, h - 0.2, h + 0.7, emp)) livre = false; if (livre) this.praias.push({ x, z, rumo: ru, ax: ag[0], az: ag[1], dono: null });
     }
@@ -48,9 +52,9 @@ export class Navegacao {
     const A = this.alt, dy = (this.dy = TERRA.dy), C2 = (this.corpo2 ??= new Int16Array(TT)); for (let k = 0; k < TT; k++) { A[k] = this.alt0[k] + dy; if ((k & 16383) === 16383) yield; }
     // corpos d'água com fundura para o peixe
     C2.fill(-1); let id = 0, q = 0; const tam = []; for (let s = 0; s < TT; s++) { if ((s & 8191) === 8191) yield; if (A[s] > -1.75 || C2[s] >= 0) continue; const f = [s]; C2[s] = id; let n = 0; while (f.length) { if (!(++q & 4095)) yield; const k = f.pop(); n++; const x = k % N, y = (k / N) | 0; if (x > 0 && A[k - 1] <= -1.75 && C2[k - 1] < 0) { C2[k - 1] = id; f.push(k - 1); } if (x < N - 1 && A[k + 1] <= -1.75 && C2[k + 1] < 0) { C2[k + 1] = id; f.push(k + 1); } if (y > 0 && A[k - N] <= -1.75 && C2[k - N] < 0) { C2[k - N] = id; f.push(k - N); } if (y < NL - 1 && A[k + N] <= -1.75 && C2[k + N] < 0) { C2[k + N] = id; f.push(k + N); } } tam.push(n); id++; }
-    const F = [], M = [], L = []; for (let k = 0; k < TT; k++) if ((k & 16383) === 16383) yield; else if (this.ehMar[k]) { if (A[k] < -2.6) M.push(k); } else if (A[k] < -2.3 && tam[C2[k]] > 14) F.push(k); const fz = function* (L) { const p = Object.create(Pontos.prototype); p.L = L; p.g = new Map(); yield* p.monta(); return p; }, fu = yield* fz(F), ma = yield* fz(M);
+    const F = [], M = [], L = []; for (let k = 0; k < TT; k++) if ((k & 16383) === 16383) yield; else if (this.ehMar[k]) { if (A[k] < -2.6) M.push(k); } else if (A[k] < -2.3 && tam[C2[k]] > 14 && !this.leoes[k]) F.push(k); const fz = function* (L) { const p = Object.create(Pontos.prototype); p.L = L; p.g = new Map(); yield* p.monta(); return p; }, fu = yield* fz(F), ma = yield* fz(M);
     // toda água em que um crocodilo consegue nadar e mergulhar: lagoas rasas, braços de rio, igarapés e a beira do mar também são lar
-    for (let j = 1; j < NL - 1; j++) { if (!(j & 15)) yield; for (let i = 1; i < N - 1; i++) { const k = j * N + i; if (this.ehMar[k] < 2 && A[k] < -0.95 && A[k - 1] < -0.7 && A[k + 1] < -0.7 && A[k - N] < -0.7 && A[k + N] < -0.7 && !this.pedra[k]) L.push(k); } } const ag = yield* fz(L); this.corpo2 = this.corpo; this.corpo = C2; this.tam = tam; this.fundos = fu; this.mares = ma; this.aguas = ag;
+    for (let j = 1; j < NL - 1; j++) { if (!(j & 15)) yield; for (let i = 1; i < N - 1; i++) { const k = j * N + i; if (this.ehMar[k] < 2 && !this.leoes[k] && A[k] < -0.95 && A[k - 1] < -0.7 && A[k + 1] < -0.7 && A[k - N] < -0.7 && A[k + N] < -0.7 && !this.pedra[k]) L.push(k); } } const ag = yield* fz(L); this.corpo2 = this.corpo; this.corpo = C2; this.tam = tam; this.fundos = fu; this.mares = ma; this.aguas = ag;
   }
   /** chamado quando o nível da água muda devagar; só refaz as listas de vez em quando */
   nivel() { if (this.obra || Math.abs(TERRA.dy - this.dy) <= 0.22) return false; this.obra = this.#refaz(); return true; }
@@ -68,6 +72,9 @@ export class Navegacao {
   agua(sorte, { x, z, r } = {}) { const A = this.aguas; let k = r ? A.perto(sorte, x, z, r) : A.qualquer(sorte); if (k < 0 && r) k = A.perto(sorte, x, z, r * 1.7); return k < 0 ? null : this.#solta(k, sorte, 1.6); }
   /** ponto de mata dentro de um círculo */
   mato(sorte, { x, z, r = 60 } = {}) { let k = this.matas.perto(sorte, x, z, r); if (k < 0) k = this.matas.perto(sorte, x, z, r * 1.8); return k < 0 ? null : this.#solta(k, sorte, 2); }
+  /** ponto de chão firme e aberto dentro de um círculo */
+  chao(sorte, { x, z, r = 60 } = {}, ok = null) { let k = this.secos.perto(sorte, x, z, r, ok); if (k < 0) k = this.secos.perto(sorte, x, z, r * 1.8, ok); return k < 0 ? null : this.#solta(k, sorte, 2); }
+  naSavana(x, z) { return !!this.leoes[j_(z) * N + i_(x)]; }
   /** linha reta livre de água funda e de troncos, para quem anda por terra */
   seco(ax, az, bx, bz) { const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 1.4); for (let i = 1; i < n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; if (alturaEm(x, z) < -0.42 || this.pedra[j_(z) * N + i_(x)]) return false; } return true; }
   /** o ponto de água mais afastado dos lares já ocupados; `base` limita a busca a um círculo e `nota` dá preferências */

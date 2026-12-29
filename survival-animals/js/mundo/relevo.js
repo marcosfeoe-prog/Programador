@@ -1,13 +1,13 @@
 // Relevo procedural do mundo: rios, lagoas, serras, litoral, mar aberto e o vulcão Gargantula.
-// Oito biomas: Pantanal no centro, Cerrado a oeste (chapadas, veredas, terra vermelha), Manguezal a leste (canais de maré),
+// Nove biomas: Pantanal no centro, Cerrado a oeste (chapadas, veredas, terra vermelha), Savana no extremo oeste (planície dourada, bebedouros e blocos de granito), Manguezal a leste (canais de maré),
 // Floresta Amazônica ao norte (igapó de água preta), Caatinga ao sul (lajedos, açudes), Litoral (dunas, praia, recife e mar aberto),
 // Terras de Gargantula (ilha vulcânica a nordeste) e Serra das Araucárias (península fria a sudeste).
-// O nível da água é sempre y = 0: na seca é a terra que sobe em relação a ela (TERRA.dy). Malha de 1 m, 1350 × 810 m (área jogável: 1290 × 750 m).
+// O nível da água é sempre y = 0: na seca é a terra que sobe em relação a ela (TERRA.dy). Malha de 1 m, 1620 × 810 m (área jogável: 1560 × 750 m).
 import { clamp, lerp, suave, ruido, fbm } from '../nucleo/util.js';
 
-export const NX = 1351, NZ = 811, X0 = -405, Z0 = -405, X1 = X0 + NX - 1, Z1 = Z0 + NZ - 1, TAM = NX * NZ;
+export const NX = 1621, NZ = 811, X0 = -675, Z0 = -405, X1 = X0 + NX - 1, Z1 = Z0 + NZ - 1, TAM = NX * NZ;
 /** área jogável */
-export const LIM = { x0: -375, x1: 915, z0: -375, z1: 375 };
+export const LIM = { x0: -645, x1: 915, z0: -375, z1: 375 };
 export const dentroDe = (x, z, f = 0) => x > LIM.x0 + f && x < LIM.x1 - f && z > LIM.z0 + f && z < LIM.z1 - f;
 /** quanto o ponto passou da área jogável (positivo = fora) */
 export const foraDe = (x, z) => Math.max(LIM.x0 - x, x - LIM.x1, LIM.z0 - z, z - LIM.z1);
@@ -20,19 +20,21 @@ export const altura = f32();      // altura do solo (m)
 export const margem = f32();      // distância com sinal até a água (+ = terra)
 export const normais = new Float32Array(TAM * 3);
 // pesos 0…255: praia (0 barranco lamacento … 1 areia), floresta, brejo e cada bioma (o resto é Pantanal)
-export const praia = u8(), mata = u8(), brejo = u8(), cerrado = u8(), mangue = u8(), amazonia = u8(), caatinga = u8(), litoral = u8(), mar = u8(), vulcanico = u8(), serra = u8(), recife = u8();
+export const praia = u8(), mata = u8(), brejo = u8(), cerrado = u8(), mangue = u8(), amazonia = u8(), caatinga = u8(), litoral = u8(), mar = u8(), vulcanico = u8(), serra = u8(), recife = u8(), savana = u8();
 
-const RIO = [[-520, -30], [-440, 10], [-350, 44], [-290, 92], [-235, 86], [-190, 74], [-146, 40], [-102, 80], [-54, 82], [-36, 28], [-12, -20], [34, -44], [70, -16], [92, 30], [140, 34], [186, -12], [235, -40], [290, -24], [350, -40], [400, -44]];
+/* os três primeiros pontos atravessam a Savana; `OESTE` mantém o desenho antigo do resto do rio */
+const OESTE = 3, RIO = [[-800, -8], [-700, -46], [-606, -62], [-520, -30], [-440, 10], [-350, 44], [-290, 92], [-235, 86], [-190, 74], [-146, 40], [-102, 80], [-54, 82], [-36, 28], [-12, -20], [34, -44], [70, -16], [92, 30], [140, 34], [186, -12], [235, -40], [290, -24], [350, -40], [400, -44]];
 // rio de água preta da Amazônia e rio raso da Caatinga: [pontos, meia-largura, profundidade]
-const RIOS = [[[[-520, -344], [-440, -336], [-380, -318], [-318, -298], [-252, -318], [-184, -344], [-112, -322], [-52, -294], [18, -312], [88, -340], [158, -322], [226, -298], [292, -318], [352, -334], [400, -332]], 8.6, 5.4],
-  [[[-520, 306], [-440, 312], [-384, 320], [-318, 300], [-250, 322], [-172, 338], [-102, 314], [-32, 302], [42, 324], [118, 338], [190, 314], [258, 304], [330, 308], [384, 296], [440, 306], [500, 318], [556, 300], [612, 316], [660, 330], [706, 322], [770, 316]], 6.0, 2.9]];
+const RIOS = [[[[-800, -286], [-700, -316], [-606, -300], [-520, -344], [-440, -336], [-380, -318], [-318, -298], [-252, -318], [-184, -344], [-112, -322], [-52, -294], [18, -312], [88, -340], [158, -322], [226, -298], [292, -318], [352, -334], [400, -332]], 8.6, 5.4],
+  [[[-800, 296], [-700, 326], [-606, 300], [-520, 306], [-440, 312], [-384, 320], [-318, 300], [-250, 322], [-172, 338], [-102, 314], [-32, 302], [42, 324], [118, 338], [190, 314], [258, 304], [330, 308], [384, 296], [440, 306], [500, 318], [556, 300], [612, 316], [660, 330], [706, 322], [770, 316]], 6.0, 2.9]];
 const ALARGA = [[36, -44, 10, 20], [-80, 84, 8.5, 18], [118, 36, 4, 16]];
 export const ILHAS = [[37, -45, 11, 6.2, 1.15], [-80, 86, 8.4, 5.4, 0.95], [-103, -72, 6.2, 5.0, 0.8]];
 export const LAGOAS = [[-104, -70, 30, 23, 3.4], [84, 96, 25, 19, 2.8], [-34, -122, 16, 13, 2.0], [-128, 134, 13, 11, 1.7],
   [-204, -62, 27, 15, 2.7], [-206, 176, 19, 15, 2.5], [24, -196, 25, 17, 2.9], [-8, 196, 27, 18, 3.0], [204, 34, 33, 25, 3.5], [198, -118, 24, 20, 3.0], [206, 150, 26, 21, 3.1],
   [-206, -276, 28, 19, 3.0], [96, -270, 27, 19, 2.9], [-88, -356, 27, 13, 3.1], [252, -326, 25, 20, 3.4], [-172, 274, 25, 17, 2.7], [82, 276, 27, 18, 2.8], [-336, 348, 19, 13, 2.6], [172, 354, 20, 13, 2.4],
   [296, -204, 21, 15, 2.4], [299, 196, 23, 15, 2.5], [-346, -96, 28, 15, 2.8], [-332, 176, 24, 16, 2.6],
-  [592, -74, 20, 15, 3.0], [500, 316, 27, 18, 3.4], [612, 314, 31, 19, 3.6], [430, 340, 16, 12, 2.7]];
+  [592, -74, 20, 15, 3.0], [500, 316, 27, 18, 3.4], [612, 314, 31, 19, 3.6], [430, 340, 16, 12, 2.7],
+  [-500, 112, 26, 18, 2.4], [-566, -186, 27, 18, 2.6], [-600, 214, 21, 15, 2.2], [-462, -232, 17, 13, 1.8]];
 const CANAIS = [[[-82, -58], [-62, -34], [-44, -14], [-24, 6]], [[84, 80], [90, 62], [84, 46], [88, 26]], [[104, -78], [88, -58], [70, -48], [60, -32]],
   [[-204, -56], [-198, -20], [-206, 16], [-198, 52], [-202, 84]], [[-34, -124], [-10, -150], [8, -176], [22, -190]], [[24, -184], [40, -150], [34, -110], [44, -76], [40, -52]], [[-8, 184], [4, 150], [30, 122], [62, 104]],
   [[186, -14], [196, 8], [202, 28]], [[204, 50], [196, 80], [214, 112], [206, 140]], [[196, -104], [182, -74], [196, -46], [190, -18]], [[232, -36], [226, -76], [212, -110]], [[222, 38], [236, 74], [228, 120], [216, 146]],
@@ -49,6 +51,10 @@ const CHAPADAS = [[-226, -150, 30, 9.5], [-172, -196, 22, 7.0], [-246, 18, 20, 8
 // lajedos da Caatinga: lajes de rocha arredondadas; os maiores são serrotes [x, z, raio, altura]
 export const LAJEDOS = [[-290, 262, 20, 3.2], [-120, 258, 17, 2.6], [-60, 270, 13, 2.0], [22, 268, 18, 3.0], [142, 280, 19, 3.2], [-210, 356, 22, 5.5], [-110, 362, 19, 4.6], [64, 362, 26, 10.5], [-292, 372, 26, 9.0], [230, 350, 22, 6.5], [0, 344, 14, 2.6], [-380, 262, 20, 6.0]];
 
+/** blocos de granito da Savana: outeiros arredondados [x, z, raio, altura] */
+export const OUTEIROS = [[-470, -118, 15, 4.6], [-614, -122, 18, 6.2], [-626, 118, 14, 4.2], [-452, 256, 15, 5.0], [-548, -262, 14, 4.6], [-612, 318, 16, 5.4], [-436, 26, 12, 3.4]];
+/** Pedra do Rei: laje inclinada que sobe de costas para a planície e termina num mirante sobre o Poço dos Leões; `a` = para onde o mirante aponta */
+export const PEDRA_REI = { nome: 'Pedra do Rei', x: -536, z: 166, r: 25, h: 8.6, a: Math.atan2(-500 + 536, 112 - 166) };
 /** ilha de Gargantula: centro, raio da costa, raio do cone, altura da borda da cratera e raio da boca */
 export const VULCAO = { nome: 'Gargantula', x: 700, z: -165, r: 205, cone: 176, alto: 132, boca: 25, fundo: 114, lava: 117.5 };
 /** correntes de lava: ângulo na boca, serpenteio, fase e meia-largura */
@@ -77,7 +83,7 @@ export const FLUXO = { C: 6, nx: Math.ceil((NX - 1) / 6), nz: Math.ceil((NZ - 1)
 /** `prog(f)` é chamado entre faixas de linhas para a tela de carregamento continuar viva */
 // O relevo sai sempre igual das mesmas contas. Depois da primeira vez ele fica guardado no aparelho (IndexedDB) e as próximas aberturas
 // pulam essa etapa. Sem permissão para guardar, o jogo apenas calcula de novo.
-const VERSAO_MAPA = '1.0-a', tudo = () => ({ altura, margem, normais, praia, mata, brejo, cerrado, mangue, amazonia, caatinga, litoral, mar, vulcanico, serra, recife }); let doCache = false;
+const VERSAO_MAPA = '1.2-b', tudo = () => ({ altura, margem, normais, praia, mata, brejo, cerrado, mangue, amazonia, caatinga, litoral, mar, vulcanico, serra, recife, savana }); let doCache = false;
 const banco = () => new Promise((ok, no) => { const r = indexedDB.open('survival-animals', 1); r.onupgradeneeded = () => r.result.createObjectStore('mapa'); r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => no(r.error); });
 async function leCache() {
   const db = await banco(); try { const v = await new Promise((ok, no) => { const q = db.transaction('mapa').objectStore('mapa').get(VERSAO_MAPA); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); if (!v?.fluxo) return false; const T = tudo(); for (const k in T) if (v[k]?.length !== T[k].length) return false; for (const k in T) T[k].set(v[k]); FLUXO.v = v.fluxo; return true; } finally { db.close(); }
@@ -94,21 +100,22 @@ export async function geraRelevo(prog) {
   const corre = (x, z, dx, dz, w, v) => { // espalha a direção do rio nas células próximas
     const l = Math.hypot(dx, dz) || 1, R = Math.ceil((w + 8) / F.C), ci = Math.floor((x - X0) / F.C), cj = Math.floor((z - Z0) / F.C); for (let j = Math.max(0, cj - R); j <= Math.min(F.nz - 1, cj + R); j++) for (let i = Math.max(0, ci - R); i <= Math.min(F.nx - 1, ci + R); i++) { const d = Math.hypot((i + 0.5) * F.C + X0 - x, (j + 0.5) * F.C + Z0 - z), p = suave(w + 6, w * 0.3, d); if (p <= 0) continue; const k = j * F.nx + i; fx[k] += dx / l * p * v; fz[k] += dz / l * p * v; fw[k] += p; }
   };
-  for (let s = 0; s < RIO.length - 1; s++) { let a = spline(RIO, s, 0); for (let q = 0; q < 64; q++) {
+  const seca = (x) => suave(-372, -436, x); /* 1 na Savana: ali os rios são estreitos e rasos */
+  for (let s = 0; s < RIO.length - 1; s++) { let a = spline(RIO, s, 0); const S = s - OESTE; for (let q = 0; q < 64; q++) {
     const f = q / 64, [x, z] = spline(RIO, s, f); if (q % 4 === 0 && x > X0) eixoRio.push([x, z]);
     if (x < X0 - 40 || q % 2) continue;
-    let w = 10.5 + 2.6 * Math.sin((s + f) * 2.1) + 2.2 * ruido((s + f) * 1.7, 3.1);
+    let w = 10.5 + 2.6 * Math.sin((S + f) * 2.1) + 2.2 * ruido((S + f) * 1.7, 3.1); const sv = seca(x), vau = Math.exp(-(((x + 566) / 13) ** 2)); w *= 1 - 0.32 * sv;
     for (const [ax, az, aw, ar] of ALARGA) w += aw * Math.exp(-((x - ax) ** 2 + (z - az) ** 2) / (ar * ar));
-    pincel(sdRio, x, z, w, 6.6 + 1.7 * Math.sin((s + f) * 2.1 + 0.6)); if (q % 8 === 0) { const b = spline(RIO, s, Math.min(1, f + 0.06)); corre(x, z, b[0] - x, b[1] - z, w, 0.55 * 12 / w); } a = [x, z];
+    pincel(sdRio, x, z, w, (6.6 + 1.7 * Math.sin((S + f) * 2.1 + 0.6)) * (1 - 0.52 * sv) * (1 - 0.86 * vau)); if (q % 8 === 0) { const b = spline(RIO, s, Math.min(1, f + 0.06)); corre(x, z, b[0] - x, b[1] - z, w, 0.55 * 12 / w); } a = [x, z];
   } }
-  for (const [P, w0, pr] of RIOS) for (let s = 0; s < P.length - 1; s++) for (let q = 0; q < 56; q += 2) { const f = q / 56, [x, z] = spline(P, s, f); if (x < X0 - 40) continue; const w = w0 * (1 + 0.20 * Math.sin((s + f) * 2.3) + 0.22 * ruido((s + f) * 1.6, w0)); pincel(sdRio, x, z, w, pr * (1 + 0.16 * Math.sin((s + f) * 1.7))); if (q % 8 === 0) { const b = spline(P, s, Math.min(1, f + 0.06)); corre(x, z, b[0] - x, b[1] - z, w, 0.48); } }
+  for (const [P, w0, pr] of RIOS) for (let s = 0; s < P.length - 1; s++) for (let q = 0; q < 56; q += 2) { const f = q / 56, [x, z] = spline(P, s, f), S = s - OESTE, sv = seca(x); if (x < X0 - 40) continue; const w = w0 * (1 + 0.20 * Math.sin((S + f) * 2.3) + 0.22 * ruido((S + f) * 1.6, w0)) * (1 - 0.42 * sv); pincel(sdRio, x, z, w, pr * (1 + 0.16 * Math.sin((S + f) * 1.7)) * (1 - 0.66 * sv)); if (q % 8 === 0) { const b = spline(P, s, Math.min(1, f + 0.06)); corre(x, z, b[0] - x, b[1] - z, w, 0.48); } }
   for (const c of CANAIS) for (let s = 0; s < c.length - 1; s++) for (let q = 0; q < 40; q++) { const [x, z] = spline(c, s, q / 40); pincel(sdCanal, x, z, 2.7 + 0.7 * Math.sin(s * 3 + q * 0.2)); }
   F.v = new Float32Array(F.nx * F.nz * 2); for (let k = 0; k < fw.length; k++) if (fw[k] > 0.02) { const n = Math.max(1, fw[k]); F.v[2 * k] = fx[k] / n; F.v[2 * k + 1] = fz[k] / n; }
 
   // cada faixa de linhas só examina os morros, lagoas e chapadas que a alcançam
   for (let j = 0; j < NZ; j++) {
     if (prog && j % 45 === 44) await prog(j / NZ); const z = j + Z0, perto = (L, f) => L.filter((q) => Math.abs(z - q[1]) < f(q));
-    linha(j, z, { sdRio, fundo, sdCanal, mo: perto(MORROS, (q) => 3 * q[2]), ch: perto(CHAPADAS, (q) => 1.7 * q[2]), lj: perto(LAJEDOS, (q) => 1.6 * q[2]), la: perto(LAGOAS, (q) => 5.1 * q[3]), il: perto(ILHAS, (q) => 5.6 * q[3]) });
+    linha(j, z, { sdRio, fundo, sdCanal, mo: perto(MORROS, (q) => 3 * q[2]), ch: perto(CHAPADAS, (q) => 1.7 * q[2]), lj: perto(LAJEDOS, (q) => 1.6 * q[2]), la: perto(LAGOAS, (q) => 5.1 * q[3]), il: perto(ILHAS, (q) => 5.6 * q[3]), ot: perto(OUTEIROS, (q) => 1.5 * q[2]) });
   }
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
     const a = altura[j * NX + Math.max(i - 1, 0)], b = altura[j * NX + Math.min(i + 1, NX - 1)], c = altura[Math.max(j - 1, 0) * NX + i], d = altura[Math.min(j + 1, NZ - 1) * NX + i];
@@ -128,7 +135,7 @@ function cone(x, z, d, dv) { // encosta côncava com ravinas, cratera e calhas p
   return h;
 }
 const LAGOS_SERRA = LAGOAS.filter((l) => l[0] > 380 && l[1] > 200);
-function linha(j, z, { sdRio, fundo, sdCanal, mo, ch, lj, la, il }) {
+function linha(j, z, { sdRio, fundo, sdCanal, mo, ch, lj, la, il, ot }) {
   const costa = costaEm(z); for (let i = 0; i < NX; i++) {
     const x = i + X0, k = j * NX + i; let vu = 0, se = 0, dv = -1e9, ds = -1e9, di = -1e9, dV = 1e9, rf = 0;
     if (x > 296) { // mar, ilhas e península
@@ -140,9 +147,9 @@ function linha(j, z, { sdRio, fundo, sdCanal, mo, ch, lj, la, il }) {
     }
     const nb = fbm(x * 0.045 + 7, z * 0.045 - 3, 3), nf = ruido(x * 0.21, z * 0.21), borda = 375 + foraDe(x, z);
     const larg = Math.abs(x) > 85 ? 46 * ruido(5.3, z * 0.0105 - 8) + 17 * ruido(x * 0.03 + 5, z * 0.03 - 8) : 0, onda = Math.abs(z) > 170 ? 30 * ruido(x * 0.012 + 3, z > 0 ? 7.7 : 2.2) + 12 * ruido(x * 0.036, z * 0.036 + 9) : 0;
-    const l0 = suave(258, 286, x + 0.25 * larg + 17 * ruido(z * 0.026, 5.1) + 7 * ruido(x * 0.05, z * 0.05 + 3)), li = l0 * (1 - se) * (1 - vu), am = suave(-232, -262, z + onda) * (1 - l0), ca = suave(234, 264, z + onda) * (1 - l0), resto = (1 - am) * (1 - ca), ce = suave(-142, -170, x + larg) * resto, mg_ = suave(154, 178, x + larg) * resto * (1 - l0); cerrado[k] = ce * 255; mangue[k] = mg_ * 255; amazonia[k] = am * 255; caatinga[k] = ca * 255; litoral[k] = li * 255; vulcanico[k] = vu * 255; serra[k] = se * 255; recife[k] = rf * 255;
+    const l0 = suave(258, 286, x + 0.25 * larg + 17 * ruido(z * 0.026, 5.1) + 7 * ruido(x * 0.05, z * 0.05 + 3)), li = l0 * (1 - se) * (1 - vu), sv = x > -340 ? 0 : suave(-388, -418, x + 24 * ruido(z * 0.013, 21.3) + 9 * ruido(x * 0.045, z * 0.045 + 3)), am = suave(-232, -262, z + onda) * (1 - l0) * (1 - sv), ca = suave(234, 264, z + onda) * (1 - l0) * (1 - sv), resto = (1 - am) * (1 - ca) * (1 - sv), ce = suave(-142, -170, x + larg) * resto, mg_ = suave(154, 178, x + larg) * resto * (1 - l0); savana[k] = sv * 255; cerrado[k] = ce * 255; mangue[k] = mg_ * 255; amazonia[k] = am * 255; caatinga[k] = ca * 255; litoral[k] = li * 255; vulcanico[k] = vu * 255; serra[k] = se * 255; recife[k] = rf * 255;
     const serr = nb * 9.5 + nf * 0.8;                                     // recorte orgânico das margens
-    const areia = clamp(suave(-0.10, 0.28, fbm(x * 0.022 - 11, z * 0.022 + 5, 2)) + 0.45 * ce + 0.5 * ca + li + vu - 0.8 * am - mg_ - 0.25 * se, 0, 1);
+    const areia = clamp(suave(-0.10, 0.28, fbm(x * 0.022 - 11, z * 0.022 + 5, 2)) + 0.45 * ce + 0.42 * sv + 0.5 * ca + li + vu - 0.8 * am - mg_ - 0.25 * se, 0, 1);
     // terra firme
     let terra = 1.55 + 1.5 * fbm(x * 0.017, z * 0.017, 4) + 0.35 * nb;
     for (let a = 0; a < mo.length; a++) { const m = mo[a], dx = x - m[0], dz = z - m[1], q = (dx * dx + dz * dz) / (m[2] * m[2]); if (q < 9) terra += m[3] * Math.exp(-q) * (0.85 + 0.5 * nb); }
@@ -152,6 +159,10 @@ function linha(j, z, { sdRio, fundo, sdCanal, mo, ch, lj, la, il }) {
       const dr = Math.min(sdRio[k], 60), ig = 1 - suave(10, 34, dr + 14 * nb), alto = 1.5 + 2.1 * fbm(x * 0.019 + 8, z * 0.019, 3), baixo = 0.20 + 0.75 * fbm(x * 0.05 - 6, z * 0.05 + 2, 3) + 0.05 * nf; let q = lerp(alto, baixo, ig); for (let a = 0; a < mo.length; a++) { const m = mo[a]; if (m[1] > -240) continue; const dx = x - m[0], dz = z - m[1], e = (dx * dx + dz * dz) / (m[2] * m[2]); if (e < 9) q += m[3] * 0.7 * Math.exp(-e); } terra = lerp(terra, q + suave(367, 403, borda) * 5, am); }
     if (ca > 0) { // chão pedregoso e seco, com lajes de rocha
       let q = 1.35 + 1.3 * fbm(x * 0.015 + 2, z * 0.015 - 5, 3) + 0.30 * nb; for (let a = 0; a < lj.length; a++) { const m = lj[a], h = m[3], dx = x - m[0], dz = z - m[1], d = Math.sqrt(dx * dx + dz * dz) / m[2] + 0.26 * nb + 0.12 * nf; if (d < 1.12) q += h * (1 - suave(h > 5 ? 0.10 : 0.45, 1.12, d)) * (1 + 0.10 * nf); } terra = lerp(terra, q + suave(367, 403, borda) * 6, ca); }
+    if (sv > 0) { // planície ondulada, outeiros de granito e a Pedra do Rei
+      let q = 1.75 + 1.35 * fbm(x * 0.0105 + 14, z * 0.0105 - 3, 3) + 0.16 * nb; for (let a = 0; a < ot.length; a++) { const m = ot[a], dx = x - m[0], dz = z - m[1], d = Math.sqrt(dx * dx + dz * dz) / m[2] + 0.22 * nb + 0.10 * nf; if (d < 1.1) q += m[3] * (1 - suave(0.28, 1.1, d)) * (1 + 0.12 * nf); }
+      { const P = PEDRA_REI, dx = x - P.x, dz = z - P.z; if (dx * dx + dz * dz < P.r * P.r * 2.2) { const u = (dx * Math.sin(P.a) + dz * Math.cos(P.a)) / P.r, l = Math.abs(dx * Math.cos(P.a) - dz * Math.sin(P.a)) / P.r + 0.34 * ruido(x * 0.085 + 5, z * 0.085) + 0.10 * ruido(x * 0.27, z * 0.27 + 4), w = lerp(0.60, 0.36, suave(-1, 0.6, u)), uu = u + 0.26 * ruido(x * 0.10, z * 0.10 + 9) + 0.07 * ruido(x * 0.31 + 2, z * 0.31), ram = suave(-1.18, 0.42, u); q += P.h * (ram + 0.05 * ram * Math.sin(ram * 19)) * (0.62 * (1 - suave(0.72, 0.86, uu)) + 0.38 * (1 - suave(0.80, 1.04, uu))) * (0.6 * (1 - suave(w, w + 0.12, l)) + 0.4 * (1 - suave(w + 0.08, w + 0.42, l))) + 0.5 * ram * ruido(x * 0.19 + 3, z * 0.19) * (1 - suave(0.7, 1, Math.max(uu, l))); } }
+      terra = lerp(terra, q + suave(367, 403, borda) * (3.4 + 3.6 * ruido(x * 0.03 + 40, z * 0.03)), sv); }
     let dm = 1e9; if (x > 226) dm = Math.max(costa - x, dv, ds, di); // distância até o mar (negativa dentro dele)
     if (li > 0) { // dunas alongadas pelo vento, depois a praia
       const w = z * 0.030 + 1.1 * ruido(x * 0.012, z * 0.012) + 0.010 * x, cr = 1 - Math.abs(((w % 1) + 1) % 1 * 2 - 1), du = Math.pow(cr, 1.5) * (0.55 + 0.75 * suave(-0.35, 0.5, ruido(x * 0.021 + 6, z * 0.016))), q = di > -20 ? 0.5 + 3.4 * (1 - Math.exp(-Math.max(0, di) / 9)) + 0.3 * nb : 0.95 + 5.2 * du * suave(6, 34, dm) * suave(258, 284, x) + 0.25 * nb; terra = lerp(terra, q, li); }
@@ -182,6 +193,7 @@ function linha(j, z, { sdRio, fundo, sdCanal, mo, ch, lj, la, il }) {
     margem[k] = sd; praia[k] = areia * 255;
     let mt = clamp(suave(-0.16, 0.30, fbm(x * 0.026 + 31, z * 0.026 - 17, 3) + 0.10) * suave(2.5, 9, sd) + suave(371, 389, borda) * suave(1, 5, sd), 0, 1) * (1 - 0.75 * mb) * (1 - 0.72 * ce * suave(6, 14, sd)) * (1 - 0.8 * mg_);
     if (am > 0) mt = lerp(mt, clamp(0.80 + 0.55 * fbm(x * 0.03 - 9, z * 0.03 + 4, 2), 0.25, 1) * suave(-0.5, 2.5, sd + 2 * (h > -0.35 ? 1 : 0)), am); if (ca > 0) mt = lerp(mt, clamp(0.16 + 0.42 * fbm(x * 0.028 + 3, z * 0.028, 2), 0, 0.5) * suave(3, 10, sd), ca); if (li > 0) mt = lerp(mt, clamp(0.30 * suave(300, 268, x) + (di > 0 ? 0.35 : 0) + 0.3 * fbm(x * 0.04, z * 0.04, 2), 0, 0.5) * suave(3, 9, sd), li);
+    if (sv > 0) mt = lerp(mt, clamp(0.10 + 0.34 * fbm(x * 0.024 + 60, z * 0.024 - 8, 2) + 0.35 * suave(9, 3, sd), 0, 0.42) * suave(1.5, 5, sd), sv);
     if (se > 0) mt = lerp(mt, clamp(0.44 + 0.95 * fbm(x * 0.021 + 2, z * 0.021 - 6, 3), 0, 1) * suave(3, 10, sd), se); if (vu > 0) mt = lerp(mt, clamp(0.10 + 0.5 * fbm(x * 0.03, z * 0.03 + 6, 2), 0, 0.35) * suave(5, 16, sd) * suave(60, 34, dv), vu); mata[k] = mt * 255;
   }
 }
@@ -193,8 +205,8 @@ const amostra = (m, f = 1) => (x, z) => {
 const P8 = 1 / 255, crua = amostra(altura);
 /** altura interpolada do solo em relação à água (m) */
 export const alturaEm = (x, z) => crua(x, z) + TERRA.dy;
-export const cerradoEm = amostra(cerrado, P8), mangueEm = amostra(mangue, P8), amazoniaEm = amostra(amazonia, P8), caatingaEm = amostra(caatinga, P8), litoralEm = amostra(litoral, P8), marEm = amostra(mar, P8), vulcanicoEm = amostra(vulcanico, P8), serraEm = amostra(serra, P8), recifeEm = amostra(recife, P8);
-const BIO = [['Cerrado', cerradoEm], ['Manguezal', mangueEm], ['Floresta Amazônica', amazoniaEm], ['Caatinga', caatingaEm], ['Litoral', litoralEm], ['Terras de Gargantula', vulcanicoEm], ['Serra das Araucárias', serraEm]];
+export const cerradoEm = amostra(cerrado, P8), mangueEm = amostra(mangue, P8), amazoniaEm = amostra(amazonia, P8), caatingaEm = amostra(caatinga, P8), litoralEm = amostra(litoral, P8), marEm = amostra(mar, P8), vulcanicoEm = amostra(vulcanico, P8), serraEm = amostra(serra, P8), recifeEm = amostra(recife, P8), savanaEm = amostra(savana, P8);
+const BIO = [['Savana', savanaEm], ['Cerrado', cerradoEm], ['Manguezal', mangueEm], ['Floresta Amazônica', amazoniaEm], ['Caatinga', caatingaEm], ['Litoral', litoralEm], ['Terras de Gargantula', vulcanicoEm], ['Serra das Araucárias', serraEm]];
 export const BIOMAS = ['Pantanal', ...BIO.map((b) => b[0])];
 /** nome do bioma neste ponto */
 export function biomaEm(x, z) { let m = 'Pantanal', p = 0.5; for (const [n, f] of BIO) { const v = f(x, z); if (v > p) { p = v; m = n; } } return m; }
