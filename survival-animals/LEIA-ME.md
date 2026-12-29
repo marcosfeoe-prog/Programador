@@ -154,7 +154,7 @@ Em negrito, as novas.
 
 ## Qualidade gráfica
 
-Baixa, Média e Alta, no menu e nas configurações. A água nova existe nas três; muda o nível de detalhe. O jogo escolhe uma ao abrir e, com
+Baixa, Média e Alta, no menu e nas configurações. A água nova existe nas três: na Baixa, a imagem é desenhada em 480 linhas para compensar; na Alta, em até 1.440, com HDR. O jogo escolhe uma ao abrir e, com
 **Ajuste automático** ligado, reduz a resolução e depois o preset quando o FPS cai. Se o celular esquentar ou engasgar, escolha **Baixa**.
 A Alta foi pensada para computador ou celular topo de linha.
 

@@ -2,7 +2,7 @@
 // espuma e lodo), correnteza, refração e reflexo da cena, anéis de chuva, arrebentação e a visão por baixo (janela de Snell).
 import * as THREE from 'three';
 import { U, GLSL_VERT, GLSL_FRAG } from '../graficos/atmosfera.js';
-import { GLSL_CEU, uCeuTex } from './ceu.js';
+import { GLSL_CEU, uCeuTex, uCeuBor } from './ceu.js';
 import { GLSL_UV, FLUXO, marEm } from './relevo.js';
 import { GLSL_ONDAS, MAR } from './ondas.js';
 import { clamp, lerp } from '../nucleo/util.js';
@@ -62,6 +62,14 @@ function texturaFluxo() { const n = FLUXO.nx * FLUXO.nz, d = new Uint16Array(n *
 const GLSL_AGUA = /* glsl */`
 uniform sampler2D tNorm, tOnda, tRefl, tAlt, uSombraTex, uBio, tCena, tFluxo; uniform vec4 uOnda; uniform float uOndaPx, uTemRefl, uTemCena, uTerra, uChuva; uniform vec2 uTela; uniform mat4 uVP; uniform vec3 uSol, uCorSol; varying vec4 vRefl; varying vec3 vMar;
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+#if DETALHE > 1
+uniform sampler2D tCeuB;
+/** céu amaciado, com filtro cúbico: a água amplia o reflexo, e as emendas da textura virariam um desenho de curvas de nível */
+vec3 ceuLiso(vec3 d){ float el = asin(clamp(d.y, 0.0, 1.0)) / 1.5707963; vec2 T = vec2(512.0, 176.0), p = vec2(atan(d.x, d.z) * 0.15915494, clamp(sqrt(el), 0.006, 0.992)) * T - 0.5, i = floor(p), f = p - i, g = 1.0 - f, w0 = g * g * g / 6.0, w1 = 2.0 / 3.0 - 0.5 * f * f * (2.0 - f), w3 = f * f * f / 6.0, a = w0 + w1, b = 1.0 - a, h0 = (i - 0.5 + w1 / a) / T, h1 = (i + 1.5 + w3 / max(b, 1e-4)) / T;
+  return a.y * (a.x * textureLod(tCeuB, h0, 0.0).rgb + b.x * textureLod(tCeuB, vec2(h1.x, h0.y), 0.0).rgb) + b.y * (a.x * textureLod(tCeuB, vec2(h0.x, h1.y), 0.0).rgb + b.x * textureLod(tCeuB, h1, 0.0).rgb); }
+#else
+#define ceuLiso corCeu
+#endif
 /** anéis das gotas de chuva: inclinação da superfície em uma grade de gotas aleatórias */
 vec2 aneis(vec2 p, float e, float s0){ vec2 g = p * e, id = floor(g), q = fract(g) - 0.5; float a = h21(id + s0), t = fract(uTempo * (0.85 + 0.5 * a) + a * 7.0), viva = step(1.0 - uChuva * 0.95, h21(id + floor(uTempo * (0.85 + 0.5 * a) + a * 7.0) * 1.37 + s0)); q -= (vec2(h21(id + 2.3), h21(id + 5.9)) - 0.5) * 0.45; float r = length(q), x = (r - t * 0.42) * 34.0; return q / max(r, 1e-3) * sin(x) * exp(-x * x * 0.16) * (1.0 - t) * viva; }
 float espumaTex(vec2 p){ float a = texture2D(uRuido, p * 0.42).g, b = texture2D(uRuido, p * 1.13 + 0.37).g, c = texture2D(uRuido, p * 0.17 + 0.6).r; return clamp(a * 0.75 + b * 0.55 + (c - 0.5) * 0.9, 0.0, 1.2); }
@@ -77,7 +85,7 @@ vec2 miuda(vec2 p, vec2 fl, float t, float dist){
 export class Agua {
   constructor(renderer, tex) {
     this.r = renderer; this.pos = null; this.ondas = null; this.refl = null; this.camR = new THREE.PerspectiveCamera(); this.camR.layers.set(2); this.mR = new THREE.Matrix4(); U.tFluxo.value = texturaFluxo();
-    this.u = { ...U, tCeu: uCeuTex, tNorm: { value: tex.agua_n }, uOndaPx: { value: 1 / 128 }, tRefl: { value: null }, uReflM: { value: this.mR }, uTemRefl: { value: 0 }, uCentro: { value: new THREE.Vector2() }, tAlt: U.uAlturaTex, tCena: { value: null }, uTemCena: { value: 0 }, uTela: { value: new THREE.Vector2(1, 1) }, uVP: { value: new THREE.Matrix4() } };
+    this.u = { ...U, tCeu: uCeuTex, tCeuB: uCeuBor, tNorm: { value: tex.agua_n }, uOndaPx: { value: 1 / 128 }, tRefl: { value: null }, uReflM: { value: this.mR }, uTemRefl: { value: 0 }, uCentro: { value: new THREE.Vector2() }, tAlt: U.uAlturaTex, tCena: { value: null }, uTemCena: { value: 0 }, uTela: { value: new THREE.Vector2(1, 1) }, uVP: { value: new THREE.Matrix4() } };
     this.mat = this.#material({ DETALHE: 1, MARCHA: 0, PASSO: '1.7' });
     this.malha = new THREE.Mesh(new THREE.BufferGeometry(), this.mat); this.malha.frustumCulled = false; this.malha.matrixAutoUpdate = false; this.malha.renderOrder = 10; this.malha.name = 'agua'; this.tam = new THREE.Vector2();
     // pouco antes de desenhar a água, copia o que já está na tela: é o que se vê através dela, dobrado pelas ondas
@@ -118,7 +126,7 @@ export class Agua {
             return; }
           float nv = max(dot(N, V), 0.0), F = 0.02 + 0.98 * pow(1.0 - nv, 5.0); F *= 0.94 * (1.0 - 0.72 * clamp(vMar.y * 1.1, 0.0, 1.0) * smoothstep(12.0, 80.0, dist)); // mar agitado, visto rente, reflete menos céu: as faces das ondas olham para quem vê
           // ---- reflexo: plano, ou raio marchado sobre o relevo que busca a cor na própria tela; o resto é céu
-          vec3 R = reflect(-V, N); R.y = abs(R.y) + 0.012; R = normalize(R); vec3 refl = corCeu(R); float ab = 0.0;
+          vec3 R = reflect(-V, N); R.y = abs(R.y) + 0.012; R = normalize(R); vec3 refl = ceuLiso(R); float ab = 0.0;
           if (uTemRefl > 0.5) { vec2 ur = vRefl.xy / vRefl.w + n * 0.050 * vec2(1.0, 1.5) * (min(1.0, 9.0 / dist + 0.35) + 3.0 * vMar.y); vec4 q = texture2D(tRefl, clamp(ur, 0.002, 0.998)); refl = mix(refl, q.rgb / max(q.a, 1e-3), clamp(q.a, 0.0, 1.0) * (1.0 - 0.7 * smoothstep(0.12, 0.55, vMar.y))); ab = q.a; }
           vec4 naT = vec4(0.0);
           #if MARCHA > 0
