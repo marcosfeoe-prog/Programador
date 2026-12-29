@@ -13,7 +13,7 @@ const absoluta = (b) => { const p = V(); for (; b?.isBone; b = b.parent) p.add(b
 /** jeito de cada felino: multiplicadores e pequenos desvios sobre a mesma mecânica */
 /** compasso da boca em cada voz: fim, rugido de … até …, abertura, começo e ritmo dos grunhidos */
 const VOZ = { onca: { fim: 3.6, a: 0.78, b: 1.05, abre: 0.74, g0: 1.0, g: 11.5, gab: 0.40, ergue: 0.34 }, leao: { fim: 5.1, a: 1.25, b: 1.70, abre: 0.66, g0: 1.72, g: 9.8, gab: 0.46, ergue: 0.22 }, parda: { fim: 1.75, a: 1.05, b: 1.45, abre: 0.95, g0: 99, g: 0, gab: 0, ergue: 0.46 } };
-const JEITO = { passada: 1, galope: 1, gingado: 1, escapula: 1, pescoco: 0, cabeca: 0, cauda: 0, ponta: 0, pata: 1, agacha: 1, arco: 1, respira: 1 };
+const JEITO = { passada: 1, galope: 1, gingado: 1, escapula: 1, pescoco: 0, cabeca: 0, cauda: 0, ponta: 0, pata: 1, agacha: 1, arco: 1, respira: 1, queixo: 0.075, juba: 0, avanco: 1, senta: 0 };
 
 export class AnimadorOnca {
   constructor(modelo) {
@@ -25,7 +25,7 @@ export class AnimadorOnca {
       l.psi0 = Math.atan2(l.c0.z, -l.c0.y); l.teta0 = Math.atan2(l.d0.y, l.d0.z); return l;
     });
     this.tresPontos = { focinho: V(), cabeca: V(), peito: V(), meio: V(), quadril: V(), caudaMeio: V(), ponta: V() }; this.pernas = [V(), V(), V(), V()]; this.pGarra = V(); this.focinho = V().fromArray(modelo.info.focinho).sub(absoluta(o.cabeca));
-    this.tempo = Math.random() * 40; this.fase = Math.random(); this.vira = new Mola(0, 6); this.agacha = new Mola(0, 7); this.deita = new Mola(0, 2.6); this.olhaY = new Mola(0, 5); this.olhaP = new Mola(0, 5); this.boca = new Mola(this.fecha, 14); this.pit = new Mola(0, 7); this.nado = 0; this.voo = 0; this.vs = 0; this.wt = 0; this.wg = 0; this.movia = false; this.garraT = -1; this.garraL = 1; this.pousoT = 9; this.senta = new Mola(0, 3.2); this.sobe = new Mola(0, 4.2); this.rolaT = -1; this.fr = 0; this.tU = 0; this.mini = 0; this.arfa = 0; this.tM = -1; this.tG = -1; this.tC = 0; this.come = 0; this.golpeT = 9; this.golpeL = 1; this.golpeF = 0; this.orelha = 0; this.am = 0; this.esturroT = -1; this.lambe = 0; this.sono = 0; this.reinicia = true;
+    this.tempo = Math.random() * 40; this.fase = Math.random(); this.vira = new Mola(0, 6); this.agacha = new Mola(0, 7); this.deita = new Mola(0, 2.6); this.olhaY = new Mola(0, 5); this.olhaP = new Mola(0, 5); this.boca = new Mola(this.fecha, 14); this.pit = new Mola(0, 7); this.nado = 0; this.voo = 0; this.vs = 0; this.wt = 0; this.wg = 0; this.movia = false; this.garraT = -1; this.garraL = 1; this.pousoT = 9; this.senta = new Mola(0, 3.2); this.sobe = new Mola(0, 4.2); this.rolaT = -1; this.fr = 0; this.tU = 0; this.mini = 0; this.arfa = 0; this.tM = -1; this.tG = -1; this.tC = 0; this.come = 0; this.golpeT = 9; this.golpeL = 1; this.golpeF = 0; this.orelha = 0; this.am = 0; this.esturroT = -1; this.lambe = 0; this.sono = 0; this.reinicia = true; this.erg = 0; this.lev = 0; this.garganta = V().set(0, -0.05, 0.02); this.queixo = V().copy(this.focinho).multiplyScalar(0.82).setY(this.focinho.y * 0.82 - this.jt.queixo);
   }
   mordida() { if (this.tM >= 0 || this.mole) return false; this.tM = 0; this._mordeu = false; return true; }
   /** golpe de garras: uma patada larga; seguidas, alternam as patas */
@@ -60,6 +60,7 @@ export class AnimadorOnca {
     // rolar: deita, vira de costas, esfrega-se no chão e volta
     let fi = 0, esf = 0; if (rolando) { const q = (this.rolaT += dt); fi = this.ladoR * (suave(0.8, 1.9, q) * 2.95 - suave(4.9, 5.9, q) * 2.95); esf = suave(1.7, 2.2, q) * (1 - suave(4.5, 5.0, q)); fi += esf * 0.42 * Math.sin((q - 1.9) * 4.4); if (q > 6.7) this.rolaT = -1; }
 
+    this.giroMax = (22 + 3.6 * v) * dt;
     // ---- ritmo das patas
     const lam = lerp(lerp(lerp(0.66, 1.04, suave(0.3, 1.3, vs)), lerp(1.42, 1.78, suave(1.7, 3.4, vs)), wt), lerp(2.6, 3.7, suave(5, 10, vs)) * J.galope, wg) * S * J.passada * (1 - 0.22 * ag * (1 - wg)), presa = Math.max(sen, sobe, rolando ? 1 : 0), livreC = Math.max(ar, na, de > 0.25 ? 1 : 0, presa > 0.3 ? 1 : 0), mov = (this.mv = amortece(this.mv ?? 0, v + Math.abs(e.giro) * 0.22 > 0.12 && livreC < 0.5 ? 1 : 0, 12, dt)), f = clamp(Math.max(vs / lam, Math.abs(e.giro) * 0.32), 0.35, 3.2), duty = lerp(lerp(lerp(0.66, 0.74, ag), 0.445, wt), 0.25 / J.galope, wg), tr = wt * (1 - wg) * (1 - ar) * (1 - na) * mov, T = 1 / f, Tst = T * duty; if (mov > 0.3) this.fase = (this.fase + f * dt) % 1000; const g = this.fase * PI2;
     const des = [0, lerp(lerp(0.23, 0.5, wt), 0.47, wg), lerp(0.5, 0.11, wg), lerp(lerp(0.73, 1, wt), 0.60, wg)];
@@ -68,7 +69,7 @@ export class AnimadorOnca {
     const zF = this.patas[1].junta.z * S, zT = this.patas[0].junta.z * S, solo = (x, z) => (na > 0.5 ? -99 : chao(x, z)), hF = na > 0.4 || u > 0 ? e.y : solo(e.x + sn * zF, e.z + cs * zF), hT = na > 0.4 || u > 0 ? e.y : solo(e.x + sn * zT, e.z + cs * zT), base = e.y;
     const mt = this.tM >= 0 ? this.tM : 9, bote = suave(0.12, 0.24, mt) * (1 - suave(0.34, 0.60, mt)), arma = suave(0, 0.12, mt) * (1 - suave(0.12, 0.22, mt)), prep = (e.prep ?? 0), mastA = this.mini;
     const cai = 0.026 + 0.012 * wt * (1 - wg) + 0.055 * wg, bob = 0.012 * Math.cos(2 * g + 0.6) * mov * (1 - wt) - (0.019 * Math.cos(2 * g - PI2 * 0.445) + 0.004 * Math.cos(4 * g - PI2 * 0.9)) * tr + 0.045 * Math.cos(g - 5.6) * wg, resp = Math.sin(t * lerp(1.7, 7.5, this.arfa)) * (1 - this.sono * 0.3), comeB = co * (e.bebe && !e.come ? 0 : 1) * (1 - de);
-    const dF = cai + (0.010 + 0.020 * wt * (1 - wg) + 0.012 * wg) * mov + 0.20 * ag + 0.392 * de * (1 - sen) + 0.17 * co * (1 - de) + 0.03 * comeB + 0.05 * am - 0.05 * arma + 0.07 * bote + 0.06 * prep + 0.09 * pouso - 0.045 * gK - 0.02 * sen, dT = cai + 0.185 * ag + 0.392 * de * (1 - sen) + 0.03 * co * (1 - de) + 0.10 * comeB + 0.19 * prep - 0.02 * bote + 0.05 * pouso + 0.05 * gK + 0.345 * sen + 0.06 * sobe; const yT = (hT - base) / S - dT + bob, yF = (hF - base) / S - dF + bob;
+    const dF = cai + (0.010 + 0.020 * wt * (1 - wg) + 0.012 * wg) * mov + 0.20 * ag + 0.392 * de * (1 - sen) + 0.17 * co * (1 - de) + 0.03 * comeB + 0.05 * am - 0.05 * arma + 0.07 * bote + 0.06 * prep + 0.09 * pouso - 0.045 * gK - 0.02 * sen, dT = cai + 0.185 * ag + 0.392 * de * (1 - sen) + 0.03 * co * (1 - de) + 0.10 * comeB + 0.19 * prep - 0.02 * bote + 0.05 * pouso + 0.05 * gK + (0.375 + J.senta) * sen + 0.06 * sobe; const yT = (hT - base) / S - dT + bob, yF = (hF - base) / S - dF + bob;
     // no pulo: o traseiro empurra, o corpo estica apontado para cima, arqueia no alto e desce de frente
     const pk = lerp(this.pit.passo(Math.atan2(yF - yT, 0.86) * (1 - ar) + ar * lerp(0.62, -0.30, suave(0.08, 0.92, w)) + na * 0.16, dt, u > 0 ? 17 : 14) + wg * 0.085 * Math.sin(g + 0.5) + 0.010 * tr * Math.sin(2 * g - 1.0) + 0.10 * gK, 0.95 + 0.03 * Math.sin(t * 5.2), sobe);
     R.position.set(e.x, e.y, e.z); R.rotation.set(0, e.rumo, 0); R.scale.setScalar(S * (this.m.kCarne ?? 1)); const vira = this.vira.passo(clamp(e.giro * lerp(0.26, 0.15, wg), -0.55, 0.55), dt), bal = (1 - wg) * mov * J.gingado, trem = prep * 0.055 * Math.sin(t * 21);
@@ -102,6 +103,7 @@ export class AnimadorOnca {
     if (this.esturroT >= 0) { const V = this.vz, q = (this.esturroT += dt), k = suave(0, 0.25, q) * (1 - suave(V.fim - 0.4, V.fim, q)), ru = suave(0.05, 0.28, q) * (1 - suave(V.a, V.b, q)), pu = q > V.g0 ? Math.max(0, Math.sin((q - V.g0) * V.g + 1.2)) * (1 - 0.5 * suave(V.g0, V.fim, q)) : 0; p1 += k * (0.06 + 0.05 * pu) - 0.20 * ru; alvo += k * (0.12 - 0.12 * pu) - V.ergue * ru; ab = Math.max(ab, FECHA + k * (0.16 + V.gab * pu) + V.abre * ru); this.arfaV = 0.5 * ru + 0.8 * pu; this.orelha = Math.max(this.orelha, 0.6 * ru); if (q > V.fim) this.esturroT = -1; } // rugido longo e depois a sequência rouca
     ab = Math.max(ab, FECHA + 0.10 * this.arfa + am * (0.42 + 0.10 * Math.sin(t * 9)) + ar * 0.55 * (1 - suave(0.9, 1, w)) + 0.46 * gK); o.mandibula.rotation.x = this.boca.passo(ab, dt, this.tM >= 0 ? 42 : 18);
     o.pescoco_1.rotation.set(p1, iy * 0.30 + ma + vira * 0.2 + ond, 0); o.pescoco_2.rotation.set(p2, iy * 0.30 + ma, torce * 0.3); const acima = o.quadril.rotation.x + o.lombar.rotation.x + o.torax.rotation.x + o.peito.rotation.x + p1 + p2; o.cabeca.rotation.set(esf > 0.3 ? lerp(0, -0.35, esf) : alvo - acima * 0.92, iy * 0.42 - o.quadril.rotation.y * 0.8 + gq * 0.3 - gL * 0.10 * gK, torce);
+    if (this.erg > 0.001) { o.pescoco_1.rotation.x -= this.erg * 0.55; o.pescoco_2.rotation.x -= this.erg * 0.45; o.cabeca.rotation.x += this.erg * 0.62; } // queixo e juba apoiam no chão em vez de atravessá-lo
     // orelhas: atentas, e coladas à nuca na ameaça e no ataque
     const at = Math.max(am, bote, arma, ar * 0.8, gK, sobe * 0.5); this.orelha = amortece(this.orelha, at, 9, dt); for (const [k, l] of [['E', 1], ['D', -1]]) { const tq = Math.max(0, Math.sin(t * 0.9 + l * 1.3) - 0.93) * 6; o['orelha_' + k].rotation.set(-0.62 * this.orelha, l * (0.25 * this.orelha + 0.30 * tq * Math.sin(t * 40)), l * -0.28 * this.orelha); }
 
@@ -122,12 +124,12 @@ export class AnimadorOnca {
         if (l.no) {
           if (anda) { l.s += f * k * dt / duty; if (l.est > 1 && l.s > 0.3) l.s += (l.est - 1) * 40 * dt; } else if (noAr === 0 && Math.hypot(l.p.x - nx, l.p.z - nz) > 0.09 * S) l.s = 1; else l.s = Math.min(l.s, 0.6);
           if (l.s >= 1) { l.no = false; l.s = 0; noAr++; l.ini.copy(l.p); l.tw = anda ? clamp((1 - duty) / (f * k), 0.15, 0.42) : 0.28; l.novo = true; }
-          else { l.p.y = chao(l.p.x, l.p.z); if (anda) psi = l.tras ? lerp(0.58, -0.30, suave(0.15, 1, l.s)) : lerp(0.50, -0.58, suave(0.35, 1, l.s)); }
+          else { l.p.y = chao(l.p.x, l.p.z); if (anda) psi = l.tras ? lerp(0.58 * J.avanco, -0.30, suave(0.15, 1, l.s)) : lerp(0.50 * J.avanco, -0.58, suave(0.35, 1, l.s)); }
         }
         if (!l.no) { // no ar: sai de onde estava e pousa onde o corpo vai estar
           if (anda) l.tw = lerp(l.tw, clamp((1 - duty) / (f * k), 0.15, 0.42), 1 - Math.exp(-8 * dt)); l.s += dt / l.tw; const s = Math.min(1, l.s), rest = (1 - s) * l.tw, meia = anda ? Tst * 0.5 : 0, gr = e.rumo + clamp(e.giro, -3, 3) * (rest + meia * 0.6), s2 = Math.sin(gr), c2 = Math.cos(gr), lx = e.x + vx * (rest + meia) + c2 * cx + s2 * cz, lz = e.z + vz * (rest + meia) - s2 * cx + c2 * cz, q = l.novo ? 1 : 1 - Math.exp(-16 * dt); l.novo = false; l.alvo.x += (lx - l.alvo.x) * q; l.alvo.z += (lz - l.alvo.z) * q; l.alvo.y = chao(l.alvo.x, l.alvo.z);
           const m = s * s * (3 - 2 * s), alto = (anda ? lerp(lerp(lerp(0.075, 0.055, ag), l.tras ? 0.085 : 0.115, wt), l.tras ? 0.20 : 0.24, wg) : 0.05) * S * J.pata; l.p.x = lerp(l.ini.x, l.alvo.x, m); l.p.z = lerp(l.ini.z, l.alvo.z, m); l.p.y = Math.max(lerp(l.ini.y, l.alvo.y, m), chao(l.p.x, l.p.z)) + alto * Math.sin(Math.PI * Math.pow(s, 0.85));
-          if (anda) { const dobra = lerp(lerp(0.90, l.tras ? 1.02 : 1.22, wt), l.tras ? 1.5 : 1.7, wg); psi = s < 0.45 ? lerp(l.tras ? -0.30 : -0.58, l.tras ? -0.60 * dobra : -1.02 * dobra, suave(0, 0.45, s)) : lerp(l.tras ? -0.60 * dobra : -1.02 * dobra, l.tras ? 0.58 : 0.50, suave(0.45, 0.97, s)); teta = clamp(psi * 0.75 - 0.15, -1.6, 0.2) * Math.sin(Math.PI * s); }
+          if (anda) { const dobra = lerp(lerp(0.90, l.tras ? 1.02 : 1.22, wt), l.tras ? 1.5 : 1.7, wg); psi = s < 0.45 ? lerp(l.tras ? -0.30 : -0.58, l.tras ? -0.60 * dobra : -1.02 * dobra, suave(0, 0.45, s)) : lerp(l.tras ? -0.60 * dobra : -1.02 * dobra, (l.tras ? 0.58 : 0.50) * J.avanco, suave(0.45, 0.97, s)); teta = clamp(psi * 0.75 - 0.15, -1.6, 0.2) * Math.sin(Math.PI * s); }
           if (l.s >= 1) { l.no = true; l.s = 0; noAr--; l.p.y = l.alvo.y; if (anda && (i % 2 === 0 || wg < 0.5)) this.eventos.pisa?.(l.p, v); }
         }
       }
@@ -144,17 +146,25 @@ export class AnimadorOnca {
       if (na > 0.004) { const c = t * 6.4 + (l.tras ? 1.6 : 0) + (l.lado > 0 ? 0 : Math.PI); solta(na, l.lado * 0.11, jy - (l.tras ? 0.40 : 0.34) + 0.07 * Math.sin(c), l.junta.z + (l.tras ? -0.12 : 0.10) + 0.17 * Math.cos(c), lerp(-0.9, 0.7, 0.5 + 0.5 * Math.cos(c)), -0.5); }
       if (gK > 0.004 && !l.tras && l.lado === gL) { const k = suave(0.13, 0.26, gt), r2 = suave(0.34, 0.58, gt), an = lerp(1.05, -0.62, k), R1 = lerp(0.40, 0.60, Math.sin(Math.PI * clamp(k * 0.8 + 0.1, 0, 1))), k2 = gK; solta(k2, l.lado * (0.06 + Math.sin(an) * R1), lerp(jy + lerp(0.10, -0.14, k), 0.10, r2 * 0.6), l.junta.z + 0.04 + Math.cos(an) * R1, lerp(1.75, 1.25, k), lerp(0.95, 0.15, k)); }
       if (sobe > 0.004 && !l.tras) { const c = fract(t * 0.62 + (l.lado > 0 ? 0 : 0.5)), des2 = c < 0.62 ? suave(0.05, 0.62, c) : 1 - suave(0.62, 1, c), fora = c < 0.62 ? 0 : Math.sin((c - 0.62) / 0.38 * Math.PI); if (c < this[l.nome + 'c'] && sobe > 0.7) this.eventos.arranha?.(l.lado); this[l.nome + 'c'] = c; solta(sobe, l.lado * 0.12, 1.84 - 0.42 * des2, 0.60 - 0.10 * fora, lerp(2.7, 2.2, des2), 1.35); }
-      if (rolando) { const k = suave(0.5, 1.4, Math.abs(fi)), c = this.rolaT * 4.4 + (l.tras ? 1.3 : 0) + (l.lado > 0 ? 0 : 2.2); solta(k, l.lado * (0.12 + 0.05 * Math.sin(c)), jy - (l.tras ? 0.30 : 0.27) + 0.05 * Math.sin(c * 1.2), l.junta.z + (l.tras ? 0.06 : 0.12) + 0.07 * Math.cos(c), l.tras ? 0.9 : 1.5, -0.35); }
+      if (rolando) { const q = this.rolaT, k = suave(0.30, 0.95, q) * (1 - suave(5.75, 6.5, q)), c = q * 4.4 + (l.tras ? 1.3 : 0) + (l.lado > 0 ? 0 : 2.2), m = suave(1.2, 2.0, q) * (1 - suave(4.7, 5.4, q)); /* patas recolhidas antes de virar; de costas, balançam frouxas */ solta(k, l.lado * (l.tras ? 0.15 + 0.03 * Math.sin(c) : 0.10 + 0.02 * Math.sin(c)), jy - (l.tras ? 0.27 : 0.25) + 0.045 * m * Math.sin(c * 1.2), l.junta.z + (l.tras ? 0.13 : 0.19) + 0.05 * m * Math.cos(c), l.tras ? 0.75 : 0.30, l.tras ? -0.45 : -0.60); }
       this.#pata(l, _p.set(px, py, pz), psi, teta, frente, lat, S);
     }
     if (rolando) { // o corpo gira em torno do próprio eixo, encostado no chão
       const cy = (this.q0.y - 0.392) * S + 0.02 * S, qr = _q.setFromAxisAngle(_a.set(0, 0, 1), fi), h = lerp(cy, 0.235 * S, Math.min(1, Math.abs(fi))); R.quaternion.setFromAxisAngle(_a.set(0, 1, 0), e.rumo).multiply(qr); _b.set(0, cy, 0).applyQuaternion(R.quaternion); R.position.set(e.x - _b.x, base + h - _b.y, e.z - _b.z); R.updateMatrixWorld(true); }
+    { // nenhuma pata fica debaixo do chão quando o corpo vira ou deita: o corpo sobe o que faltar
+      let falta = 0; if (rolando || de > 0.3) for (const l of this.patas) for (const j of [l.b, l.c, l.d]) { _a.setFromMatrixPosition(j.matrixWorld); falta = Math.max(falta, chao(_a.x, _a.z) + (j === l.d ? 0.045 : 0.055) * S - _a.y); } this.lev = amortece(this.lev, falta, falta > this.lev ? 30 : 8, dt); if (this.lev > 0.002) { R.position.y += this.lev; R.updateMatrixWorld(true); } }
+    this.#cabecaNoChao(dt, chao, co);
     this.reinicia = false;
-    if (na < 0.4 && ar < 0.5 && !rolando) for (let i = 1; i < NC; i++) { // a cauda descansa no chão em vez de atravessá-lo
-      const c = this.cauda[i - 1], p = _a.setFromMatrixPosition(this.cauda[i].matrixWorld), y = chao(p.x, p.z) + 0.045 * S; if (p.y < y) { c.rotation.x += clamp((y - p.y) / (this.cauda[i].position.length() * S), 0, 0.7); c.updateMatrixWorld(true); } }
+    if (na < 0.4 && ar < 0.5) for (let vez = 0; vez < 2; vez++) for (let i = 1; i < NC; i++) { // a cauda descansa no chão em vez de atravessá-lo
+      const c = this.cauda[i - 1], p = _a.setFromMatrixPosition(this.cauda[i].matrixWorld), y = chao(p.x, p.z) + 0.05 * S; if (p.y < y) { c.rotation.x += (rolando && Math.abs(fi) > 1.6 ? -1 : 1) * clamp((y - p.y) / (this.cauda[i].position.length() * S), 0, 0.7); c.updateMatrixWorld(true); } }
     this.#pontos();
   }
 
+  /** mede o quanto o queixo (ou a juba) passou do chão e ergue o pescoço aos poucos, sem tremer */
+  #cabecaNoChao(dt, chao, come) {
+    const S = this.S, M = this.o.cabeca.matrixWorld, j = this.jt.juba * (this.m.uJuba?.value ?? 0); let f = -9; for (const [p, r] of [[this.queixo, 0], [this.focinho, 0.045], [this.garganta, 0.05 + j]]) { _a.copy(p).applyMatrix4(M); f = Math.max(f, chao(_a.x, _a.z) + (0.012 + r) * S - _a.y); }
+    f /= S; if (come > 0.5) f -= 0.03; this.erg = clamp(this.erg + (f > 0 ? Math.min(f, 0.2) * 14 * dt : f < -0.025 ? Math.max(f + 0.025, -0.15) * 6 * dt : 0), 0, 1.0); if (this.rolaT >= 0) this.erg = amortece(this.erg, 0, 8, dt);
+  }
   /** cinemática inversa da pata: ombro/quadril → cotovelo/joelho → pulso/jarrete → dedos */
   #pata(l, alvo, psi, teta, fr, lat, S) {
     if (l.esc) { // a escápula acompanha o braço
@@ -165,6 +175,7 @@ export class AnimadorOnca {
     _e.copy(wh).multiplyScalar(d1).addScaledVector(po, h); if (!l.no) { const bf = Math.atan2(((_w.x - _e.x) * fr.x + (_w.z - _e.z) * fr.z), -(_w.y - _e.y)), lim = 1.25; if (!l.tras && bf - psi > lim) { const q = bf - lim; _m.set(fr.x * Math.sin(q), -Math.cos(q), fr.z * Math.sin(q)); teta = Math.max(teta, q * 0.75 - 0.15); } } // o pulso não dobra além do que a pele aguenta
     const A = _a.copy(_e).divideScalar(La).applyQuaternion(qi), B = _w.sub(_e).divideScalar(Lb).applyQuaternion(qi), C = _m.applyQuaternion(qi), Dd = _e.set(fr.x * Math.cos(teta), Math.sin(teta), fr.z * Math.cos(teta)).applyQuaternion(qi);
     l.a.quaternion.setFromUnitVectors(l.a0, A); _q2.copy(l.a.quaternion).invert(); l.b.quaternion.setFromUnitVectors(l.b0, B.applyQuaternion(_q2).normalize()); C.applyQuaternion(_q2); Dd.applyQuaternion(_q2); _q2.copy(l.b.quaternion).invert(); l.c.quaternion.setFromUnitVectors(l.c0, C.applyQuaternion(_q2).normalize()); Dd.applyQuaternion(_q2); _q2.copy(l.c.quaternion).invert(); l.d.quaternion.setFromUnitVectors(l.d0, Dd.applyQuaternion(_q2).normalize());
+    if (l.q4 && !this.reinicia) { const mx = this.giroMax; for (const k of ['a', 'b', 'c', 'd']) { const q = l[k].quaternion, p = l.q4[k], an = p.angleTo(q); if (an > mx) q.slerpQuaternions(p, _q2.copy(q), mx / an); p.copy(q); } } else { l.q4 ??= { a: Qt(), b: Qt(), c: Qt(), d: Qt() }; for (const k of ['a', 'b', 'c', 'd']) l.q4[k].copy(l[k].quaternion); } /* nenhuma junta estala, mesmo quando o alvo muda de repente */
     l.mb.quaternion.slerpQuaternions(ID, l.b.quaternion, 0.5); l.mc.quaternion.slerpQuaternions(ID, l.c.quaternion, 0.5); l.a.updateMatrixWorld(true);
   }
 }
