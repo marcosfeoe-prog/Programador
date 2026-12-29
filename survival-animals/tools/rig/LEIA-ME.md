@@ -43,6 +43,13 @@ python3 tools/rig/felino.py parda Mountain_Lion_Vista.glb parda.glb
 node tools/rig/leve.mjs parda.glb assets/modelos/parda.glb 13000 3600 1536
 ```
 
+O **lobo** também usa `felino.py` (ficha `lobo`), com uma etapa a mais: `conserta.py` refaz a parte da textura que chegou zerada no arquivo:
+
+```bash
+python3 tools/rig/felino.py lobo Urban_Howl.glb lobo.glb
+node tools/rig/leve.mjs lobo.glb assets/modelos/lobo.glb 13000 3600 1536
+```
+
 O **Tubarão-amarelo** e o **Dangion** usam `gigantes.py`. No tubarão ele retira duas hastes soltas no dorso (sobra da geração), desenrola a cauda, que veio dobrada
 para o lado, recorta a fenda da boca e cria céu, assoalho, garganta e quatro fileiras de dentes. No Dangion ele remove os barbilhões, que vieram fundidos e assimétricos, abre os lábios pelo
 vinco esculpido e refaz seis barbilhões com ossos próprios:
@@ -51,6 +58,15 @@ vinco esculpido e refaz seis barbilhões com ossos próprios:
 python3 tools/rig/gigantes.py Golden_Reef_Guardian.glb Whiskered_River_Giant.glb saida
 node tools/rig/leve.mjs saida/tubarao.glb assets/modelos/tubarao.glb 14000 3600 1536
 node tools/rig/leve.mjs saida/dangion.glb assets/modelos/dangion.glb 11000 3000 1280
+```
+
+O **Orodormeu Giganteus** segue o caminho dos crocodilos (etapas 1 a 4 e 8), sozinho, porque chegou depois. A ficha dele em `config_rig.py` traz também `torce_cauda`, que desfaz a torção de 13° da crista da cauda.
+Rode os mesmos comandos de `gera.sh` com `orodormeu` como único nome e `Ancient_Crocodilian_Titan.glb` copiado para `in/orodormeu.glb`:
+
+```bash
+python3 tools/rig/insp.py orodormeu && python3 tools/rig/spine.py orodormeu && python3 tools/rig/unpose.py orodormeu && python3 tools/rig/finalize.py orodormeu
+node tools/rig/leve.mjs out/orodormeu.glb out/orodormeu_leve.glb 9000 2600 1024
+node tools/rig/niveis.mjs out/orodormeu.glb 15000 4500
 ```
 
 Convenções: +Z é a frente, +Y é para cima, +X é a esquerda do animal; rotações de repouso são a identidade e

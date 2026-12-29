@@ -1,31 +1,34 @@
-# Survival Animals 1.3
+# Survival Animals 1.4
 
 Simulador 3D de sobrevivência animal em terceira pessoa, no navegador (HTML, CSS, JavaScript, Three.js, WebGL 2).
 Antes se chamava *Crocodile Simulator*. O progresso salvo nas versões anteriores continua valendo.
 
-Os dezesseis modelos GLB fornecidos foram mantidos na aparência original e receberam esqueletos próprios.
+Os dezessete modelos GLB fornecidos foram mantidos na aparência original e receberam esqueletos próprios.
 O peixe Kalawi, os cardumes do mar, as gazelas, os veados e os bichos pequenos foram modelados por código, porque não há GLB deles.
+
+## Novidades da 1.4: o segredo do Gargantula
+
+- **Orodormeu Giganteus**, o maior animal do jogo. Mora em uma das três caldeiras do vulcão Gargantula, sorteada a cada vida. Mede 16 m como adulto, 17 m como alfa e 20 m como dominante, pesa 30 toneladas, tem 2.500 de vida, tira até 350 e abre o maior sangramento do jogo.
+- **Esqueleto e animações dele feitos do zero**: o GLB chegou sem ossos; ganhou 57. Ele anda como um tanque: uma pata por vez, com o chão tremendo a cada passo. Ataca com mordida, pisão e rabada, e não foge de ninguém.
+- **Easter egg**: perto do vulcão, o chão treme e há pegadas de mais de um metro. Encontrá-lo vale 500 moedas e libera o Orodormeu no Roleplay; derrotá-lo vale 2.000.
+- **Doze skins**: cinco comuns (50 moedas), quatro especiais (350) e, pela primeira vez, três **secretas** (700): Aurora, Opala Real e Fênix.
+- **Mundo novo a cada vida**: ao começar uma vida, o jogo sorteia de novo onde você nasce, quem é dono de cada água, os grupos, os bandos, as alcateias, as manadas, o clima e a caldeira do Orodormeu. O lugar de nascimento e a caldeira nunca são os da vida anterior. Continuar uma vida mantém o mundo dela.
+- **Nova vida em outro mundo** também na tela de derrota.
+- **Lobo e onça-parda mais vivos**: o corpo se inclina ao arrancar, frear e virar; a cabeça fica firme na corrida; as patas escorregam bem menos; a cauda tem peso e não atravessa o chão. Os dois agora se espreguiçam, bocejam e se coçam.
+- **Três plantas novas**: jacarandá-roxo, bambu-gigante (em touceiras) e bananeira-brava.
+- **Cenário com mais vida**: borboletas, tapetes de pétalas, trilhas de formigas-cortadeiras carregando folhas, orelhas-de-pau nos troncos, conchas e estrelas-do-mar na praia, araras e urubus no céu, colunas de basalto e fendas em brasa nas caldeiras.
 
 ## Novidades da 1.3: a alcateia e o abismo
 
-- **Lobo-cinzento**: 1,3 m sem a cauda, 55 kg, 135 de vida, 21 de mordida, 13 de dentada e o maior fôlego entre as feras de terra. Mora na Serra das Araucárias e é jogável na Sobrevivência e no Roleplay.
-- **Animações do lobo feitas do zero**, para um canídeo: passo, trote de fila única, galope, uivo, faro, sacudida que corre da cabeça à cauda, convite para brincar, cavar, dentada de lado, mordida que sacode a presa, sono enrolado, e a cauda que mostra quem manda.
-- **Alcateias de mais de 20 lobos.** Na Serra vive uma com 21 ou 22, com casal alfa, jovens e filhotes. Como lobo alfa você junta até 24: cada uivo traz até seis, inclusive lobos que chegam de longe. No Roleplay o alfa já começa com 20 e o dominante, com 24.
-- **Vida em alcateia**: viajam em volta do alfa, uivam em coro, cercam a presa, dividem a carcaça e, juntos, enfrentam bichos que um lobo sozinho evitaria. Parados, deitam, farejam, brincam e fazem festa para o alfa.
-- **Litoral abissal**: o mapa cresceu 270 m para leste. A plataforma ficou mais funda, a Fossa do Amarelo virou um poço de 190 m e, depois dela, um paredão em degraus desce até a planície abissal, a mais de 1.000 m. O ponto mais fundo tem 1.145 m.
-- **Tubarões-amarelos do abismo**: um ronda a Fossa e os outros (um a três, conforme a qualidade) passam mais de 80% do tempo abaixo de 1.000 m. No Roleplay o seu também desce até lá, em pouco mais de um minuto.
-- **Vida no breu**: plâncton que acende quando você passa, peixes-lanterna, águas-vivas e chaminés de água fervente.
-- **Pressão da água**: sobe uma atmosfera a cada 10 metros. Cada espécie tem o seu limite; além dele, o corpo range, o fôlego acaba antes e a vida cai.
-- **Mais leões e onças-pardas**: de 13 ou 14 para 22 a 28 leões, em três bandos, e de 9 a 12 para 18 a 26 pardas. Há também mais gazelas e veados, agora com manadas na Serra.
-- **Leão com as pernas certas**: os ossos das pernas foram remarcados no meio do membro. As pernas ficaram retas e no tamanho natural, e a pele do peito parou de ser puxada pelas patas.
-- **Animações dos felinos revisadas**: ao rolar, as patas ficam recolhidas; cabeça, patas e cauda não atravessam o chão; sentar encosta a garupa; nenhuma junta estala na corrida. A pata da frente esquerda da parda, esculpida fechada, agora é o espelho da direita.
-- **Três skins para o lobo** (Ártico, Lobo-negro e Rubro) e **cinco missões novas**.
+- **Lobo-cinzento**, com animações próprias, alcateias de mais de 20 lobos, três skins e cinco missões.
+- **Litoral abissal**: planície a mais de 1.000 m (ponto mais fundo: 1.145 m), tubarões-amarelos do abismo, vida que brilha no escuro e **pressão da água**, que sobe uma atmosfera a cada 10 metros.
+- **Mais leões e onças-pardas**, leão com as pernas retas e animações dos felinos revisadas.
 
 ## Jogar no Android
 
 **Sem instalar nada (arquivo único)**
 
-1. Copie para o celular o arquivo offline (`survival-animals-1.3-offline.html`). Para refazê-lo a partir do código: `node tools/arquivo-unico.mjs`, que grava em `dist/`.
+1. Copie para o celular o arquivo offline (`survival-animals-1.4-offline.html`). Para refazê-lo a partir do código: `node tools/arquivo-unico.mjs`, que grava em `dist/`.
 2. No gerenciador de arquivos, toque nele e escolha **Chrome**.
 3. Toque em **Começar o dia** e use o celular na horizontal. Não precisa de internet.
 
@@ -74,6 +77,8 @@ No computador, prefira `Q` a `Ctrl`: `Ctrl+W` pode fechar a aba; o jogo pede con
 
 **Como lobo:** igual aos felinos, com **Dentada** no lugar das garras. **Uivar** (`R`) chama a alcateia quando você é alfa, e no Roleplay os gestos são farejar, cavar, sacudir-se e chamar para brincar.
 
+**Como Orodormeu (Roleplay, depois de encontrado):** é lento para virar e para arrancar; planeje o golpe. **Morder** alcança quem está na frente, **Garras** dá o pisão, que acerta todos em volta da pata, e a rabada varre quem está atrás.
+
 **Como Tubarão-amarelo ou Dangion (Roleplay):** Subir e Descer controlam a profundidade; segurando Descer, o mergulho embala. Impulso acelera e o gesto Saltar da água precisa de velocidade perto da superfície.
 
 ## Como funciona
@@ -85,7 +90,7 @@ No computador, prefira `Q` a `Ctrl`: `Ctrl+W` pode fechar a aba; o jogo pede con
 | Jovem | 110 | 58% | enfrenta Mawsonias |
 | Sub-adulto | 230 | 78% | os donos de cada água passam a notar você |
 | Adulto | 420 | 100% | pode liderar um grupo |
-| Dominante | 800 | +30 cm e mais robusto (Mortheiro: +1,5 m) | mais vida e dano, e o rugido intimida |
+| Dominante | 800 | +30 cm e mais robusto (Mortheiro: +1,5 m; Orodormeu: +4 m) | mais vida e dano, e o rugido intimida |
 
 - **Crescer**: o corpo cresce sem parar entre uma fase e outra. No modo com o tempo, bem alimentado e aquecido, são cerca de 4 dias de jogo até adulto; comer acelera. No modo só comendo, cada refeição vale 35% mais.
 - **Comer**: chegue perto da carcaça e use Comer. O animal repete sozinho até encher a barriga; andar interrompe.
@@ -93,7 +98,8 @@ No computador, prefira `Q` a `Ctrl`: `Ctrl+W` pode fechar a aba; o jogo pede con
 - **Calor**: o sol em terra aquece; água, noite, chuva e neve esfriam. Com frio, você fica lento e quase não se recupera.
 - **Território alheio**: um aviso de boca aberta quer dizer *afaste-se*. Quem recua não é perseguido.
 - **Sangramento**: leve, moderado ou grave, ao lado da vida. Parado ou deitado ele estanca; correndo, dura três vezes mais. Enquanto sangra, você não se cura.
-- **Derrota**: você volta à margem na mesma fase, sem o que tinha juntado nela. Moedas, skins e missões continuam.
+- **Derrota**: você volta à margem na mesma fase, sem o que tinha juntado nela, ou começa uma nova vida em outro mundo. Moedas, skins e missões continuam.
+- **Nova vida**: nas configurações (*Nova vida: filhote em outro mundo*) ou na tela de derrota. Cada espécie tem a sua vida e o seu mundo. No Roleplay, cada partida é um mundo novo.
 - **Carregar**: presas de até 62% do seu tamanho cabem na boca; quanto maior, mais lento você anda.
 - **Garras**: golpe largo, de lado ou de frente. Tira menos vida que a mordida, mas acerta dois rivais e abre feridas maiores.
 - **Rugido**: afasta os mais fracos, provoca os donos de território e chama o grupo. Adulto, perto de solitários da sua espécie, forma o seu grupo. Perto de outro alfa calmo, forma uma aliança. Filhote, juvenil ou jovem pia: um adulto da espécie o adota, traz comida e o defende.
@@ -120,7 +126,7 @@ No computador, prefira `Q` a `Ctrl`: `Ctrl+W` pode fechar a aba; o jogo pede con
 
 | | Onça-pintada | Leão-africano | Onça-parda | Lobo-cinzento |
 |---|---|---|---|---|
-| Casa | Lago do Boto, na Amazônia | Poço dos Leões, na Savana | Vereda dos Buritis, no Cerrado | Lago do Pinhão, na Serra das Araucárias |
+| Casa (a água muda a cada vida) | Amazônia | Savana | Cerrado | Serra das Araucárias |
 | Adulto, sem a cauda | 1,9 m, 92 kg | 2,3 m, 193 kg | 1,4 m, 55 kg | 1,3 m, 55 kg |
 | Vida, mordida, garra | 240, 30, 20 | 460, 48, 32 | 150, 20, 14 | 135, 21, 13 |
 | Corrida | 33 km/h | 36 km/h, com menos fôlego | 37 km/h | 41 km/h, com muito fôlego |
@@ -198,23 +204,23 @@ Cada fase nova também rende de 30 a 70 moedas, cada filhote de crocodilo nascid
 
 No menu inicial ou na pausa. Tocar em uma cor mostra o resultado no animal; comprar já coloca a cor em uso.
 
-| Animal | Cores (50 moedas) | Especiais (350 moedas) |
-|---|---|---|
-| Do-sul | Melânico, Malhado, Esmeralda, Camuflado, **Geada** | Galáxia |
-| Couraçado | Albino, Tigrado, Cobre, Turquesa, **Recife** | Trovão |
-| Asiático | Verde musgo, Acinzentado, Pérola, Zebrado, **Ametista** | **Dragão de Jade** |
-| Pampa | Amarelo-dourado, Marrom escuro, Onça, Rubi, **Pôr do sol** | **Boitatá** |
-| Austríaco | Verde claro, Alpino, Prata | Magma |
-| Rhinosaurus | Listrado, Amarelo imponente, Coral | Ossos |
-| Haurosaurus | Cinza, Negro, Azul marinho, Pantera | Shadow |
-| Caravela-do-sul | Mar profundo, **Tubarão-amarelo** | Fantasma, **Iara** |
-| Mortheiro | Titânio, Sangue ancestral, Abissal | **Gargantula** |
-| Onça-pintada | **Pantera-negra**, **Nevada**, **Canela**, **Tigrada** | **Scar** |
-| Leão-africano | **Leão-branco**, **Juba-negra**, **Sol nascente** | |
-| Onça-parda | **Prateada**, **Marfim**, **Pintada de filhote** | |
-| Lobo | **Ártico**, **Lobo-negro**, **Rubro** | |
+| Animal | Cores (50 moedas) | Especiais (350 moedas) | Secretas (700 moedas) |
+|---|---|---|---|
+| Do-sul | Melânico, Malhado, Esmeralda, Camuflado, Geada | Galáxia | **Aurora** |
+| Couraçado | Albino, Tigrado, Cobre, Turquesa, Recife | Trovão |  |
+| Asiático | Verde musgo, Acinzentado, Pérola, Zebrado, Ametista | Dragão de Jade |  |
+| Pampa | Amarelo-dourado, Marrom escuro, Onça, Rubi, Pôr do sol | Boitatá |  |
+| Austríaco | Verde claro, Alpino, Prata, **Sucuri** | Magma, **Vitral** |  |
+| Rhinosaurus | Listrado, Amarelo imponente, Coral, **Ferrugem** | Ossos |  |
+| Haurosaurus | Cinza, Negro, Azul marinho, Pantera | Shadow |  |
+| Caravela-do-sul | Mar profundo, Tubarão-amarelo, **Arara** | Fantasma, Iara |  |
+| Mortheiro | Titânio, Sangue ancestral, Abissal | Gargantula | **Opala Real** |
+| Onça-pintada | Pantera-negra, Nevada, Canela, Tigrada | Scar | **Fênix** |
+| Leão-africano | Leão-branco, Juba-negra, Sol nascente | **Leão de Nemeia** |  |
+| Onça-parda | Prateada, Marfim, Pintada de filhote, **Rajada** | **Constelação** |  |
+| Lobo | Ártico, Lobo-negro, Rubro, **Raposo** | **Fenrir** |  |
 
-Em negrito, as da 1.0 em diante. No Roleplay, todas podem ser experimentadas de graça.
+Em negrito, as da 1.4. O Orodormeu não tem skins. No Roleplay, todas podem ser experimentadas de graça.
 
 ## Qualidade gráfica
 
@@ -226,7 +232,7 @@ A Alta foi pensada para computador ou celular topo de linha.
 
 No menu inicial ou na pausa. Mostra o esqueleto, os nomes das articulações, a malha aramada e o mapa de pesos de cada osso,
 permite ver cada fase da vida, girar qualquer articulação e testar cada animação isolada: 20 dos crocodilos, mais o golpe de garras e a
-escavação nas espécies que os têm, 24 de cada felino, 30 do lobo, 10 do Tubarão-amarelo e do Dangion e 9 dos peixes menores.
+escavação nas espécies que os têm, 27 de cada felino, 33 do lobo, 10 do Tubarão-amarelo e do Dangion e 9 dos peixes menores.
 
 ## Estrutura
 
@@ -235,9 +241,9 @@ index.html            página do jogo
 css/  js/             código, sem compilação
   js/principal.js       carga e laço principal
   js/crocodilo/         modelo, animação procedural, física e corpo mole
-  js/fauna/             IA (juizo.js: quem enfrenta quem), crocodilos, felinos, lobos (lobo_anim.js) e tocas, manadas, gigantes, cardumes, ninhos, navegação
+  js/fauna/             IA (juizo.js: quem enfrenta quem), crocodilos, felinos, lobos (lobo_anim.js), Orodormeu (titan.js), sorteio do mundo (elenco.js) e tocas, manadas, gigantes, cardumes, ninhos, navegação
   js/jogo/              crescimento, sangramento, sobrevivência, família, nascimento, vida das feras, peixes jogáveis, pressão da água e missões
-  js/mundo/             relevo e biomas, vegetação, água e ondas, céu, clima, precipitação, vulcão, relógio, partículas, detalhes, mar profundo (abismo.js)
+  js/mundo/             relevo e biomas, vegetação, água e ondas, céu, clima, precipitação, vulcão, relógio, partículas, detalhes, mar profundo (abismo.js), caldeiras (covil.js), bichos e detalhes miúdos (miudezas.js)
   js/graficos/          atmosfera, acabamento HDR e visão noturna
   js/interface/         telas, mapa e visualizador 3D
   js/nucleo/            entrada, câmera, qualidade, carregamento
@@ -258,6 +264,9 @@ tools/arquivo-unico.mjs  gera dist/survival-animals-offline.html
 - O paredão submarino é mais íngreme que um talude real: são cerca de 1.000 m de queda em pouco mais de 200 m.
 - O relógio recomeça às 6:00 a cada partida; a fase, a comida e os dias vividos ficam salvos.
 - As missões não se repetem.
+- As vidas começadas antes da 1.4 continuam na água de sempre (Poço da Ilha), com os outros animais sorteados.
+- O mapa é o mesmo em todas as vidas; o que muda é quem mora em cada lugar, onde você nasce e o clima.
+- A pata dianteira esquerda do Orodormeu veio esculpida dobrada para trás no GLB; o jogo corrige a pisada, não a escultura.
 - Quem está longe de você é simulado de forma simplificada: caça, briga e cuida dos filhotes sem animação, e parte da rotina é resumida em números.
 - Na Sobrevivência o animal do jogador é sempre macho. Só a leoa tem corpo diferente do macho; nas outras espécies a fêmea muda no tamanho e aparece identificada na placa.
 - Gazelas, veados e preás são modelados por código, com malha simples: não têm o acabamento dos animais que vieram em GLB. Abatidos, caem de lado, sem corpo mole.

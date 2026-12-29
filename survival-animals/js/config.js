@@ -1,5 +1,5 @@
 // SURVIVAL ANIMALS — configuração central
-export const VERSAO = 'Survival Animals 1.3';
+export const VERSAO = 'Survival Animals 1.4';
 
 export const MODELOS = {
   sentinel: {
