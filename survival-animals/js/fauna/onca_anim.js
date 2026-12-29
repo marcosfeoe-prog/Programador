@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { clamp, lerp, suave, amortece, Mola, ruido, fract, anguloCurto } from '../nucleo/util.js';
 import { RagdollOnca } from './ragdoll_onca.js';
-import { CorpoVivo, dobraNoAr, voaComOCorpo } from './corpo_vivo.js';
+import { CorpoVivo, dobraNoAr, voaComOCorpo, pontaNoChao } from './corpo_vivo.js';
 
 const V = () => new THREE.Vector3(), Qt = () => new THREE.Quaternion(), PI2 = Math.PI * 2, NC = 8;
 const _s = V(), _w = V(), _e = V(), _p = V(), _m = V(), _t = V(), _a = V(), _b = V(), _q = Qt(), _qi = Qt(), _q2 = Qt(), ID = Qt();
@@ -169,7 +169,8 @@ export class AnimadorOnca {
     this.primeira = this.reinicia; this.reinicia = false;
     if (na < 0.4 && ar < 0.5) for (let vez = 0; vez < 2; vez++) for (let i = 1; i < NC; i++) { // a cauda descansa no chão em vez de atravessá-lo
       const c = this.cauda[i - 1], p = _a.setFromMatrixPosition(this.cauda[i].matrixWorld), y = chao(p.x, p.z) + 0.05 * S, pousa = !rolando && sen > 0.5 && i > 1 && p.y < y + 0.3 * S; if (p.y < y || pousa) { c.rotation.x += (rolando && Math.abs(fi) > 1.6 ? -1 : 1) * clamp((y - p.y) / (this.cauda[i].position.length() * S), pousa ? -0.6 : 0, 0.7); c.updateMatrixWorld(true); } }
-    for (const c of this.cauda) { const x = c.rotation.x; c.rotation.x = c._x = this.primeira || c._x === undefined ? x : c._x + clamp(x - c._x, -9 * dt, 24 * dt); } this.cauda[0].updateMatrixWorld(true);
+    if (X && !rolando) { if (na < 0.4 && ar < 0.5) pontaNoChao(this.cauda, chao, S); X.pousa(this.cauda); }
+    for (const c of this.cauda) { const x = c.rotation.x; c.rotation.x = c._x = this.primeira || c._x === undefined ? x : c._x + clamp(x - c._x, -9 * dt, (X ? 42 : 24) * dt); } this.cauda[0].updateMatrixWorld(true);
     this._pontos();
   }
 

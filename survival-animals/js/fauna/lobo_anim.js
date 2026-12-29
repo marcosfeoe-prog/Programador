@@ -4,7 +4,7 @@
 // brincar, cavar, dentada de lado, mordida que sacode a presa, sono enrolado com a cauda no focinho e a cauda que diz a posição na alcateia.
 import * as THREE from 'three';
 import { AnimadorOnca } from './onca_anim.js';
-import { CorpoVivo, dobraNoAr, voaComOCorpo } from './corpo_vivo.js';
+import { CorpoVivo, dobraNoAr, voaComOCorpo, pontaNoChao } from './corpo_vivo.js';
 import { clamp, lerp, suave, amortece, Mola, ruido, fract, anguloCurto } from '../nucleo/util.js';
 
 const V = () => new THREE.Vector3(), PI2 = Math.PI * 2, NC = 8, _a = V(), _b = V(), _p = V(), _j = V(), _fr = V(), _lt = V(), _q = new THREE.Quaternion();
@@ -128,7 +128,8 @@ export class AnimadorLobo extends AnimadorOnca {
     X.alcance(dt, Math.max(P[1].falta ?? 0, P[3].falta ?? 0), Math.max(P[0].falta ?? 0, P[2].falta ?? 0)); X.cabeca(dt, (_a.setFromMatrixPosition(o.cabeca.matrixWorld).y - base) / S, mov * wg * (1 - ar) * (1 - co)); X.cauda(dt, this.cauda, e.giro, (bob - (this._bob ?? bob)) / Math.max(dt, 1e-3)); this._bob = bob; this.cauda[0].updateMatrixWorld(true);
     this._cabecaNoChao(dt, chao, Math.max(co, far)); this.reinicia = false; X.fim();
     if (na < 0.4 && ar < 0.5) for (let vez = 0; vez < 2; vez++) for (let i = 1; i < NC; i++) { const c = this.cauda[i - 1], p = _a.setFromMatrixPosition(this.cauda[i].matrixWorld), y = chao(p.x, p.z) + 0.06 * S, pousa = !rolando && Math.max(sen, de) > 0.5 && i > 1 && p.y < y + 0.3 * S; if (p.y < y || pousa) { c.rotation.x += (rolando && Math.abs(fi) > 1.6 ? -1 : 1) * clamp((y - p.y) / (this.cauda[i].position.length() * S), pousa ? -0.6 : 0, 0.7); c.updateMatrixWorld(true); } }
-    for (const c of this.cauda) { const x = c.rotation.x; c.rotation.x = c._x = primeira || c._x === undefined ? x : c._x + clamp(x - c._x, -7 * dt, 24 * dt); } this.cauda[0].updateMatrixWorld(true);
+    if (!rolando) { if (na < 0.4 && ar < 0.5) pontaNoChao(this.cauda, chao, S); X.pousa(this.cauda); }
+    for (const c of this.cauda) { const x = c.rotation.x; c.rotation.x = c._x = primeira || c._x === undefined ? x : c._x + clamp(x - c._x, -7 * dt, 42 * dt); } this.cauda[0].updateMatrixWorld(true);
     this._pontos();
   }
 

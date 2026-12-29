@@ -3,6 +3,7 @@
 //  · alcance: quando uma perna apoiada não alcança mais o chão, é o tronco que abaixa, e não a pata que escorrega;
 //  · pisada: ombro e quadril cedem um pouco a cada toque; · cabeça: firme na corrida, os olhos não acompanham o sobe e desce;
 //  · cauda: oito pêndulos em fila, com peso, atraso e sobra de movimento; · parado: o peso passa de uma perna para a outra.
+import { Vector3 } from 'three';
 import { clamp, amortece, suave } from '../nucleo/util.js';
 
 /** mola que passa do ponto e volta: recebe pancadas em `d` */
@@ -31,7 +32,14 @@ export class CorpoVivo {
     const p = Math.max(1, Math.ceil(dt / 0.011)), h = dt / p; for (let q = 0; q < p; q++) for (let i = 0; i < n; i++) { const u = i / (n - 1), w = 21 - (7 + 5 * S) * u, z = 0.42 - 0.14 * S * u, r = ossos[i].rotation, puxaY = i ? this.vy[i - 1] * 0.32 : 0, puxaX = i ? this.vx[i - 1] * 0.30 : 0; this.vy[i] += ((r.y - this.y[i]) * w * w - 2 * z * w * (this.vy[i] - puxaY) - ag * (0.42 + 0.5 * S) * (0.4 + 0.6 * u)) * h; this.vx[i] += ((r.x - this.x[i]) * w * w - 2 * z * w * (this.vx[i] - puxaX) + clamp(sobe, -30, 30) * 0.55 * (0.3 + 0.7 * u)) * h; this.y[i] += this.vy[i] * h; this.x[i] += this.vx[i] * h; }
     for (let i = 0; i < n; i++) { const r = ossos[i].rotation, lim = 0.62; this.y[i] = clamp(this.y[i], r.y - lim, r.y + lim); this.x[i] = clamp(this.x[i], r.x - lim, r.x + lim); r.x = this.x[i]; r.y = this.y[i]; }
   }
+  /** o chão segura a cauda: o que ele levantou passa a valer para a física, que para de empurrar para baixo */
+  pousa(ossos) { for (let i = 0; i < this.n; i++) if (ossos[i].rotation.x > this.x[i] + 1e-4) { this.x[i] = ossos[i].rotation.x; if (this.vx[i] < 0) this.vx[i] = 0; } }
   fim() { this.novo = false; }
+}
+const _p = new Vector3(), _q = new Vector3();
+/** a ponta da cauda (depois do último osso) também não atravessa o chão */
+export function pontaNoChao(ossos, chao, S) {
+  const n = ossos.length, c = ossos[n - 1], b = ossos[n - 2]; b.updateMatrixWorld(true); _p.setFromMatrixPosition(c.matrixWorld); _q.copy(c.position).applyMatrix4(c.matrixWorld); const L = _p.distanceTo(_q), y = chao(_q.x, _q.z) + 0.035 * S; if (_q.y < y) { c.rotation.x += clamp((y - _q.y) / L, 0, 0.7); c.updateMatrixWorld(true); }
 }
 /** a pata no ar anda junto com o corpo: sai de trás do quadril, passa por baixo dele e chega à frente, sem ficar para trás do animal */
 export function voaComOCorpo(l, s, e, sn, cs, cx, cz, meia, tw, S) {
