@@ -26,7 +26,7 @@ export function golpeTitan(f, at, tipo) {
 
 export class Titan extends CrocIA {
   constructor(f, modelo, op) {
-    super(f, modelo, op); this.titan = this.danoFixo = true; this.covil = op.covil; this.tAcorda = 30 + f.r() * 50; this.tCansa = 60; this.visto = false; this.pausa = 0; const A = this.anim.eventos;
+    super(f, modelo, op); this.titan = this.danoFixo = true; this.covil = op.covil; this.tAcorda = 30 + f.r() * 50; this.tCansa = 60; this.visto = false; this.pausa = 0; const A = this.anim.eventos, fecha = A.estalo; A.estalo = () => { f.som('mordidaTitan', this); fecha(); };
     A.pisar = (l, x, z, q) => { const v = this.dCam ?? 99; if (v > 90 || this.e.submerso > 0.5) return; f.eventos.abalo?.(x, z, 0.42 * q, this); if (v < 40) { f.j.part?.poeira?.(x, alturaEm(x, z) + 0.1, z, 3 + Math.round(7 * q), 0.6 * this.S * q); if (l) f.j.detalhes?.pegada(x, z, this.e.rumo, 0.62 * this.S, 1, true); } };
     A.garra = (l, tipo) => f.arranha(this, l, tipo); A.bufa = (p, k) => { if ((this.dCam ?? 99) < 45) { f.j.part?.bafo?.(p.x, p.y, p.z, Math.sin(this.e.rumo), Math.cos(this.e.rumo), k * this.S); f.som('bufo', this, 0.5 * k); } }; this.muda('dorme');
   }
