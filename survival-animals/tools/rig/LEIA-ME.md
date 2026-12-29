@@ -47,7 +47,7 @@ O **lobo** também usa `felino.py` (ficha `lobo`), com uma etapa a mais: `conser
 
 ```bash
 python3 tools/rig/felino.py lobo Urban_Howl.glb lobo.glb
-node tools/rig/leve.mjs lobo.glb assets/modelos/lobo.glb 13000 3600 1536
+node tools/rig/leve.mjs lobo.glb assets/modelos/lobo.glb 14000 3600 1536
 ```
 
 O **Tubarão-amarelo** e o **Dangion** usam `gigantes.py`. No tubarão ele retira duas hastes soltas no dorso (sobra da geração), desenrola a cauda, que veio dobrada
