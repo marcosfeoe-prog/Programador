@@ -78,7 +78,8 @@ vec3 aplicaAr(vec3 c, vec3 wp){
     if (prof > 0.0 && prof < 5.0) filtro *= 1.0 + (causticas(wp.xz + wp.y * 0.6) - 0.28) * 1.7 * min(uDia.g * 1.3, 1.0) * smoothstep(0.0, 0.25, prof) * exp(-prof * 0.55);
     c *= filtro;
     vec3 tr = exp(-uAguaExt * uw);
-    vec3 meio = uAguaCor * mix(1.0, exp(-max(-mix(py, cy, 0.5), 0.0) * 0.16), uSubmerso);
+    float ym = cy + (py - cy) * 0.5 * min(1.0, 13.0 / max(uw, 0.1)); // a luz espalhada que chega ao olho vem dos primeiros metros: ao longe, tudo tende à mesma cor
+    vec3 meio = uAguaCor * mix(1.0, exp(-max(-ym, 0.0) * 0.16), uSubmerso);
     if (cy < 0.0) c *= 1.9;
     c = c * tr + meio * (1.0 - tr);
   }

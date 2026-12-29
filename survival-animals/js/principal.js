@@ -192,7 +192,7 @@ function ligaJogo() { // vida, missões e notícias da fauna
 /** dias pares são de acasalamento */
 function tempoDeNinho() { fauna.epoca = tempo.dia % 2 === 0; }
 const jog_d = (c) => Math.hypot(c.e.x - ctl.e.x, c.e.z - ctl.e.z); // no dia de onça, ctl.e acompanha a onça
-function renasce() { ui.mostra('derrota', false); jog.recomeca(); ctl.carrega = 1; ctl.poe(inicio.x, inicio.z, inicio.rumo); ctl.oxigenio = 1; ctl.exausto = false; jog.restaura(); anim.mo = 0; cam.muda(0, inicio.rumo); cam.alinha(inicio.rumo); jogo.tDerrota = 0; jog.submisso = 14; jogo.viuAnoitecer = false; resumo(); for (const c of fauna.npcs) if (c.alvo === jog) c.muda('patrulha'); jogo.estado = 'jogando'; ent.ativo = true; audio.pausa(false); }
+function renasce() { ui.mostra('derrota', false); jog.recomeca(); const P = nasc.pais, orfao = jog.fase < 2 && !(P?.pai.vivo && P?.mae.vivo); ctl.carrega = 1; ctl.poe(inicio.x, inicio.z, inicio.rumo); ctl.oxigenio = 1; ctl.exausto = false; jog.restaura(); anim.mo = 0; cam.muda(0, inicio.rumo); cam.alinha(inicio.rumo); jogo.tDerrota = 0; jog.submisso = 14; jogo.viuAnoitecer = false; resumo(); for (const c of fauna.npcs) if (c.alvo === jog) c.muda('patrulha'); jogo.estado = 'jogando'; ent.ativo = true; audio.pausa(false); if (orfao) nasc.reencontra(); }
 // ---- loja de skins: o próprio animal, na praia inicial, serve de vitrine
 const ADULTO = { S: 1, robusto: 0, infantil: 0 };
 function abreLoja() {
@@ -211,7 +211,7 @@ function pintaLoja() {
 }
 async function fechaLoja() {
   const L = jogo.loja; if (!L) return; jogo.loja = null; ui.mostra('loja', false); if (modelo.id !== est.animal) { while (jogo.trocando) await pausa(); await trocaAnimal(est.animal); } modelo.pinta(corDe(modelo.id)); jog.mostra(null); tempo.define(L.hora);
-  if (L.de === 'menu') return vaiMenu(); cam.lateral = 0; ctl.poe(L.onde.x, L.onde.z, L.onde.rumo); ctl.oxigenio = L.ox; cam.muda(0, L.onde.rumo); cam.alinha(L.onde.rumo); jogo.sombraForcada = true; fam.reune(); ui.mostra('hud', true); jogo.estado = 'jogando'; ent.ativo = true; jog.imune = false; jog.submisso = 5; pausaJogo();
+  if (L.de === 'menu') return vaiMenu(); cam.lateral = 0; ctl.poe(L.onde.x, L.onde.z, L.onde.rumo); ctl.oxigenio = L.ox; if (L.animal !== est.animal) { nasc.limpa(); jogo.nascer = jog.fase < 2; } cam.muda(0, L.onde.rumo); cam.alinha(L.onde.rumo); jogo.sombraForcada = true; fam.reune(); ui.mostra('hud', true); jogo.estado = 'jogando'; ent.ativo = true; jog.imune = false; jog.submisso = 5; pausaJogo();
 }
 function abreMapa() {
   const foi = jogo.estado === 'jogando'; if (foi) { jogo.soConfig = true; pausaJogo(false); } ui.abre('mapa'); const m = mis.atual, a = m && mis.rumo(jog, fauna), perto = (c) => c.vivo && jog_d(c) < 60;

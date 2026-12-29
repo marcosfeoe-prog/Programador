@@ -166,7 +166,7 @@ export class Terreno {
         diffuseColor.rgb = c;
         { vec2 uvS = UV_SOM(sq); vec4 sh = texture2D(uSombraTex, uvS); gLuz = sh.rg;
           float longe = smoothstep(uFoco.w * 0.72, uFoco.w * 0.98, distance(sq, uFoco.xz)); gLuz.x = mix(1.0, gLuz.x, longe);
-          ${q.padrao ? 'gLuz.x *= 1.0 - 0.55 * smoothstep(0.47, 0.62, texture2D(uRuido, sq * 0.0017 + uTempo * vec2(0.0016, -0.0007)).r); /* sombra das nuvens que passam */' : ''} }
+          ${q.padrao ? 'gLuz.x *= 1.0 - 0.48 * smoothstep(0.57, 0.72, texture2D(uRuido, sq * 0.0017 + uTempo * vec2(0.0016, -0.0007)).r); /* sombra das nuvens que passam */' : ''} }
         `)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.97, 0.52 + 0.25 * r2.b, gUmido * step(0.0, vMundo.y)); roughnessFactor = mix(roughnessFactor, 0.05, gPoca * (1.0 - gNeve)); roughnessFactor = mix(roughnessFactor, 0.55, gNeve);')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += gEmite;')
