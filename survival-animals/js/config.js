@@ -1,5 +1,5 @@
 // SURVIVAL ANIMALS — configuração central
-export const VERSAO = 'Survival Animals 1.0';
+export const VERSAO = 'Survival Animals 1.1';
 
 export const MODELOS = {
   sentinel: {
@@ -81,7 +81,7 @@ export const GIGANTES = {
 
 // predadores de terra que não são crocodilos; os danos da onça são fixos, qualquer que seja a vítima
 export const FERAS = {
-  onca: { arquivo: 'assets/modelos/onca.glb', bytes: 1236740, leve: 'assets/modelos/onca.glb', bytesLeve: 1236740, nome: 'Onça-pintada', curto: 'Onça-pintada', detalhe: 'Caçadora furtiva da mata · 1,9 m sem a cauda', comprimento: 1.9, massa: 14, carne: 5, vida: 240, mordida: 30, garra: 20, anda: 1.15, trota: 2.7, corre: 9.2, espreita: 0.62, nada: 1.5 },
+  onca: { arquivo: 'assets/modelos/onca.glb', bytes: 1236740, leve: 'assets/modelos/onca.glb', bytesLeve: 1236740, nome: 'Onça-pintada', curto: 'Onça-pintada', detalhe: 'Caçadora furtiva da mata · 1,9 m sem a cauda', comprimento: 1.9, massa: 14, olhos: [0.075, -0.004, 0.157], carne: 5, vida: 240, mordida: 30, garra: 20, anda: 1.15, trota: 2.7, corre: 9.2, espreita: 0.62, nada: 1.5 },
 };
 
 // cores compradas na loja: a textura original dá o desenho das escamas e a cor da skin dá o tom. `lum` = brilho mediano da textura
@@ -98,6 +98,7 @@ export const SKINS = {
   hauro: { lum: 0.0982, natural: '#5f5a51', cores: [{ id: 'cinza', nome: 'Cinza', cor: '#8f9396', tom: 0.50, forca: 0.95 }, { id: 'negro', nome: 'Negro', cor: '#1f2023', tom: 0.45, forca: 0.96 }, { id: 'marinho', nome: 'Azul marinho', cor: '#2b5490', cor2: '#0f2347', tipo: 8, tom: 0.60, forca: 0.94 }, { id: 'shadow', nome: 'Shadow', cor: '#101016', cor2: '#101016', tipo: 4, tom: 0.40, forca: 0.985, preco: PRECO_ESPECIAL }, { id: 'pantera', nome: 'Pantera', cor: '#3a322b', cor2: '#0a0908', tipo: 5, tom: 0.55, forca: 0.96 }] },
   caravela: { lum: 0.1653, natural: '#857a5e', cores: [{ id: 'mar', nome: 'Mar profundo', cor: '#2f8f9c', cor2: '#0c3550', tipo: 8, tom: 0.62, forca: 0.92 }, { id: 'amarelo', nome: 'Tubarão-amarelo', cor: '#d9a63a', cor2: '#6e4a1c', tipo: 19, tom: 0.64, forca: 0.95 }, { id: 'iara', nome: 'Iara', cor: '#2f7f86', cor2: '#173a5e', tipo: 23, tom: 0.62, forca: 0.96, preco: PRECO_ESPECIAL }, { id: 'fantasma', nome: 'Fantasma', cor: '#8fc2b8', cor2: '#3f6f6c', tipo: 7, tom: 0.50, forca: 0.97, preco: PRECO_ESPECIAL }] },
   mortheiro: { lum: -0.045, natural: 'linear-gradient(180deg, #17181a 45%, #d9d6cb 60%)', cores: [{ id: 'titanio', nome: 'Titânio', cor: '#9fb0bd', cor2: '#46525c', tipo: 9, tom: 0.62, forca: 0.95 }, { id: 'sangue', nome: 'Sangue ancestral', cor: '#a3231c', cor2: '#2a0606', tipo: 8, tom: 0.60, forca: 0.95 }, { id: 'abissal', nome: 'Abissal', cor: '#0e1b33', cor2: '#1d4a63', tipo: 14, tom: 0.60, forca: 0.97 }, { id: 'gargantula', nome: 'Gargantula', cor: '#1b1716', cor2: '#6a1c06', tipo: 22, tom: 0.56, forca: 0.975, preco: PRECO_ESPECIAL }] },
+  onca: { lum: 0.215, natural: 'radial-gradient(circle at 35% 35%, #1c130b 12%, transparent 14%), radial-gradient(circle at 68% 60%, #1c130b 13%, transparent 15%), #c98a45', cores: [{ id: 'pantera', nome: 'Pantera-negra', cor: '#1d1814', tom: 0.62, forca: 0.90 }, { id: 'nevada', nome: 'Nevada', cor: '#eef1f4', tom: 0.80, forca: 0.95, tipo: 24 }, { id: 'canela', nome: 'Canela', cor: '#b8601f', tom: 0.60, forca: 0.88, tipo: 25 }, { id: 'tigrada', nome: 'Tigrada', cor: '#e07a1c', cor2: '#140d08', tom: 0.62, forca: 0.97, tipo: 26 }, { id: 'scar', nome: 'Scar', cor: '#7c4622', cor2: '#0d0908', tom: 0.52, forca: 0.97, tipo: 27, preco: PRECO_ESPECIAL }] },
 };
 
 export const TEXTURAS = {
@@ -108,19 +109,19 @@ export const TEXTURAS = {
 // alturaMax: linhas de render máximas; escala: densidade máxima de pixels
 export const QUALIDADES = {
   baixa: {
-    nome: 'Baixa', crocs: 97, maxVis: 9, oncas: 5, peixes: 10, kalawis: 34, dangions: 6, mar: 1.0, lambaris: 30, bichos: 9, distAnimais: 62, detalheAnimais: 9, jogador: 'medio',
+    nome: 'Baixa', crocs: 97, maxVis: 9, oncas: 22, maxOncas: 6, peixes: 10, kalawis: 34, dangions: 6, mar: 1.0, lambaris: 30, bichos: 9, distAnimais: 62, detalheAnimais: 9, jogador: 'medio',
     alturaMax: 480, minEscala: 0.66, sombra: 512, alcanceSombra: 17, sombraCada: 2,
     padrao: false, relevoNormais: false, grama: 1300, areaGrama: 30, reflexo: 0, ondas: 160, ondasArea: 22, ondasFontes: 14, gradeAgua: [72, 18, 9, 1.10], aguaDetalhe: 1, marcha: 6,
     lod0: 13, lod1: 34, arbustos: 34, terreno: [30, 75], particulas: 0.5, chuva: 520, fumaca: 46, raios: false, antialias: false, receberSombra: false, aniso: 1,
   },
   media: {
-    nome: 'Média', crocs: 107, maxVis: 14, oncas: 6, peixes: 14, kalawis: 48, dangions: 8, mar: 1.4, lambaris: 45, bichos: 14, distAnimais: 85, detalheAnimais: 15, jogador: 'medio',
+    nome: 'Média', crocs: 107, maxVis: 14, oncas: 24, maxOncas: 9, peixes: 14, kalawis: 48, dangions: 8, mar: 1.4, lambaris: 45, bichos: 14, distAnimais: 85, detalheAnimais: 15, jogador: 'medio',
     alturaMax: 720, minEscala: 0.6, sombra: 1024, alcanceSombra: 22, sombraCada: 1,
     padrao: true, relevoNormais: true, grama: 3200, areaGrama: 40, reflexo: 0.28, ondas: 224, ondasArea: 26, ondasFontes: 20, gradeAgua: [112, 40, 10, 1.07], aguaDetalhe: 1, marcha: 0,
     lod0: 20, lod1: 48, arbustos: 50, terreno: [42, 95], particulas: 0.8, chuva: 1300, fumaca: 90, raios: true, antialias: false, receberSombra: true, aniso: 2,
   },
   alta: {
-    nome: 'Alta', crocs: 119, maxVis: 24, oncas: 8, peixes: 19, kalawis: 66, dangions: 11, mar: 2.0, lambaris: 70, bichos: 22, distAnimais: 130, detalheAnimais: 30, jogador: 'malha',
+    nome: 'Alta', crocs: 119, maxVis: 24, oncas: 28, maxOncas: 16, peixes: 19, kalawis: 66, dangions: 11, mar: 2.0, lambaris: 70, bichos: 22, distAnimais: 130, detalheAnimais: 30, jogador: 'malha',
     alturaMax: 1440, minEscala: 0.6, sombra: 2048, alcanceSombra: 30, sombraCada: 1,
     padrao: true, relevoNormais: true, grama: 8000, areaGrama: 54, reflexo: 0.6, ondas: 384, ondasArea: 34, ondasFontes: 30, gradeAgua: [176, 64, 12, 1.055], aguaDetalhe: 2, marcha: 0,
     lod0: 32, lod1: 75, arbustos: 78, terreno: [65, 130], particulas: 1, chuva: 3400, fumaca: 190, raios: true, antialias: true, receberSombra: true, aniso: 8, hdr: true, detalheChao: 26,

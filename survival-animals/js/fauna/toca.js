@@ -39,7 +39,7 @@ export class Tocas {
   }
   /** solitárias que se encontram podem formar casal; casal sem toca procura um lugar para fazer uma */
   #casais() {
-    const f = this.f, L = f.oncas.filter((o) => o.vivo && !o.fora && !o.filhote && !o.humano), calma = (o) => ['ronda', 'junto', 'descansa'].includes(o.estado); for (const m of L) {
+    const f = this.f, L = f.oncas.filter((o) => o.vivo && !o.fora && o.fase > 3 && !o.humano && !(o.grupo && o.grupo.lider !== o)), calma = (o) => ['ronda', 'junto', 'descansa'].includes(o.estado); for (const m of L) {
       if (m.sexo !== 'M') continue; if (!m.par?.vivo) { m.par = null; const q = L.find((x) => x.sexo === 'F' && !x.par?.vivo && calma(x) && calma(m) && x.distancia(m) < 18); if (q && f.r() < 0.05 && L.filter((x) => x.par).length < L.length * 0.6) { m.par = q; q.par = m; q.lar = m.lar; f.eventos.casalOnca?.(m, q); } continue; }
       const q = m.par; if (m.toca || q.toca || (m.tToca ?? 0) > f.t || !calma(m) || !calma(q) || m.distancia(q) > 40) continue; m.tToca = f.t + 40; const p = this.lugar(m.lar.x, m.lar.z); if (!p) continue; m.tToca = f.t + 500; m.muda('faztoca'); q.muda('faztoca'); m.obra = q.obra = { ...p, t: 0 }; }
   }

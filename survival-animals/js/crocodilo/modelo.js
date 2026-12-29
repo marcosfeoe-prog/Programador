@@ -33,7 +33,7 @@ export class Modelo {
     cena.traverse((o) => { if (o.isBone) this.ossos[o.name] = o; if (o.isSkinnedMesh) todas.push(o); }); this.esqueleto = todas[0].skeleton;
     this.info = (this.ossos.quadril ?? this.ossos.corpo).userData; const rv = this.info.raio_ventral ?? {}; for (const k in rv) rv[k] = Math.abs(rv[k]);
     const nivel = (o) => { for (let p = o; p; p = p.parent) if (/^(malha|medio|sombra|nivel1|nivel2)$/.test(p.name)) return p.name; return 'malha'; }; this.niveis = { }; for (const m of todas) (this.niveis[nivel(m)] ??= []).push(m);
-    this.tam = this.info.meia_largura ? Math.min(1.7, Math.max(0.88, this.info.meia_largura / 0.36)) : 1; if (this.ossos.mandibula && this.ossos.quadril && this.ossos.cauda_18) { this.#encaixe(); this.#medeCorpo(); }
+    this.tam = this.info.meia_largura ? Math.min(1.7, Math.max(0.88, this.info.meia_largura / 0.36)) : 1; if (this.ossos.mandibula && this.ossos.quadril && this.ossos.cauda_18) { this.#encaixe(); this.#medeCorpo(); } else if (this.ossos.quadril && this.ossos.cauda_08 && this.ossos.peito) this.#medeCorpo();
     this.aux = this.niveis.sombra ?? null; delete this.niveis.sombra;
     if (!this.aux) this.aux = [this.niveis.nivel2 ?? this.niveis.nivel1 ?? this.niveis.malha].map((l) => { const a = new THREE.SkinnedMesh(l[0].geometry, l[0].material); a.bind(l[0].skeleton, l[0].bindMatrix); a.name = 'aux'; cena.add(a); return a; });
     const uPata = { value: this.esqueleto.bones.findIndex((b) => b.name === 'braco_E') }, uEixo = { value: this.info.altura_eixo }, feitos = new Map();
@@ -48,7 +48,7 @@ export class Modelo {
   }
 
   /** pontos de referência do corpo em repouso, usados para desenhar as skins */
-  #medeCorpo() { const em = (b) => { const p = new THREE.Vector3(); for (; b?.isBone; b = b.parent) p.add(b.position); return p; }, o = this.ossos, q = em(o.quadril), c = em(o.cabeca), t = em(o.cauda_18), i = this.info, e = this.cfg.olhos ?? [0.1, 0.15, 0.25]; this.uCorpoA.value.set(q.z, em(o.peito).z, c.z, i.focinho[2]); this.uCorpoB.value.set(i.altura_eixo, i.meia_largura, i.dorso, t.z - 0.3); this.uOlhoS.value.set(e[0], c.y + e[1], c.z + e[2]); }
+  #medeCorpo() { const em = (b) => { const p = new THREE.Vector3(); for (; b?.isBone; b = b.parent) p.add(b.position); return p; }, o = this.ossos, q = em(o.quadril), c = em(o.cabeca), t = em(o.cauda_18 ?? o.cauda_08), i = this.info, e = this.cfg.olhos ?? [0.1, 0.15, 0.25]; this.uCorpoA.value.set(q.z, em(o.peito).z, c.z, i.focinho[2]); this.uCorpoB.value.set(i.altura_eixo, i.meia_largura, i.dorso, t.z - 0.3); this.uOlhoS.value.set(e[0], c.y + e[1], c.z + e[2]); }
   /** osso extra entre os dentes: é nele que a presa fica presa quando o animal a carrega */
   #encaixe() {
     const c = this.ossos.cabeca, m = this.ossos.mandibula, a = (this.cfg.labio ?? 0) * Math.PI / 180; let z = 0; for (let b = c; b?.isBone; b = b.parent) z += b.position.z; const L = this.info.focinho[2] - z - m.position.z, b = new THREE.Bone(); b.name = 'boca'; this.zBoca = m.position.z + L * 0.74;

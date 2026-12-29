@@ -17,3 +17,7 @@ export function colide(x, z, r, y0, y1, saida) {
   }
   if (!n) return null; saida.x = px; saida.z = pz; return saida;
 }
+/** tronco de árvore mais próximo dentro do raio (bom para afiar as garras); null se não houver */
+export function troncoPerto(x, z, R, rMin = 0.10, rMax = 0.62) {
+  let m = null; for (let i = Math.floor((x - R) / C); i <= Math.floor((x + R) / C); i++) for (let j = Math.floor((z - R) / C); j <= Math.floor((z + R) / C); j++) for (const c of mapa.get(i * 4096 + j) ?? []) { if (c.r < rMin || c.r > rMax || c.topo - c.base < 2.2) continue; const d = Math.hypot(c.x - x, c.z - z) - c.r; if (d < R && (!m || d < m.d)) m = { x: c.x, z: c.z, r: c.r, base: c.base + TERRA.dy, d }; } return m;
+}

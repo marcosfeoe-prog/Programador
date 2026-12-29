@@ -1,5 +1,6 @@
 // Áudio 100% procedural (Web Audio API): nenhum arquivo externo, sem questões de licença.
 import { clamp, lerp } from '../nucleo/util.js';
+import { vozOnca } from './voz_onca.js';
 
 export class Audio {
   constructor() { this.ctx = null; this.vol = 0.8; this.volAmb = 1; this.sub = 0; this.prox = { ave: 2, sapo: 5, grilo: 1, raro: 14, longe: 60, mangue: 3 }; this.ligado = false; }
@@ -48,8 +49,16 @@ export class Audio {
   pega(v = 1) { if (!this.ok) return; this.#ruido('lowpass', 540, 150, 1, 0.42 * v, 0.14, 0.003); this.#tom('triangle', 128, 60, 0.26 * v, 0.12, 0.002); }
   rasga(v = 1) { if (!this.ok) return; for (let i = 0; i < 5; i++) this.#ruido('bandpass', 1500 - i * 190 + Math.random() * 200, 520, 1.1, (0.16 + 0.05 * i) * v, 0.09, 0.006, this.fx, i * 0.045); this.#ruido('lowpass', 420, 120, 1, 0.34 * v, 0.22, 0.01, this.fx, 0.16); }
   engole(v = 1) { if (!this.ok) return; this.#tom('sine', 210, 88, 0.30 * v, 0.20, 0.02); this.#ruido('lowpass', 380, 130, 2.2, 0.28 * v, 0.24, 0.03, this.fx, 0.03); this.#tom('sine', 118, 64, 0.20 * v, 0.22, 0.02, this.fx, 0.17); }
-  /** esturro da onça: sequência grave e rouca, como uma serra puxada devagar */
-  esturro(v = 1) { if (!this.ok) return; for (let i = 0; i < 9; i++) { const t = 0.12 + i * 0.36, k = v * (0.55 + 0.45 * Math.sin(Math.PI * (i + 1) / 10)); this.#ruido('bandpass', 210, 330, 2.6, 0.75 * k, 0.17, 0.05, this.fx, t, this.marrom); this.#ruido('bandpass', 620, 380, 1.8, 0.16 * k, 0.15, 0.04, this.fx, t); this.#ruido('bandpass', 260, 150, 2.4, 0.42 * k, 0.15, 0.06, this.fx, t + 0.18, this.marrom); this.#tom('sawtooth', 92, 66, 0.10 * k, 0.17, 0.04, this.fx, t); } }
+  /** calcula as vozes da onça durante a carga, para não travar um quadro no primeiro rugido */
+  preparaVozes() { this.pcm = {}; for (const [k, t, n] of [['esturro1', 'esturro', 3], ['rugido1', 'rugido', 5], ['rugido2', 'rugido', 11], ['miado1', 'miado', 2], ['miado2', 'miado', 9]]) this.pcm[k] = vozOnca(16000, t, n); }
+  /** voz da onça. `tipo`: esturro, rugido ou miado; `S` tamanho (1 = adulta); `d` distância; `lado` posição lateral */
+  onca(tipo, v = 1, S = 1, d = 0, lado = 0) {
+    if (!this.ok || v < 0.02) return; const c = this.ctx, B = (this.vozes ??= {}), k = tipo + (tipo !== 'esturro' && Math.random() < 0.5 ? 2 : 1); if (!this.pcm) this.preparaVozes(); if (!B[k]) { const D = this.pcm[k]; B[k] = c.createBuffer(1, D.length, 16000); B[k].copyToChannel(D, 0); }
+    const s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(), eco = c.createGain(), pan = this.#pan(clamp(lado / 30, -0.85, 0.85), this.fx); s.buffer = B[k]; s.playbackRate.value = clamp(Math.pow(S, tipo === 'miado' ? -0.2 : -0.55), 0.92, 1.75) * (0.97 + Math.random() * 0.06); f.type = 'lowpass'; f.frequency.value = lerp(5200, 420, clamp(d / 170, 0, 1)); g.gain.value = 0.95 * v; eco.gain.value = 0.18 + 0.9 * clamp(d / 80, 0, 1); s.connect(g).connect(f); f.connect(pan); f.connect(eco); eco.connect(this.eco); s.start();
+  }
+  /** unhas cortando a casca, e o vento da patada */
+  arranhao(v = 1) { if (!this.ok) return; for (let i = 0; i < 4; i++) this.#ruido('bandpass', 2600 - i * 330 + Math.random() * 300, 1100, 2.2, 0.20 * v, 0.30, 0.03, this.fx, i * 0.028); this.#ruido('lowpass', 520, 200, 1.2, 0.26 * v, 0.28, 0.04, this.fx, 0.02, this.marrom); }
+  patada(v = 1) { if (!this.ok) return; this.#ruido('bandpass', 380, 1500, 0.9, 0.34 * v, 0.17, 0.07, this.fx, 0.05); this.#ruido('bandpass', 260, 420, 1.4, 0.26 * v, 0.30, 0.10, this.fx, 0, this.marrom); }
   pisa(v = 1) { if (this.ok) { this.#tom('sine', 90, 40, 0.22 * v, 0.14); this.#ruido('lowpass', 700, 200, 0.8, 0.12 * v, 0.14, 0.01); } }
   garra(v = 1) { if (!this.ok) return; this.#ruido('bandpass', 900, 2600, 0.8, 0.30 * v, 0.16, 0.05); for (let i = 0; i < 3; i++) this.#ruido('bandpass', 2300 - i * 260, 900, 1.6, 0.15 * v, 0.10, 0.004, this.fx, 0.13 + i * 0.022); }
   cava(v = 1) { if (!this.ok) return; this.#ruido('bandpass', 700 + Math.random() * 300, 320, 0.8, 0.22 * v, 0.30, 0.06); this.#ruido('lowpass', 260, 120, 1, 0.20 * v, 0.24, 0.04, this.fx, 0.05, this.marrom); }

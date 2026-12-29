@@ -29,3 +29,17 @@ export const danoDe = (cfg, S, dom) => cfg.dano * (S < 1 ? S ** 1.15 : S) * (dom
 export const saciedade = (massa, comp) => clamp(massa / (0.62 * comp ** 1.85), 0.02, 0.6);
 /** cabe inteiro na boca? */
 export const cabe = (at, b) => b.tipo !== 'croc' && b.comprimento < at.comprimento * 0.205;
+
+// ------------------------------------------------------------------ onça-pintada: as mesmas seis etapas, com o corpo dela
+export const FASES_ONCA = [
+  { nome: 'Filhote', porte: 0.36, infantil: 1.0, pts: 0, dica: 'Fique perto da mãe e da toca. O pai traz comida. Pule em sapos e caranguejos para treinar.' },
+  { nome: 'Juvenil', porte: 0.55, infantil: 0.66, pts: 40, dica: 'Já caça sozinha bichos pequenos. Afie as garras em um tronco para bater mais forte.' },
+  { nome: 'Jovem', porte: 0.73, infantil: 0.34, pts: 110, dica: 'Hora de sair de casa. Use Agachar para chegar perto sem ser vista.' },
+  { nome: 'Sub-adulto', porte: 0.89, infantil: 0.12, pts: 230, dica: 'Filhotes de crocodilo na margem são presas. Evite os grandes.' },
+  { nome: 'Adulto', porte: 1.0, infantil: 0, pts: 420, dica: 'Esturre perto de outras onças para formar um par e fazer a sua toca.' },
+  { nome: 'Alfa', porte: 1.09, infantil: 0, pts: 800, dica: 'Seu esturro reúne um bando. Use Comandos para caçar, patrulhar, seguir e proteger.' },
+];
+/** tamanho da onça para uma quantidade de pontos (sem contar a diferença entre machos e fêmeas) */
+export function porteOnca(pts) { const i = faseDe(pts), F = FASES_ONCA[i]; if (i === 5) return { fase: 5, S: F.porte, infantil: 0 }; const G = FASES_ONCA[i + 1], p = progresso(pts); return { fase: i, S: i === 4 ? lerp(1, 1.03, p) : lerp(F.porte, G.porte, p), infantil: lerp(F.infantil, G.infantil, p) }; }
+/** pontos de uma onça no meio de cada fase */
+export const ptsDaFase = (i, k = 0.4) => (i >= 5 ? 800 : lerp(FASES_ONCA[i].pts, FASES_ONCA[i + 1].pts, k));

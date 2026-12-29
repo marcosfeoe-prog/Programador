@@ -21,7 +21,7 @@ export const MISSOES = [
   { id: 'cratera', nome: 'A boca do Gargantula', texto: 'Suba até a borda da cratera do vulcão. Cuidado nos dias de erupção.', meta: 1, moedas: 300, un: '' },
   { id: 'dangion', nome: 'O brigão do fundo', texto: 'Derrote um Dangion. Quando percebe que vai perder, ele foge para longe.', meta: 1, moedas: 300, un: '' },
   { id: 'onca', nome: 'Rainha da mata', texto: 'Derrote uma onça-pintada.', meta: 1, moedas: 250, un: '' },
-  { id: 'diaonca', nome: 'Na pele da onça', texto: 'No menu, jogue “Um dia como onça” até o anoitecer.', meta: 1, moedas: 150, un: '' },
+  { id: 'diaonca', nome: 'Na pele da onça', texto: 'Na Sobrevivência, escolha a onça-pintada e viva da manhã de um dia à manhã do outro.', meta: 1, moedas: 150, un: '' },
   { id: 'duelo', nome: 'Rei do pedaço', texto: 'Derrote um crocodilo dominante.', meta: 1, moedas: 300, un: '' },
   { id: 'tubarao', nome: 'Senhor do mar', texto: 'Derrote o Tubarão-amarelo, na Fossa do Amarelo. A vitória vale 1.000 moedas, além do prêmio da missão.', meta: 1, moedas: 500, un: '' },
 ];
@@ -33,11 +33,15 @@ export class Missoes {
   get atual() { return MISSOES.find((m) => m.id === this.sel && !this.feita(m.id)) ?? MISSOES.find((m) => !this.feita(m.id)) ?? null; }
   get prontas() { return MISSOES.filter((m) => this.feita(m.id)).length; }
   segue(id) { if (!this.feita(id)) { this.sel = id; this.eventos.mudou?.(); } }
-  soma(id, v, absoluto = false) { const m = MISSOES.find((x) => x.id === id); if (!m || this.feita(id)) return; const o = (this.est.missoes[id] ??= { p: 0 }); const a = o.p; o.p = Math.min(m.meta, absoluto ? Math.max(o.p, v) : o.p + v); if (Math.floor(o.p) !== Math.floor(a)) { this.eventos.mudou?.(m); this._sujo = true; } if (o.p >= m.meta) { o.ok = true; this.est.moedas += m.moedas; this.salva(); if (this.sel === id) this.sel = null; this.eventos.concluida?.(m, this.prontas === MISSOES.length); this.eventos.mudou?.(); } }
+  soma(id, v, absoluto = false) { if (this.bloq) return; const m = MISSOES.find((x) => x.id === id); if (!m || this.feita(id)) return; const o = (this.est.missoes[id] ??= { p: 0 }); const a = o.p; o.p = Math.min(m.meta, absoluto ? Math.max(o.p, v) : o.p + v); if (Math.floor(o.p) !== Math.floor(a)) { this.eventos.mudou?.(m); this._sujo = true; } if (o.p >= m.meta) { o.ok = true; this.est.moedas += m.moedas; this.salva(); if (this.sel === id) this.sel = null; this.eventos.concluida?.(m, this.prontas === MISSOES.length); this.eventos.mudou?.(); } }
 
   /** observa o jogo e avança as missões */
   atualiza(dt, jg, ctl, fauna) {
     if (!jg.vivo) return; if (jg.j.familia?.par) this.soma('chamado', 1, true); this.soma('crescer', Math.min(2, jg.fase), true); if (jg.j.familia?.ninho) this.soma('ninhada', Math.min(99, Math.floor(jg.j.familia.ninho.p * 100)), true); if (jg.grupo) this.soma('bando', Math.min(2, jg.grupo.membros.length), true); if (ctl.e.submerso > 0.6) this.soma('folego', dt); if (ctl.meio === 'terra' && jg.anim.deitar > 0.8) this.soma('sol', dt); if (jg.j.clima?.tipo === 'tempestade' && jg.j.clima.v.chuva > 0.5 && ctl.e.submerso < 0.5) this.soma('tempestade', dt); if (Math.hypot(ctl.e.x - VULCAO.x, ctl.e.z - VULCAO.z) < VULCAO.boca + 7 && alturaEm(ctl.e.x, ctl.e.z) > VULCAO.fundo) this.soma('cratera', 1);
+    this.lugares(dt, ctl);
+  }
+  /** biomas e águas novas: vale para qualquer animal */
+  lugares(dt, ctl) {
     this._t -= dt; if (this._t < 0) { this._t = 0.5; { const b = biomaEm(ctl.e.x, ctl.e.z); this._tb = b === this._bq ? (this._tb ?? 0) + 0.5 : 0; this._bq = b; if (this._tb >= 1.5 && b !== this.bioma) { const novo = !this.est.biomas.includes(b); if (novo) { this.est.biomas.push(b); this.soma('biomas', this.est.biomas.length, true); this._sujo = true; } if (this.bioma || (novo && b !== 'Pantanal')) this.eventos.bioma?.(b, novo); this.bioma = b; } } for (let i = 0; i < TERRITORIOS.length; i++) { const T = TERRITORIOS[i]; if (!this.est.visitas.includes(i) && ctl.e.nadar > 0.5 && Math.hypot(ctl.e.x - T.x, ctl.e.z - T.z) < T.r) { this.est.visitas.push(i); this.eventos.lugar?.(T); this.soma('explorar', this.est.visitas.length, true); this._sujo = true; } } if (this._sujo) { this._sujo = false; this.salva(); } }
   }
   /** para onde a seta da missão aponta */
