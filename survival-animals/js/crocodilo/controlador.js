@@ -60,7 +60,7 @@ export class Controlador {
     this._mAnt = ent.mergulhar; this.toque = Math.max(0, this.toque - dt);
     if (ent.subir && this.mergulhando) this.subindo = true;
     if (this.mergulhando) {
-      const desce = (ent.mergulhar || this.toque > 0) && !this.exausto; if (desce) this.subindo = false; const rap = corre ? 1.5 : 1;
+      const desce = (ent.mergulhar || this.toque > 0) && !this.exausto; if (desce) this.subindo = false; const rap = (corre ? (this.prof > 18 ? 2.5 : 1.5) : 1) * (this.prof > 18 ? 1.25 : 1);
       const vyA = desce ? -1.15 * rap : this.subindo || this.exausto ? 1.25 * rap : 0; e.vy = amortece(e.vy, vyA, 2.1, dt); let y = e.y + e.vy * dt;
       if (y < min) { y = amortece(e.y, min, 10 + 7 * Math.abs(e.vel), dt); e.vy = Math.max(e.vy, 0) + (y - e.y) / Math.max(dt, 1e-3) * 0.3; }
       if (y >= fl - 0.02 && !desce) { this.mergulhando = this.subindo = false; if (e.vy > 0.5) this.eventos.respingo?.(e.x + sx * a.centro * 1.6, e.z + cz * a.centro * 1.6, clamp(e.vy * 0.45 + e.vel * 0.08, 0.2, 0.8)); this.yM.fixa(y - this.onda); this.yM.d = Math.min(e.vy, 1.0); }

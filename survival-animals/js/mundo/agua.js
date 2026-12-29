@@ -17,7 +17,7 @@ class Ondas {
     const dx = area / n; this.u = { tP: { value: null }, uDesl: { value: new THREE.Vector2() }, uPx: { value: 1 / n }, uCdt: { value: 1 / 60 / dx }, uNovo: { value: Array.from({ length: np }, V4) }, uVelho: { value: Array.from({ length: np }, V4) }, uLodo: { value: new Float32Array(np) }, uN: { value: 0 }, tAlt: U.uAlturaTex, uTerra: U.uTerra, uC: { value: new THREE.Vector2() }, uChuva: U.uChuva, uSem: { value: 0 }, tFluxo: U.tFluxo };
     this.mat = new THREE.ShaderMaterial({ uniforms: this.u, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: QUAD,
       fragmentShader: /* glsl */`${GLSL_UV} varying vec2 vUv; uniform sampler2D tP, tAlt, tFluxo; uniform vec2 uDesl, uC; uniform float uPx, uCdt, uTerra, uChuva, uSem; uniform vec4 uNovo[${np}], uVelho[${np}]; uniform float uLodo[${np}]; uniform int uN;
-      float solo(vec2 p){ return texture2D(tAlt, UV_ALT(p)).r + uTerra; }
+      float solo(vec2 p){ return ALT(tAlt, UV_ALT(p)) + uTerra; }
       float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       void main(){
         vec2 u = vUv + uDesl, p = (vUv - 0.5) * ${area.toFixed(1)}, w0 = p + uC; float d = ${(area / n).toFixed(5)};
@@ -98,14 +98,14 @@ export class Agua {
         uniform vec2 uCentro; uniform float uTempo, uTerra; uniform sampler2D uBio, tOnda, tAlt; uniform vec4 uOnda; uniform mat4 uReflM; varying vec4 vRefl; varying vec3 vMar; ${GLSL_ONDAS}
         void main(){ vec3 p = vec3(position.x + uCentro.x, 0.0, position.z + uCentro.y); float d = length(position.xz);
           float per = smoothstep(34.0, 8.0, d), ad = uMarE.y; p.y = per * ad * (sin(p.x * 1.3 + uTempo * 1.1) + sin(p.z * 1.7 - uTempo * 1.3) + sin((p.x + p.z) * 0.8 + uTempo * 0.7) + 0.7 * sin(p.x * 3.1 - p.z * 1.4 + uTempo * 2.6));
-          vMar = vec3(0.0); if (d < 230.0) { float m = texture2D(uBio, UV_BIO(p.xz)).a; if (m > 0.02) { float pr = -(texture2D(tAlt, UV_ALT(p.xz)).r + uTerra), A = cabeOnda(m, pr) * smoothstep(230.0, 120.0, d); vec3 o = ondasMar(p.xz, A); p.y += o.x; vMar = vec3(o.x, A, m); } }
+          vMar = vec3(0.0); if (d < 230.0) { float m = texture2D(uBio, UV_BIO(p.xz)).a; if (m > 0.02) { float pr = -(ALT(tAlt, UV_ALT(p.xz)) + uTerra), A = cabeOnda(m, pr) * smoothstep(230.0, 120.0, d); vec3 o = ondasMar(p.xz, A); p.y += o.x; vMar = vec3(o.x, A, m); } }
           vec2 uvO = (p.xz - uOnda.xy) / uOnda.z + 0.5; if (uOnda.w > 0.5 && all(greaterThan(uvO, vec2(0.01))) && all(lessThan(uvO, vec2(0.99)))) { float h = texture2D(tOnda, uvO).r * 0.45; p.y += h / (1.0 + abs(h) * 14.0); }
           vMundo = p; vNevoa = nevoaAr(p); vRefl = uReflM * vec4(p.x, 0.0, p.z, 1.0); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
       fragmentShader: /* glsl */`${GLSL_FRAG} ${GLSL_CEU} ${GLSL_ONDAS} ${GLSL_AGUA}
         /** a cena já desenhada, lida na direção de um ponto do mundo; a = 1 se ele está na tela */
         vec4 naTela(vec3 w){ vec4 c = uVP * vec4(w, 1.0); if (c.w <= 0.1) return vec4(0.0); vec2 u = c.xy / c.w * 0.5 + 0.5; vec2 b = smoothstep(vec2(0.0), vec2(0.06), u) * smoothstep(vec2(0.0), vec2(0.06), 1.0 - u); return vec4(texture2D(tCena, clamp(u, 0.002, 0.998)).rgb, b.x * b.y); }
         void main(){
-          vec2 p = vMundo.xz; float prof = -(texture2D(tAlt, UV_ALT(p)).r + uTerra); if (prof + max(vMar.x, 0.0) < -0.10) discard;
+          vec2 p = vMundo.xz; float prof = -(ALT(tAlt, UV_ALT(p)) + uTerra); if (prof + max(vMar.x, 0.0) < -0.10) discard;
           vec3 V = cameraPosition - vMundo; float dist = length(V); V /= dist; float t = uTempo; vec2 fl = texture2D(tFluxo, UV_SOM(p)).rg * (1.0 + 1.2 * uChuva);
           vec2 na = texture2D(tNorm, p * 0.061 + vec2(t * 0.006, t * 0.009)).rg - 0.5; float brisa = texture2D(uRuido, p * 0.0063 + t * 0.0016).r, forte = clamp((uMarE.w - 1.0) * 0.55, 0.0, 1.0), vento = 0.55 + 0.9 * brisa + 1.1 * forte;
           vec2 n = (na * 0.55 + miuda(p, fl, t, dist)) * 0.26 * vento * mix(1.0, 0.30, smoothstep(10.0, 110.0, dist)) * smoothstep(-0.05, 0.6, prof + 0.15) * (1.0 + 0.8 * vMar.z);
@@ -130,7 +130,7 @@ export class Agua {
           if (uTemRefl > 0.5) { vec2 ur = vRefl.xy / vRefl.w + n * 0.050 * vec2(1.0, 1.5) * (min(1.0, 9.0 / dist + 0.35) + 3.0 * vMar.y); vec4 q = texture2D(tRefl, clamp(ur, 0.002, 0.998)); refl = mix(refl, q.rgb / max(q.a, 1e-3), clamp(q.a, 0.0, 1.0) * (1.0 - 0.7 * smoothstep(0.12, 0.55, vMar.y))); ab = q.a; }
           vec4 naT = vec4(0.0);
           #if MARCHA > 0
-          if (uTemRefl < 0.5 && F > 0.045) { vec3 q = vMundo; float s = 2.4 + dist * 0.04, ok = 0.0, alt = 0.0; for (int i = 0; i < MARCHA; i++) { q = vMundo + R * s; alt = texture2D(tAlt, UV_ALT(q.xz)).r + uTerra; float copa = min(1.0, (1.0 - texture2D(uSombraTex, UV_SOM(q.xz)).g) * 2.6) * 10.5; if (q.y < alt + step(0.0, alt) * copa && alt > 0.02) { ok = 1.0; break; } if (q.y > 45.0) break; s *= PASSO; }
+          if (uTemRefl < 0.5 && F > 0.045) { vec3 q = vMundo; float s = 2.4 + dist * 0.04, ok = 0.0, alt = 0.0; for (int i = 0; i < MARCHA; i++) { q = vMundo + R * s; alt = ALT(tAlt, UV_ALT(q.xz)) + uTerra; float copa = min(1.0, (1.0 - texture2D(uSombraTex, UV_SOM(q.xz)).g) * 2.6) * 10.5; if (q.y < alt + step(0.0, alt) * copa && alt > 0.02) { ok = 1.0; break; } if (q.y > 45.0) break; s *= PASSO; }
             if (ok > 0.5) { vec3 mata = vec3(0.060, 0.072, 0.034) * uDia * (0.7 + 0.6 * texture2D(uRuido, q.xz * 0.07).r); refl = mix(mata, vNevoa.rgb, 1.0 - exp(-s * 0.0032)); ab = 0.85; if (uTemCena > 0.5) naT = naTela(q); } }
           #endif
           float sol = texture2D(uSombraTex, clamp(UV_SOM(p), 0.0, 1.0)).r;

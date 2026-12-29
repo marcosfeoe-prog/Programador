@@ -4,7 +4,7 @@ export const VERSAO = 'Survival Animals 1.2';
 export const MODELOS = {
   sentinel: {
     arquivo: 'assets/modelos/sentinel.glb', bytes: 2613420, leve: 'assets/modelos/sentinel_leve.glb', bytesLeve: 869944,
-    nome: 'Crocodilo-do-sul', detalhe: 'Robusto e resistente · 4,1 m', olhos: [0.079, 0.153, 0.179], labio: -7, comprimento: 4.07, vida: 320, dano: 36,
+    nome: 'Crocodilo-do-sul', detalhe: 'Robusto e resistente · 4,1 m', olhos: [0.079, 0.153, 0.179], labio: -7, pressao: 46, comprimento: 4.07, vida: 320, dano: 36,
     // velocidades em m/s (patas curtas: passada curta e corpo rente ao chão)
     anda: 0.72, corre: 2.9, nada: 1.7, nadaRapido: 4.6,
     apoio: 0.222, apoioCorrida: 0.236, deitado: 0.152,
@@ -12,56 +12,56 @@ export const MODELOS = {
   },
   alligator: {
     arquivo: 'assets/modelos/alligator.glb', bytes: 3258360, leve: 'assets/modelos/alligator_leve.glb', bytesLeve: 907528,
-    nome: 'Crocodilo Couraçado', detalhe: 'Crocodilo esguio · 5,0 m', olhos: [0.068, 0.148, 0.294], labio: -2, garras: true, comprimento: 5.0, vida: 380, dano: 40,
+    nome: 'Crocodilo Couraçado', detalhe: 'Crocodilo esguio · 5,0 m', olhos: [0.068, 0.148, 0.294], labio: -2, garras: true, pressao: 42, comprimento: 5.0, vida: 380, dano: 40,
     anda: 0.95, corre: 3.9, nada: 1.9, nadaRapido: 5.4,
     apoio: 0.326, apoioCorrida: 0.345, deitado: 0.226,
     exc: 0.56, latTras: 0.29, latFrente: 0.26, zTras: 0.03, zFrente: 0.0, abrePe: 12, abreMao: 34, baixaFrente: 0.045, giro: 1.0, pescocoNado: 0.12, emerso: 0.135,
   },
   asiatico: {
     arquivo: 'assets/modelos/asiatico.glb', bytes: 1922548, leve: 'assets/modelos/asiatico_leve.glb', bytesLeve: 635184,
-    nome: 'Crocodilo-asiático', detalhe: 'Gigante pesado · 5,7 m', olhos: [0.112, 0.238, 0.219], labio: 13, garras: true, escava: true, comprimento: 5.7, vida: 480, dano: 46,
+    nome: 'Crocodilo-asiático', detalhe: 'Gigante pesado · 5,7 m', olhos: [0.112, 0.238, 0.219], labio: 13, garras: true, escava: true, pressao: 70, comprimento: 5.7, vida: 480, dano: 46,
     anda: 0.98, corre: 3.5, nada: 2.0, nadaRapido: 5.0,
     apoio: 0.540, apoioCorrida: 0.565, deitado: 0.372,
     exc: 0.60, latTras: 0.36, latFrente: 0.36, zTras: 0.02, zFrente: 0.02, abrePe: 9, abreMao: 6, baixaFrente: 0.05, giro: 0.85, pescocoNado: 0.12, emerso: 0.13,
   },
   pampa: {
     arquivo: 'assets/modelos/pampa.glb', bytes: 2039064, leve: 'assets/modelos/pampa_leve.glb', bytesLeve: 711132,
-    nome: 'Crocodilo-pampa', detalhe: 'Vive em grupo · 4,4 m', olhos: [0.092, 0.21, 0.228], grupoMax: 7, escava: true, comprimento: 4.4, vida: 330, dano: 35,
+    nome: 'Crocodilo-pampa', detalhe: 'Vive em grupo · 4,4 m', olhos: [0.092, 0.21, 0.228], grupoMax: 7, escava: true, pressao: 44, comprimento: 4.4, vida: 330, dano: 35,
     anda: 0.80, corre: 3.2, nada: 1.75, nadaRapido: 4.8,
     apoio: 0.262, apoioCorrida: 0.278, deitado: 0.180,
     exc: 0.42, latTras: 0.37, latFrente: 0.36, zTras: 0.06, zFrente: 0.02, abrePe: 8, abreMao: 36, baixaFrente: 0.045, giro: 1.1, pescocoNado: 0.15, emerso: 0.10,
   },
   austriaco: {
     arquivo: 'assets/modelos/austriaco.glb', bytes: 2042992, leve: 'assets/modelos/austriaco_leve.glb', bytesLeve: 705768,
-    nome: 'Crocodilo-austríaco', detalhe: 'Pré-histórico, pesado e ágil · 6,3 m', olhos: [0.093, 0.15, 0.229], labio: 5.5, garras: true, comprimento: 6.3, vida: 560, dano: 50,
+    nome: 'Crocodilo-austríaco', detalhe: 'Pré-histórico, pesado e ágil · 6,3 m', olhos: [0.093, 0.15, 0.229], labio: 5.5, garras: true, pressao: 50, comprimento: 6.3, vida: 560, dano: 50,
     anda: 1.05, corre: 4.1, nada: 2.15, nadaRapido: 5.7, agil: 1.22,
     apoio: 0.385, apoioCorrida: 0.405, deitado: 0.268,
     exc: 0.62, latTras: 0.45, latFrente: 0.45, zTras: 0.03, zFrente: 0.03, abrePe: 30, abreMao: 20, baixaFrente: 0.05, giro: 1.2, pescocoNado: 0.12, emerso: 0.10,
   },
   rhino: {
     arquivo: 'assets/modelos/rhino.glb', bytes: 2450736, leve: 'assets/modelos/rhino_leve.glb', bytesLeve: 791108,
-    nome: 'Rhinosaurus', detalhe: 'Predador de topo, pesado e ágil · 7,5 m', olhos: [0.166, 0.269, 0.384], grupoMax: 5, labio: -6.5, comprimento: 7.5, vida: 760, dano: 64,
+    nome: 'Rhinosaurus', detalhe: 'Predador de topo, pesado e ágil · 7,5 m', olhos: [0.166, 0.269, 0.384], grupoMax: 5, labio: -6.5, pressao: 58, comprimento: 7.5, vida: 760, dano: 64,
     anda: 1.15, corre: 4.5, nada: 2.3, nadaRapido: 6.1, agil: 1.38,
     apoio: 0.640, apoioCorrida: 0.670, deitado: 0.422,
     exc: 0.74, latTras: 0.45, latFrente: 0.47, zTras: 0.03, zFrente: 0.03, abrePe: 8, abreMao: 28, baixaFrente: 0.05, giro: 1.15, pescocoNado: 0.12, emerso: 0.13,
   },
   hauro: {
     arquivo: 'assets/modelos/hauro.glb', bytes: 2561292, leve: 'assets/modelos/hauro_leve.glb', bytesLeve: 786088,
-    nome: 'Haurosaurus', detalhe: 'Gigante pesado e lento · 9,7 m', olhos: [0.334, 0.358, 0.546], grupoMax: 4, labio: -8.4, comprimento: 9.7, kg: 6.4, vida: 1100, dano: 84,
+    nome: 'Haurosaurus', detalhe: 'Gigante pesado e lento · 9,7 m', olhos: [0.334, 0.358, 0.546], grupoMax: 4, labio: -8.4, pressao: 66, comprimento: 9.7, kg: 6.4, vida: 1100, dano: 84,
     anda: 0.95, corre: 2.9, nada: 1.7, nadaRapido: 4.1, agil: 0.84,
     apoio: 0.860, apoioCorrida: 0.880, deitado: 0.640,
     exc: 0.86, latTras: 0.55, latFrente: 0.56, zTras: 0.03, zFrente: 0.03, abrePe: 14, abreMao: 22, baixaFrente: 0.06, giro: 0.72, pescocoNado: 0.12, emerso: 0.17,
   },
   caravela: {
     arquivo: 'assets/modelos/caravela.glb', bytes: 1961188, leve: 'assets/modelos/caravela_leve.glb', bytesLeve: 762300,
-    nome: 'Crocodilo-da-caravela-do-sul', curto: 'Caravela', detalhe: 'Gigante moderno, veloz na água · 6,5 m', olhos: [0.139, 0.288, 0.518], grupoMax: 6, labio: -6.2, comprimento: 6.5, vida: 620, dano: 55,
+    nome: 'Crocodilo-da-caravela-do-sul', curto: 'Caravela', detalhe: 'Gigante moderno, veloz na água · 6,5 m', olhos: [0.139, 0.288, 0.518], grupoMax: 6, labio: -6.2, pressao: 110, comprimento: 6.5, vida: 620, dano: 55,
     anda: 1.08, corre: 3.8, nada: 2.25, nadaRapido: 5.9, agil: 1.04,
     apoio: 0.500, apoioCorrida: 0.522, deitado: 0.320,
     exc: 0.58, latTras: 0.40, latFrente: 0.42, zTras: 0.03, zFrente: 0.03, abrePe: 9, abreMao: 24, baixaFrente: 0.05, giro: 1.0, pescocoNado: 0.12, emerso: 0.12,
   },
   mortheiro: {
     arquivo: 'assets/modelos/mortheiro.glb', bytes: 2269780, leve: 'assets/modelos/mortheiro_leve.glb', bytesLeve: 759036,
-    nome: 'Mortheiro', detalhe: 'Mais de 10 toneladas, lento e devastador · 11 m', olhos: [0.216, 0.309, 0.728], grupoMax: 3, labio: -6.2, comprimento: 11, kg: 7.9, alfaExtra: 0.5, domExtra: 1.5, vida: 2000, dano: 135,
+    nome: 'Mortheiro', detalhe: 'Mais de 10 toneladas, lento e devastador · 11 m', olhos: [0.216, 0.309, 0.728], grupoMax: 3, labio: -6.2, pressao: 130, comprimento: 11, kg: 7.9, alfaExtra: 0.5, domExtra: 1.5, vida: 2000, dano: 135,
     anda: 0.88, corre: 2.4, nada: 1.55, nadaRapido: 3.7, agil: 0.74,
     apoio: 0.800, apoioCorrida: 0.820, deitado: 0.606,
     exc: 0.90, latTras: 0.62, latFrente: 0.74, zTras: 0.03, zFrente: 0.03, abrePe: 6, abreMao: 14, baixaFrente: 0.06, giro: 0.60, pescocoNado: 0.12, emerso: 0.16,
@@ -75,21 +75,21 @@ export const PEIXES = {
 
 // gigantes da água, com esqueleto e inteligência próprios
 export const GIGANTES = {
-  tubarao: { arquivo: 'assets/modelos/tubarao.glb', bytes: 922136, leve: 'assets/modelos/tubarao.glb', bytesLeve: 922136, nome: 'Tubarão-amarelo', detalhe: 'Senhor do mar · 10 m e 9 toneladas', comprimento: 10, vida: 6200, dano: 250, carne: 26, massa: 16, larg: 1, raso: 2.5, topo: 0.74, boca: 0.95, cruza: 1.9, bote: 9.4, fuga: 9.4, acel: 3.4, cura: 45, dura: 420, nado: 0.92, abre: 0.66, respira: 0.07, sacode: 2.2 },
-  dangion: { arquivo: 'assets/modelos/dangion.glb', bytes: 766696, leve: 'assets/modelos/dangion.glb', bytesLeve: 766696, nome: 'Dangion', detalhe: 'Peixe robusto e bravo · até 5 m', comprimento: 5, vida: 620, dano: 58, carne: 9, massa: 10, larg: 1.25, raso: 1.35, topo: 0.62, boca: 0.62, cruza: 0.75, bote: 6.6, fuga: 9.2, acel: 3.6, cura: 20, dura: 240, nado: 1.12, abre: 0.62, respira: 0.09, sacode: 3.2 },
+  tubarao: { arquivo: 'assets/modelos/tubarao.glb', bytes: 922136, leve: 'assets/modelos/tubarao.glb', bytesLeve: 922136, nome: 'Tubarão-amarelo', detalhe: 'Senhor do mar · 10 m e 9 toneladas · vive a mais de 1.000 m', pressao: 1500, comprimento: 10, vida: 6200, dano: 250, carne: 26, massa: 16, larg: 1, raso: 2.5, topo: 0.74, boca: 0.95, cruza: 1.9, bote: 9.4, fuga: 9.4, acel: 3.4, cura: 45, dura: 420, nado: 0.92, abre: 0.66, respira: 0.07, sacode: 2.2 },
+  dangion: { arquivo: 'assets/modelos/dangion.glb', bytes: 766696, leve: 'assets/modelos/dangion.glb', bytesLeve: 766696, nome: 'Dangion', detalhe: 'Peixe robusto e bravo · até 5 m', pressao: 260, comprimento: 5, vida: 620, dano: 58, carne: 9, massa: 10, larg: 1.25, raso: 1.35, topo: 0.62, boca: 0.62, cruza: 0.75, bote: 6.6, fuga: 9.2, acel: 3.6, cura: 20, dura: 240, nado: 1.12, abre: 0.62, respira: 0.09, sacode: 3.2 },
 };
 
 // predadores de terra que não são crocodilos; os danos dos felinos são fixos, qualquer que seja a vítima. `escala` é o tamanho do adulto, `presa` o maior
 // crocodilo que cada um caça (em metros), `furtiva` um bônus para se esconder e `jeito` o modo próprio de se mover
 export const FERAS = {
-  onca: { arquivo: 'assets/modelos/onca.glb', bytes: 1236740, leve: 'assets/modelos/onca.glb', bytesLeve: 1236740, nome: 'Onça-pintada', curto: 'Onça-pintada', genero: 'f', detalhe: 'Caçadora furtiva da mata · 1,9 m sem a cauda', comprimento: 1.9, escala: 1, kg: 92, massa: 14, olhos: [0.075, -0.004, 0.157], carne: 5, vida: 240, mordida: 30, garra: 20, anda: 1.15, trota: 2.7, corre: 9.2, espreita: 0.62, nada: 1.5, salto: 1, folego: 1, presa: 2.75, bioma: 'Floresta Amazônica', berco: 'Lago do Boto', fala: 'Esturrar', fale: 'Esturre', um: 'Uma onça-pintada', uma: 'Uma onça', varios: 'onças', filho: 'filhote de onça', canto: 'canto da mata', onde: 'na mata',
+  onca: { arquivo: 'assets/modelos/onca.glb', bytes: 1236740, leve: 'assets/modelos/onca.glb', bytesLeve: 1236740, nome: 'Onça-pintada', curto: 'Onça-pintada', genero: 'f', detalhe: 'Caçadora furtiva da mata · 1,9 m sem a cauda', pressao: 12, comprimento: 1.9, escala: 1, kg: 92, massa: 14, olhos: [0.075, -0.004, 0.157], carne: 5, vida: 240, mordida: 30, garra: 20, anda: 1.15, trota: 2.7, corre: 9.2, espreita: 0.62, nada: 1.5, salto: 1, folego: 1, presa: 2.75, bioma: 'Floresta Amazônica', berco: 'Lago do Boto', fala: 'Esturrar', fale: 'Esturre', um: 'Uma onça-pintada', uma: 'Uma onça', varios: 'onças', filho: 'filhote de onça', canto: 'canto da mata', onde: 'na mata',
     jeito: {} },
-  leao: { arquivo: 'assets/modelos/leao.glb', bytes: 1907100, leve: 'assets/modelos/leao.glb', bytesLeve: 1907100, nome: 'Leão-africano', curto: 'Leão-africano', genero: 'm', detalhe: 'O maior e mais forte dos felinos · 2,3 m sem a cauda', comprimento: 1.74, escala: 1.32, kg: 84, massa: 22, olhos: [0.070, 0.0, 0.154], carne: 9, vida: 460, mordida: 48, garra: 32, anda: 1.2, trota: 2.9, corre: 10, espreita: 0.7, nada: 1.2, salto: 0.92, folego: 0.7, presa: 3.6, social: true, voz: 'leao', ganho: 1.55, bioma: 'Savana', berco: 'Poço dos Leões', fala: 'Rugir', fale: 'Ruja', um: 'Um leão-africano', umaF: 'Uma leoa-africana', uma: 'Um leão', varios: 'leões', filho: 'filhote de leão', canto: 'canto da Savana', onde: 'no capim',
+  leao: { arquivo: 'assets/modelos/leao.glb', bytes: 1907100, leve: 'assets/modelos/leao.glb', bytesLeve: 1907100, nome: 'Leão-africano', curto: 'Leão-africano', genero: 'm', detalhe: 'O maior e mais forte dos felinos · 2,3 m sem a cauda', pressao: 12, comprimento: 1.74, escala: 1.32, kg: 84, massa: 22, olhos: [0.070, 0.0, 0.154], carne: 9, vida: 460, mordida: 48, garra: 32, anda: 1.2, trota: 2.9, corre: 10, espreita: 0.7, nada: 1.2, salto: 0.92, folego: 0.7, presa: 3.6, social: true, voz: 'leao', ganho: 1.55, bioma: 'Savana', berco: 'Poço dos Leões', fala: 'Rugir', fale: 'Ruja', um: 'Um leão-africano', umaF: 'Uma leoa-africana', uma: 'Um leão', varios: 'leões', filho: 'filhote de leão', canto: 'canto da Savana', onde: 'no capim',
     jeito: { passada: 0.97, galope: 1.05, gingado: 1.35, escapula: 1.3, pescoco: -0.02, cabeca: 0.05, cauda: -0.16, ponta: 0.5, pata: 0.92, agacha: 0.72, respira: 1.4, queixo: 0.10, juba: 0.12, avanco: 0.72 } },
-  parda: { arquivo: 'assets/modelos/parda.glb', bytes: 880248, leve: 'assets/modelos/parda.glb', bytesLeve: 880248, nome: 'Onça-parda', curto: 'Onça-parda', genero: 'f', detalhe: 'Furtiva e ágil: presas pequenas e crocodilos filhotes · 1,4 m sem a cauda', comprimento: 1.42, escala: 0.98, kg: 58, massa: 9, olhos: [0.051, -0.039, 0.113], carne: 3, vida: 150, mordida: 20, garra: 14, anda: 1.15, trota: 2.8, corre: 10.3, espreita: 0.66, nada: 1.3, salto: 1.45, folego: 0.85, presa: 1.75, furtiva: 0.22, voz: 'parda', bioma: 'Cerrado', berco: 'Vereda dos Buritis', fala: 'Gritar', fale: 'Grite', um: 'Uma onça-parda', uma: 'Uma parda', varios: 'pardas', filho: 'filhote de onça-parda', canto: 'canto do Cerrado', onde: 'no capim',
+  parda: { arquivo: 'assets/modelos/parda.glb', bytes: 880248, leve: 'assets/modelos/parda.glb', bytesLeve: 880248, nome: 'Onça-parda', curto: 'Onça-parda', genero: 'f', detalhe: 'Furtiva e ágil: presas pequenas e crocodilos filhotes · 1,4 m sem a cauda', pressao: 12, comprimento: 1.42, escala: 0.98, kg: 58, massa: 9, olhos: [0.051, -0.039, 0.113], carne: 3, vida: 150, mordida: 20, garra: 14, anda: 1.15, trota: 2.8, corre: 10.3, espreita: 0.66, nada: 1.3, salto: 1.45, folego: 0.85, presa: 1.75, furtiva: 0.22, voz: 'parda', bioma: 'Cerrado', berco: 'Vereda dos Buritis', fala: 'Gritar', fale: 'Grite', um: 'Uma onça-parda', uma: 'Uma parda', varios: 'pardas', filho: 'filhote de onça-parda', canto: 'canto do Cerrado', onde: 'no capim',
     jeito: { passada: 1.0, galope: 1.30, gingado: 0.8, escapula: 1.25, pescoco: -0.10, cabeca: 0.10, cauda: 0.10, ponta: 0.7, pata: 1.12, agacha: 1.12, arco: 1.25, queixo: 0.06, avanco: 0.70 } },
   /* canídeo: animador próprio (js/fauna/lobo_anim.js); vive em alcateia, e o alfa junta mais de vinte */
-  lobo: { arquivo: 'assets/modelos/lobo.glb', bytes: 1364372, leve: 'assets/modelos/lobo.glb', bytesLeve: 1364372, nome: 'Lobo-cinzento', curto: 'Lobo', genero: 'm', canideo: true, detalhe: 'Corredor de fundo que caça em alcateia · 1,3 m sem a cauda', comprimento: 1.22, escala: 1.06, kg: 46, massa: 8, olhos: [0.045, 0.02, 0.10], carne: 3, vida: 135, mordida: 21, garra: 13, anda: 1.35, trota: 3.6, corre: 11.4, espreita: 0.85, nada: 1.5, salto: 1.0, folego: 2.6, presa: 2.0, social: true, voz: 'lobo', ganho: 1.35, bando: 24, chega: 6, bioma: 'Serra das Araucárias', berco: 'Lago do Pinhão', fala: 'Uivar', fale: 'Uive', um: 'Um lobo-cinzento', umaF: 'Uma loba-cinzenta', uma: 'Um lobo', varios: 'lobos', filho: 'filhote de lobo', canto: 'canto da serra', onde: 'entre as araucárias',
+  lobo: { arquivo: 'assets/modelos/lobo.glb', bytes: 1364372, leve: 'assets/modelos/lobo.glb', bytesLeve: 1364372, nome: 'Lobo-cinzento', curto: 'Lobo', genero: 'm', canideo: true, detalhe: 'Corredor de fundo que caça em alcateia · 1,3 m sem a cauda', pressao: 12, comprimento: 1.22, escala: 1.06, kg: 46, massa: 8, olhos: [0.045, 0.02, 0.10], carne: 3, vida: 135, mordida: 21, garra: 13, anda: 1.35, trota: 3.6, corre: 11.4, espreita: 0.85, nada: 1.5, salto: 1.0, folego: 2.6, presa: 2.0, social: true, voz: 'lobo', ganho: 1.35, bando: 24, chega: 6, bioma: 'Serra das Araucárias', berco: 'Lago do Pinhão', fala: 'Uivar', fale: 'Uive', um: 'Um lobo-cinzento', umaF: 'Uma loba-cinzenta', uma: 'Um lobo', varios: 'lobos', filho: 'filhote de lobo', canto: 'canto da serra', onde: 'entre as araucárias',
     jeito: { queixo: 0.05 } },
 };
 
@@ -121,19 +121,19 @@ export const TEXTURAS = {
 // alturaMax: linhas de render máximas; escala: densidade máxima de pixels
 export const QUALIDADES = {
   baixa: {
-    nome: 'Baixa', crocs: 97, maxVis: 9, oncas: 20, leoes: 22, pardas: 18, lobos: 25, manadas: 0.75, maxOncas: 7, maxBando: 15, peixes: 10, kalawis: 34, dangions: 6, mar: 1.0, lambaris: 30, bichos: 9, distAnimais: 62, detalheAnimais: 9, jogador: 'medio',
+    nome: 'Baixa', crocs: 97, maxVis: 9, oncas: 20, leoes: 22, pardas: 18, lobos: 25, manadas: 0.75, maxOncas: 7, maxBando: 15, peixes: 10, kalawis: 34, dangions: 6, tubaroes: 2, mar: 1.0, lambaris: 30, bichos: 9, distAnimais: 62, detalheAnimais: 9, jogador: 'medio',
     alturaMax: 480, minEscala: 0.66, sombra: 512, alcanceSombra: 17, sombraCada: 2,
     padrao: false, relevoNormais: false, grama: 1300, areaGrama: 30, reflexo: 0, ondas: 160, ondasArea: 22, ondasFontes: 14, gradeAgua: [72, 18, 9, 1.10], aguaDetalhe: 1, marcha: 6,
     lod0: 13, lod1: 34, arbustos: 34, terreno: [30, 75], particulas: 0.5, chuva: 520, fumaca: 46, raios: false, antialias: false, receberSombra: false, aniso: 1,
   },
   media: {
-    nome: 'Média', crocs: 107, maxVis: 14, oncas: 24, leoes: 24, pardas: 21, lobos: 28, manadas: 0.9, maxOncas: 10, maxBando: 24, peixes: 14, kalawis: 48, dangions: 8, mar: 1.4, lambaris: 45, bichos: 14, distAnimais: 85, detalheAnimais: 15, jogador: 'medio',
+    nome: 'Média', crocs: 107, maxVis: 14, oncas: 24, leoes: 24, pardas: 21, lobos: 28, manadas: 0.9, maxOncas: 10, maxBando: 24, peixes: 14, kalawis: 48, dangions: 8, tubaroes: 3, mar: 1.4, lambaris: 45, bichos: 14, distAnimais: 85, detalheAnimais: 15, jogador: 'medio',
     alturaMax: 720, minEscala: 0.6, sombra: 1024, alcanceSombra: 22, sombraCada: 1,
     padrao: true, relevoNormais: true, grama: 3200, areaGrama: 40, reflexo: 0.28, ondas: 224, ondasArea: 26, ondasFontes: 20, gradeAgua: [112, 40, 10, 1.07], aguaDetalhe: 1, marcha: 0,
     lod0: 20, lod1: 48, arbustos: 50, terreno: [42, 95], particulas: 0.8, chuva: 1300, fumaca: 90, raios: true, antialias: false, receberSombra: true, aniso: 2,
   },
   alta: {
-    nome: 'Alta', crocs: 119, maxVis: 24, oncas: 28, leoes: 28, pardas: 26, lobos: 32, manadas: 1, maxOncas: 16, maxBando: 36, peixes: 19, kalawis: 66, dangions: 11, mar: 2.0, lambaris: 70, bichos: 22, distAnimais: 130, detalheAnimais: 30, jogador: 'malha',
+    nome: 'Alta', crocs: 119, maxVis: 24, oncas: 28, leoes: 28, pardas: 26, lobos: 32, manadas: 1, maxOncas: 16, maxBando: 36, peixes: 19, kalawis: 66, dangions: 11, tubaroes: 4, mar: 2.0, lambaris: 70, bichos: 22, distAnimais: 130, detalheAnimais: 30, jogador: 'malha',
     alturaMax: 1440, minEscala: 0.6, sombra: 2048, alcanceSombra: 30, sombraCada: 1,
     padrao: true, relevoNormais: true, grama: 8000, areaGrama: 54, reflexo: 0.6, ondas: 384, ondasArea: 34, ondasFontes: 30, gradeAgua: [176, 64, 12, 1.055], aguaDetalhe: 2, marcha: 0,
     lod0: 32, lod1: 75, arbustos: 78, terreno: [65, 130], particulas: 1, chuva: 3400, fumaca: 190, raios: true, antialias: true, receberSombra: true, aniso: 8, hdr: true, detalheChao: 26,

@@ -1,6 +1,6 @@
 // Peixes gigantes nas mãos do jogador, no modo Roleplay: Tubarão-amarelo e Dangion. Nado com inércia e raio de curva, mergulho livre,
 // arranque, mordida, aviso de boca aberta e salto fora d'água.
-import { clamp, lerp, amortece, anguloCurto } from '../nucleo/util.js';
+import { clamp, lerp, suave, amortece, anguloCurto } from '../nucleo/util.js';
 import { alturaEm } from '../mundo/relevo.js';
 import { ondaEm } from '../mundo/ondas.js';
 import { TERRITORIOS } from '../fauna/navegacao.js';
@@ -33,7 +33,7 @@ export class VidaPeixe {
   #nada(dt) {
     const o = this.o, e = o.e, c = o.c, q = this.E; o.fome = 0.2; o.sangra = o.sangra?.n > 0.2 ? o.sangra : null; e.ameaca = this.tAm > 0 ? 1 : 0; const topo = -c.topo * o.S;
     if (this.pulo) { const p = this.pulo; p.t += dt; p.vy -= 9.8 * dt; e.x += Math.sin(e.rumo) * e.vel * dt; e.z += Math.cos(e.rumo) * e.vel * dt; e.y += p.vy * dt; e.vy = p.vy; const s = ondaEm(e.x, e.z); if (!p.fora && e.y > s) { p.fora = true; this.j.part?.respingo(e.x, e.z, 0.6 * Math.min(1.6, o.S * c.comprimento / 5)); } if (p.fora && e.y < s - 0.1 && p.vy < 0) { const F = Math.min(1.8, 0.2 * o.comprimento); this.j.part?.respingo(e.x, e.z, F); this.j.audio.respingo?.(1); this.j.agua.ondas?.gota(e.x, e.z, 1.2, -0.4 * F, 0.9); this.j.cam.treme(0.8); this.pulo = null; this.yA = e.y = topo; } if (p.t > 4 || alturaEm(e.x, e.z) > -0.7) { this.pulo = null; e.y = Math.min(e.y, topo); this.yA = e.y; } return; }
-    const v = q.f ? (q.corre ? c.bote * 0.86 : c.cruza * lerp(0.8, 2.1, q.f)) : 0.02; this.yA = clamp(this.yA + (this.vY ?? 0) * (1.2 + 0.45 * Math.abs(e.vel)) * dt, Math.max(-14, alturaEm(e.x, e.z)), topo); o.nada(dt, q.f ? q.rumo : e.rumo, v, this.yA, q.corre ? 1.35 : 1.6, 1.7);
+    const v = q.f ? (q.corre ? c.bote * 0.86 : c.cruza * lerp(0.8, 2.1, q.f)) * (this.j.pressao?.peso ?? 1) : 0.02; this.tV = this.vY && this.vY === this._vY ? (this.tV ?? 0) + dt : 0; this._vY = this.vY; const emb = suave(1.2, 3.4, this.tV); /* segurando o botão, o mergulho embala */ o.mergulha = 1 + 1.5 * emb; const h = alturaEm(e.x, e.z); this.yA = clamp(this.yA + (this.vY ?? 0) * (1.2 + 0.45 * Math.abs(e.vel) + 13 * emb) * dt, Math.max(h, e.y - 3 - 16 * emb), Math.min(topo, e.y + 3 + 16 * emb)); if (!this.vY && Math.abs(this.yA - e.y) > 3) this.yA = e.y + Math.sign(this.yA - e.y) * 3; if (this.vY) o.mergulha += 9 * emb / (0.55 + 0.95 * Math.abs(e.vel)); o.nada(dt, q.f ? q.rumo : e.rumo, v, this.yA, q.corre ? 1.35 : 1.6, 1.7);
     if (this.giro > 0) this.giro = Math.max(0, this.giro - dt * 5); if (o.hp < o.hpMax && o.tHit > 5) o.hp = Math.min(o.hpMax, o.hp + o.hpMax * dt * 0.02);
   }
   depois() { this.#junto(); if (this.giro > 0) { this.o.m.raiz.rotation.z += this.giro; this.o.m.raiz.updateMatrixWorld(true); } }

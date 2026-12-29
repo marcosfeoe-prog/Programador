@@ -7,8 +7,8 @@ import { clamp, suave, ruido, lerp } from '../nucleo/util.js';
 const LADO = 45, NBX = (NX - 1) / LADO, NBZ = (NZ - 1) / LADO, P8 = 1 / 255;
 
 export function texturaAltura() {
-  const d = new Uint16Array(TAM); for (let k = 0; k < TAM; k++) d[k] = THREE.DataUtils.toHalfFloat(altura[k]);
-  const t = new THREE.DataTexture(d, NX, NZ, THREE.RedFormat, THREE.HalfFloatType);
+  const d = new Uint16Array(TAM * 2), H = THREE.DataUtils.toHalfFloat; for (let k = 0; k < TAM; k++) { const g = altura[k] < -24 ? Math.round(altura[k] / 32) * 32 : 0; d[2 * k] = H(g); d[2 * k + 1] = H(altura[k] - g); }
+  const t = new THREE.DataTexture(d, NX, NZ, THREE.RGFormat, THREE.HalfFloatType);
   t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
 
@@ -88,7 +88,7 @@ export class Terreno {
       const n = V * V + 4 * V, pos = new Float32Array(n * 3), nor = new Int8Array(n * 4); let q = 0;
       const poe = (i, j, dy) => { const I = bi * LADO + i, J = bj * LADO + j, k = J * NX + I; pos[3 * q] = I + X0; pos[3 * q + 1] = altura[k] + dy; pos[3 * q + 2] = J + Z0; for (let c = 0; c < 3; c++) nor[4 * q + c] = Math.round(normais[3 * k + c] * 127); q++; };
       for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) poe(i, j, 0);
-      for (let i = 0; i < V; i++) poe(i, 0, -0.7); for (let i = 0; i < V; i++) poe(i, LADO, -0.7); for (let i = 0; i < V; i++) poe(0, i, -0.7); for (let i = 0; i < V; i++) poe(LADO, i, -0.7);
+      const sa = Math.min(...[0, LADO].flatMap((i) => [0, LADO].map((j) => altura[(bj * LADO + j) * NX + bi * LADO + i]))) < -30 ? -9 : -0.7; /* no paredão as frestas entre níveis são maiores */ for (let i = 0; i < V; i++) poe(i, 0, sa); for (let i = 0; i < V; i++) poe(i, LADO, sa); for (let i = 0; i < V; i++) poe(0, i, sa); for (let i = 0; i < V; i++) poe(LADO, i, sa);
       const pa = new THREE.BufferAttribute(pos, 3), na = new THREE.BufferAttribute(nor, 4, true);
       const geos = this.indices.map((ix) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', pa); g.setAttribute('normal', na); g.setIndex(ix); return g; });
       geos[0].computeBoundingSphere(); geos[0].boundingSphere.radius += 2; geos[1].boundingSphere = geos[2].boundingSphere = geos[0].boundingSphere;
@@ -156,8 +156,8 @@ export class Terreno {
         gRocha = 0.0; gEmite = vec3(0.0);
         if (vul > 0.01) { // cinza, areia preta e escória avermelhada
           float l = dot(c, vec3(0.3, 0.6, 0.1)); vec3 cv = mix(vec3(0.42, 0.40, 0.41), vec3(1.05, 0.52, 0.36), smoothstep(0.52, 0.74, r1.g + 0.25 * r2.r) * smoothstep(6.0, 40.0, vMundo.y)) * (l * 0.62 + 0.012); c = mix(c, mix(cv, c * vec3(0.62, 0.70, 0.52), w.r * w.r), vul); }
-        if (vul + ser + sav > 0.01) { float alto = smoothstep(4.0, 5.2, vMundo.y - uTerra + (r2.g - 0.5) * 1.6) * sav; /* granito dos outeiros */ gRocha = max(smoothstep(0.17, 0.36, incl + (r2.r - 0.5) * 0.22) * max(max(vul * 0.85, ser), sav), alto * 0.92);
-          if (gRocha > 0.01) { vec3 an = abs(nM); vec2 ul = an.x > an.z ? vMundo.zy : vMundo.xy; vec3 cr = mix(texture2D(tP, ul * vec2(0.13, 0.17)).rgb, texture2D(tP, sp * 0.14).rgb, smoothstep(0.62, 0.86, an.y)); float ve = texture2D(uRuido, vec2(vMundo.y * 0.11, (ul.x) * 0.012)).r; cr *= mix(0.72, 1.18, ve); cr = mix(cr * vec3(0.86, 0.84, 0.80), vec3(dot(cr, vec3(0.33))) * mix(vec3(0.40, 0.37, 0.37), vec3(0.78, 0.44, 0.33), smoothstep(0.5, 0.75, r1.g)), vul); cr = mix(cr, cr * mix(vec3(1.42, 1.14, 0.86), vec3(1.20, 1.06, 0.92), r1.b), sav); c = mix(c, cr, gRocha); } }
+        float par = bio.a * smoothstep(-16.0, -30.0, vMundo.y); if (vul + ser + sav + par > 0.01) { float alto = smoothstep(4.0, 5.2, vMundo.y - uTerra + (r2.g - 0.5) * 1.6) * sav; /* granito dos outeiros */ gRocha = max(smoothstep(0.17, 0.36, incl + (r2.r - 0.5) * 0.22) * max(max(max(vul * 0.85, ser), sav), par), alto * 0.92);
+          if (gRocha > 0.01) { vec3 an = abs(nM); vec2 ul = an.x > an.z ? vMundo.zy : vMundo.xy; vec3 cr = mix(texture2D(tP, ul * vec2(0.13, 0.17)).rgb * mix(1.0, 0.70 + 0.75 * texture2D(tP, ul * vec2(0.031, 0.022)).g * 4.0, par), texture2D(tP, sp * 0.14).rgb, smoothstep(0.62, 0.86, an.y)); float ve = texture2D(uRuido, vec2(vMundo.y * 0.11, (ul.x) * 0.012)).r; cr *= mix(0.72, 1.18, ve); cr = mix(cr * vec3(0.86, 0.84, 0.80), vec3(dot(cr, vec3(0.33))) * mix(vec3(0.40, 0.37, 0.37), vec3(0.78, 0.44, 0.33), smoothstep(0.5, 0.75, r1.g)), vul); cr = mix(cr, cr * mix(vec3(1.42, 1.14, 0.86), vec3(1.20, 1.06, 0.92), r1.b), sav); c = mix(c, cr, gRocha); } }
         c *= mix(0.74, 1.24, r1.r * 0.6 + r2.r * 0.4) * mix(0.9, 1.1, r2.b);
         gFino = vec2(0.0); gSeixo = 0.0; ${hd ? `{ float dc = length(vMundo - cameraPosition), kd = 1.0 - smoothstep(${(q.detalheChao * 0.35).toFixed(1)}, ${q.detalheChao.toFixed(1)}, dc); if (kd > 0.0) { // de perto: grão, folhas e seixos em escala real
           float lf = w.r * lumi(texture2D(tG, sp.yx * 1.37 + 0.31).rgb) * 11.0 + w.g * lumi(texture2D(tF, sp.yx * 1.51 + 0.17).rgb) * 15.0 + w.b * lumi(texture2D(tA, sp.yx * 1.13 + 0.43).rgb) * 3.6 + w.a * lumi(texture2D(tL, sp.yx * 1.23 + 0.29).rgb) * 9.0; c *= mix(1.0, clamp(0.42 + 0.58 * lf, 0.45, 1.75), kd * (1.0 - 0.8 * gRocha));

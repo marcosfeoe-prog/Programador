@@ -124,9 +124,9 @@ export class Fauna {
     { const lim = { onca: q.oncas, leao: q.leoes, parda: q.pardas, lobo: q.lobos }, cabe = (d) => d.k < lim[d.e]; for (const o of [...this.oncas]) if (o.def.i !== undefined && !cabe(ELENCO_ONCAS[o.def.i])) this.#tiraOnca(o); ELENCO_ONCAS.forEach((d, i) => { if (cabe(d) && !this.oncas.some((o) => o.def.i === i)) this.#onca(i); }); }
     this.#gigantes(q); this.#cardumes(q.kalawis); this.miudos.quantidade(q.lambaris, q.bichos); this.mar.quantidade(q.mar ?? 0.5); this.manadas.quantidade(q.manadas ?? 1);
   }
-  /** um Tubarão-amarelo no mar aberto e Dangions no litoral, nos rios fundos e nas lagoas grandes */
+  /** Tubarões-amarelos na Fossa e no abismo, e Dangions no litoral, nos rios fundos e nas lagoas grandes */
   #gigantes(q) {
-    if (!this.gigantes.some((g) => g.especie === 'tubarao' && !g.humano)) this.#gigante('tubarao', 1); const D = () => this.gigantes.filter((g) => g.especie === 'dangion' && !g.humano); while (D().length > q.dangions) this.tira(D().at(-1)); while (D().length < q.dangions) this.#gigante('dangion', [1, 0.72, 0.86, 0.62, 0.94, 0.78][D().length % 6]);
+    const T = () => this.gigantes.filter((g) => g.especie === 'tubarao' && !g.humano), nt = q.tubaroes ?? 2; while (T().length > nt) this.tira(T().at(-1)); while (T().length < nt) { const k = T().length, p = k ? this.nav.mar(this.r, { x: 1134, z: 36 + (this.r() - 0.5) * 420, r: 60, prof: 1000 }) : null, g = this.#gigante('tubarao', k ? 0.86 + 0.16 * this.r() : 1, p ?? undefined); if (k) { g.abissal = g.noAbismo = true; g.tAb = this.t + 400; if (p) g.e.y = g.yP = -1030; } } /* o primeiro ronda a Fossa; os outros moram no abismo */ const D = () => this.gigantes.filter((g) => g.especie === 'dangion' && !g.humano); while (D().length > q.dangions) this.tira(D().at(-1)); while (D().length < q.dangions) this.#gigante('dangion', [1, 0.72, 0.86, 0.62, 0.94, 0.78][D().length % 6]);
   }
   criaGigante(id, escala, p, skin) { const g = this.#gigante(id, escala, p); if (skin) g.m.pinta(skin); return g; }
   #gigante(id, escala, onde) { const p = onde ?? this.#agua(id), g = new (id === 'tubarao' ? Tubarao : Dangion)(this, this.moldes[id].cria({ escala }), p); g.m.raiz.userData.animado = true; this.grupo.add(g.m.raiz); this.gigantes.push(g); return g; }

@@ -17,6 +17,8 @@ export const TERRITORIOS = [
   { nome: 'Lagoa Fervente', x: 592, z: -74, r: 21 }, { nome: 'Lago do Pinhão', x: 500, z: 316, r: 27 }, { nome: 'Lagoa da Geada', x: 612, z: 314, r: 30 }, { nome: 'Olho-d’Água', x: 430, z: 340, r: 17 }, { nome: 'Recife dos Corais', x: 520, z: 34, r: 58, mar: true }, { nome: 'Fossa do Amarelo', x: 792, z: 118, r: 80, mar: true },
   // Savana: águas dos leões, sem crocodilos
   { nome: 'Poço dos Leões', x: -500, z: 112, r: 25, savana: true }, { nome: 'Lagoa das Acácias', x: -566, z: -186, r: 26, savana: true }, { nome: 'Bebedouro do Baobá', x: -600, z: 214, r: 21, savana: true }, { nome: 'Poça das Gazelas', x: -462, z: -232, r: 17, savana: true },
+  // a planície abissal, a mais de 1.000 m
+  { nome: 'Abismo do Amarelo', x: 1134, z: 36, r: 62, mar: true },
 ];
 
 /** lista de células com busca por vizinhança (baldes de 36 m) */

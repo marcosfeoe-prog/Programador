@@ -2,19 +2,20 @@
 // Nove biomas: Pantanal no centro, Cerrado a oeste (chapadas, veredas, terra vermelha), Savana no extremo oeste (planície dourada, bebedouros e blocos de granito), Manguezal a leste (canais de maré),
 // Floresta Amazônica ao norte (igapó de água preta), Caatinga ao sul (lajedos, açudes), Litoral (dunas, praia, recife e mar aberto),
 // Terras de Gargantula (ilha vulcânica a nordeste) e Serra das Araucárias (península fria a sudeste).
-// O nível da água é sempre y = 0: na seca é a terra que sobe em relação a ela (TERRA.dy). Malha de 1 m, 1620 × 810 m (área jogável: 1560 × 750 m).
+// O nível da água é sempre y = 0: na seca é a terra que sobe em relação a ela (TERRA.dy). Malha de 1 m, 1890 × 810 m (área jogável: 1830 × 750 m).
+// A leste, a plataforma do litoral termina num paredão em degraus que desce até a planície abissal, a mais de 1.000 m de profundidade.
 import { clamp, lerp, suave, ruido, fbm } from '../nucleo/util.js';
 
-export const NX = 1621, NZ = 811, X0 = -675, Z0 = -405, X1 = X0 + NX - 1, Z1 = Z0 + NZ - 1, TAM = NX * NZ;
+export const NX = 1891, NZ = 811, X0 = -675, Z0 = -405, X1 = X0 + NX - 1, Z1 = Z0 + NZ - 1, TAM = NX * NZ;
 /** área jogável */
-export const LIM = { x0: -645, x1: 915, z0: -375, z1: 375 };
+export const LIM = { x0: -645, x1: 1185, z0: -375, z1: 375 };
 export const dentroDe = (x, z, f = 0) => x > LIM.x0 + f && x < LIM.x1 - f && z > LIM.z0 + f && z < LIM.z1 - f;
 /** quanto o ponto passou da área jogável (positivo = fora) */
 export const foraDe = (x, z) => Math.max(LIM.x0 - x, x - LIM.x1, LIM.z0 - z, z - LIM.z1);
 /** deslocamento da terra em relação à água: > 0 na seca (rios baixam), < 0 na cheia */
 export const TERRA = { dy: 0 };
 /** conversão de posição do mundo para as texturas de altura/controle (por vértice) e de sombra (por área) */
-export const GLSL_UV = `#define UV_ALT(p) (((p) - vec2(${X0}.0, ${Z0}.0) + 0.5) / vec2(${NX}.0, ${NZ}.0))\n#define UV_SOM(p) (((p) - vec2(${X0}.0, ${Z0}.0)) / vec2(${NX - 1}.0, ${NZ - 1}.0))\n#define UV_BIO(p) UV_SOM(p)\n`;
+export const GLSL_UV = `#define UV_ALT(p) (((p) - vec2(${X0}.0, ${Z0}.0) + 0.5) / vec2(${NX}.0, ${NZ}.0))\n#define UV_SOM(p) (((p) - vec2(${X0}.0, ${Z0}.0)) / vec2(${NX - 1}.0, ${NZ - 1}.0))\n#define UV_BIO(p) UV_SOM(p)\n#define ALT(t, uv) dot(texture2D(t, uv).rg, vec2(1.0))\n`; /* a altura vem em dois canais (grosso + fino): meia precisão não basta a 1.000 m */
 const f32 = () => new Float32Array(TAM), u8 = () => new Uint8Array(TAM);
 export const altura = f32();      // altura do solo (m)
 export const margem = f32();      // distância com sinal até a água (+ = terra)
@@ -64,8 +65,10 @@ export const anguloLava = (L, d) => L[0] + L[1] * Math.sin(d * 0.030 + L[2]) * s
 export const ILHOTAS = [[468, -18, 17, 3.0], [500, 88, 14, 2.4], [560, 48, 20, 3.8], [610, 112, 12, 2.2], [434, 114, 12, 2.2], [846, 262, 19, 3.6], [786, 312, 13, 2.4]];
 /** recifes de coral [x, z, meio-eixo x, meio-eixo z] */
 export const RECIFES = [[534, 40, 92, 62], [430, 60, 46, 74], [812, 284, 66, 48]];
-/** fossa do Tubarão-amarelo */
-export const FOSSA = { x: 792, z: 118, rx: 118, rz: 86, prof: 9.5 };
+/** fossa do Tubarão-amarelo: um poço azul no meio da plataforma */
+export const FOSSA = { x: 792, z: 118, rx: 118, rz: 86, prof: 165 };
+/** o talude começa em x0 (com reentrâncias) e desce `prof` metros até x1; a fossa abissal corre no meio da planície */
+export const ABISMO = { nome: 'Abismo do Amarelo', x0: 872, x1: 1084, prof: 1012, x: 1134, z: 36, rx: 34, rz: 215, fossa: 96 };
 
 /** linha da costa do continente: x em que a terra acaba, para cada z (a baía dos mangues recua) */
 export const costaEm = (z) => { const b = 1 - suave(112, 168, Math.abs(z + 10)); return lerp(334 + 8 * Math.sin(z * 0.013 + 0.6) + 6 * ruido(z * 0.028, 3.3), 252 + 13 * ruido(z * 0.021, 8.8), b); };
@@ -83,7 +86,7 @@ export const FLUXO = { C: 6, nx: Math.ceil((NX - 1) / 6), nz: Math.ceil((NZ - 1)
 /** `prog(f)` é chamado entre faixas de linhas para a tela de carregamento continuar viva */
 // O relevo sai sempre igual das mesmas contas. Depois da primeira vez ele fica guardado no aparelho (IndexedDB) e as próximas aberturas
 // pulam essa etapa. Sem permissão para guardar, o jogo apenas calcula de novo.
-const VERSAO_MAPA = '1.2-c', tudo = () => ({ altura, margem, normais, praia, mata, brejo, cerrado, mangue, amazonia, caatinga, litoral, mar, vulcanico, serra, recife, savana }); let doCache = false;
+const VERSAO_MAPA = '1.3-a', tudo = () => ({ altura, margem, normais, praia, mata, brejo, cerrado, mangue, amazonia, caatinga, litoral, mar, vulcanico, serra, recife, savana }); let doCache = false;
 const banco = () => new Promise((ok, no) => { const r = indexedDB.open('survival-animals', 1); r.onupgradeneeded = () => r.result.createObjectStore('mapa'); r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => no(r.error); });
 async function leCache() {
   const db = await banco(); try { const v = await new Promise((ok, no) => { const q = db.transaction('mapa').objectStore('mapa').get(VERSAO_MAPA); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); if (!v?.fluxo) return false; const T = tudo(); for (const k in T) if (v[k]?.length !== T[k].length) return false; for (const k in T) T[k].set(v[k]); FLUXO.v = v.fluxo; return true; } finally { db.close(); }
@@ -125,7 +128,13 @@ export async function geraRelevo(prog) {
 /** perfil da margem: praia suave ou barranco em terra, fundo que desce até a profundidade */
 function perf(d, prof, larg, areia) { return d > 0 ? lerp(0.13, 0.052, areia) * d + 0.0065 * d * d + (1 - areia) * 0.62 * suave(0.2, 1.7, d) : -prof * (1 - Math.exp(-Math.pow(-d / larg, 1.75))) - 0.02 * Math.min(-d, 2); }
 /** praia em terra (d > 0) e fundo do mar, que desce devagar, forma a plataforma e cai na fossa (d < 0) */
-function fundoMar(d, x, z) { if (d > 0) return 0.045 * d + 0.0016 * d * d + (d > 22 ? (d - 22) * (d - 22) * 0.06 : 0); let h = -6.8 * (1 - Math.exp(d * 0.021)) - 0.25 * (1 - Math.exp(d * 0.35)); if (d < -40) { h -= 6.4 * suave(-40, -165, d); const ex = (x - FOSSA.x) / FOSSA.rx, ez = (z - FOSSA.z) / FOSSA.rz, e = ex * ex + ez * ez; if (e < 4) h -= FOSSA.prof * Math.exp(-e * 1.6) * suave(-45, -95, d); } return h; }
+function fundoMar(d, x, z) { if (d > 0) return 0.045 * d + 0.0016 * d * d + (d > 22 ? (d - 22) * (d - 22) * 0.06 : 0); let h = -6.8 * (1 - Math.exp(d * 0.021)) - 0.25 * (1 - Math.exp(d * 0.35)); if (d < -40) { h -= 27 * suave(-40, -190, d); const ex = (x - FOSSA.x) / FOSSA.rx, ez = (z - FOSSA.z) / FOSSA.rz, e = ex * ex + ez * ez; if (e < 4) h -= FOSSA.prof * (0.35 * Math.exp(-e * 1.5) + 0.65 * suave(0.95, 0.28, e + 0.16 * ruido(x * 0.05, z * 0.05))) * suave(-45, -95, d); } return h; }
+/** paredão do talude: degraus, cânions e, embaixo, a planície abissal com a fossa */
+function talude(h, d, x, z, beira) {
+  const A = ABISMO, t = clamp((x - beira - 9 * ruido(x * 0.045, z * 0.045)) / (A.x1 - A.x0), 0, 1); if (t <= 0) return h; const k = suave(-36, -105, d), meio = 4 * t * (1 - t), c = 1 - Math.abs(ruido(z * 0.017 + 3, x * 0.004)) * 2.1;
+  const q = clamp(Math.pow(t, 1.18) + 0.030 * Math.sin(t * 31.4 + 1.3 * ruido(z * 0.02, 9)) * suave(0, 0.08, t) * suave(1, 0.92, t), 0, 1.02); let g = h - A.prof * q - meio * (46 * Math.max(0, c) - 26 * fbm(x * 0.028 + 6, z * 0.028, 3)) + suave(0.02, 0.2, t) * (3.4 * ruido(x * 0.09, z * 0.09 + 5) + 1.2 * ruido(x * 0.27 + 2, z * 0.27));
+  if (t > 0.9) { const ex = (x - A.x - 14 * ruido(z * 0.012, 4)) / A.rx, ez = (z - A.z) / A.rz, e = ex * ex + ez * ez; g -= A.fossa * Math.exp(-e * 1.5) * suave(0.9, 1, t); g += 7 * fbm(x * 0.021 + 1, z * 0.021 + 8, 3) * suave(0.9, 1, t); } return lerp(h, g, k);
+}
 function cone(x, z, d, dv) { // encosta côncava com ravinas, cratera e calhas por onde a lava desce
   const V = VULCAO, q0 = clamp((V.cone - d) / (V.cone - V.boca), 0, 1), q = q0 * q0 * 1.12 / (q0 + 0.12), a = Math.atan2(z - V.z, x - V.x), rav = 1 - Math.abs(ruido(Math.cos(a) * 4.2 + 9, Math.sin(a) * 4.2)) * 1.7, meio = q * (1 - q) * 4; let h = 0.050 * dv + 0.0006 * dv * dv + (V.alto - 28) * (Math.exp(0.92 * q) - 1) / 1.5093;
   h += meio * (7 * fbm(x * 0.022 + 3, z * 0.022, 3) - 4.2 * clamp(rav, 0, 1)) + 1.6 * fbm(x * 0.07, z * 0.07 + 8, 2) * suave(4, 30, dv);
@@ -136,14 +145,14 @@ function cone(x, z, d, dv) { // encosta côncava com ravinas, cratera e calhas p
 }
 const LAGOS_SERRA = LAGOAS.filter((l) => l[0] > 380 && l[1] > 200);
 function linha(j, z, { sdRio, fundo, sdCanal, mo, ch, lj, la, il, ot }) {
-  const costa = costaEm(z); for (let i = 0; i < NX; i++) {
+  const costa = costaEm(z), beira = ABISMO.x0 + 30 * ruido(z * 0.0105, 5.5) + 10 * ruido(z * 0.034, 2.7); for (let i = 0; i < NX; i++) {
     const x = i + X0, k = j * NX + i; let vu = 0, se = 0, dv = -1e9, ds = -1e9, di = -1e9, dV = 1e9, rf = 0;
     if (x > 296) { // mar, ilhas e península
       { const vx = x - VULCAO.x, vz = z - VULCAO.z, d2 = vx * vx + vz * vz; if (d2 < 176400) { dV = Math.sqrt(d2); dv = costaVulcao(x, z, dV); vu = suave(-14, 4, dv); } }
       ds = costaSerra(x, z); if (ds > -8) se = suave(-6, 8, ds) * suave(302, 346, x + 13 * ruido(z * 0.03, 2.2) + 7 * ruido(x * 0.05 + 9, z * 0.05)); di = costaIlhotas(x, z);
       for (const q of RECIFES) { const ex = (x - q[0]) / q[2], ez = (z - q[1]) / q[3], e = Math.sqrt(ex * ex + ez * ez); if (e < 1.35) rf = Math.max(rf, suave(1.05, 0.62, e + 0.42 * fbm(x * 0.022 + 5, z * 0.022, 2))); }
       let m = Math.max(costa - x, dv, ds, di); if (x > 356 && m < -16) { m = Math.min(junta(junta(costa - x, dv), junta(ds, di)), -14); // só água: caminho curto
-        let h = fundoMar(m, x, z) + 0.55 * ruido(x * 0.021 + 3, z * 0.021) + 0.10 * ruido(x * 0.13, z * 0.13); if (rf > 0) h = lerp(h, Math.max(h, -3.0 - 1.1 * ruido(x * 0.035, z * 0.035) + 1.25 * Math.max(0, ruido(x * 0.17 + 4, z * 0.17)) + 0.4 * ruido(x * 0.4, z * 0.4)), rf); altura[k] = Math.max(Math.min(h, -1.1), -24); margem[k] = m; praia[k] = 255; litoral[k] = mar[k] = 255; recife[k] = rf * 255; if (rf > 0) mata[k] = 0; continue; }
+        let h = fundoMar(m, x, z) + 0.55 * ruido(x * 0.021 + 3, z * 0.021) + 0.10 * ruido(x * 0.13, z * 0.13); if (rf > 0) h = lerp(h, Math.max(h, -3.0 - 1.1 * ruido(x * 0.035, z * 0.035) + 1.25 * Math.max(0, ruido(x * 0.17 + 4, z * 0.17)) + 0.4 * ruido(x * 0.4, z * 0.4)), rf); if (x > 830) h = talude(h, m, x, z, beira); altura[k] = Math.max(Math.min(h, -1.1), -1240); margem[k] = m; praia[k] = 255; litoral[k] = mar[k] = 255; recife[k] = rf * 255; if (rf > 0) mata[k] = 0; continue; }
     }
     const nb = fbm(x * 0.045 + 7, z * 0.045 - 3, 3), nf = ruido(x * 0.21, z * 0.21), borda = 375 + foraDe(x, z);
     const larg = Math.abs(x) > 85 ? 46 * ruido(5.3, z * 0.0105 - 8) + 17 * ruido(x * 0.03 + 5, z * 0.03 - 8) : 0, onda = Math.abs(z) > 170 ? 30 * ruido(x * 0.012 + 3, z > 0 ? 7.7 : 2.2) + 12 * ruido(x * 0.036, z * 0.036 + 9) : 0;
@@ -189,7 +198,7 @@ function linha(j, z, { sdRio, fundo, sdCanal, mo, ch, lj, la, il, ot }) {
     if (mg_ > 0 || (li > 0 && x < 300)) { const es = suave(222, 262, x + 0.6 * larg) * (1 - suave(120, 175, Math.abs(z + 10))) * (1 - suave(268, 300, x)); if (es > 0) { h = lerp(h, Math.min(h, -3.4), es); sd = Math.min(sd, lerp(sd, -9, es)); } } // a leste o mangue se abre para o estuário
     let mr = 0; if (dm < 40) { // praia que entra no mar aos poucos; na serra há trechos de falésia
       const dn = dm + 2.2 * nb, fal = se * suave(-0.14, 0.24, ruido(x * 0.019 + 3, z * 0.019 + 1.7)), q = dn > 0 && fal > 0 ? lerp(fundoMar(dn, x, z), 0.55 * dn + 0.05 * dn * dn, fal) : fundoMar(dn, x, z), kk = li + se + vu > 0 ? Math.max(li, se, vu, suave(0, -20, dn)) : suave(0, -26, dn); h = lerp(h, Math.min(h, q), kk); if (dn < sd) sd = lerp(sd, dn, kk); mr = suave(9, -3, dn) * kk; mar[k] = mr * 255; }
-    altura[k] = Math.max(h, -24);
+    if (x > 830 && dm < 0) h = talude(h, dm, x, z, beira); altura[k] = Math.max(h, -1240);
     margem[k] = sd; praia[k] = areia * 255;
     let mt = clamp(suave(-0.16, 0.30, fbm(x * 0.026 + 31, z * 0.026 - 17, 3) + 0.10) * suave(2.5, 9, sd) + suave(371, 389, borda) * suave(1, 5, sd), 0, 1) * (1 - 0.75 * mb) * (1 - 0.72 * ce * suave(6, 14, sd)) * (1 - 0.8 * mg_);
     if (am > 0) mt = lerp(mt, clamp(0.80 + 0.55 * fbm(x * 0.03 - 9, z * 0.03 + 4, 2), 0.25, 1) * suave(-0.5, 2.5, sd + 2 * (h > -0.35 ? 1 : 0)), am); if (ca > 0) mt = lerp(mt, clamp(0.16 + 0.42 * fbm(x * 0.028 + 3, z * 0.028, 2), 0, 0.5) * suave(3, 10, sd), ca); if (li > 0) mt = lerp(mt, clamp(0.30 * suave(300, 268, x) + (di > 0 ? 0.35 : 0) + 0.3 * fbm(x * 0.04, z * 0.04, 2), 0, 0.5) * suave(3, 9, sd), li);

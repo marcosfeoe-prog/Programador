@@ -16,6 +16,7 @@ export const U = {
   uAguaCor: { value: new THREE.Color(0.052, 0.058, 0.026) },   // luz espalhada pela água turva
   uAguaExt: { value: new THREE.Vector3(1.05, 0.80, 1.25) },     // extinção por metro
   uSubmerso: { value: 0 },                 // 1 = câmera debaixo d'água
+  uBreu: { value: new THREE.Vector4(0.16, 0, 1, 0) }, // luz com a profundidade: quanto some por metro, resto que os olhos adaptados ainda veem, luz na altura da câmera, abismo 0…1
   uRuido: { value: null },
   uAmbCeu: { value: new THREE.Color(0.92, 0.98, 1.02) },
   uAmbChao: { value: new THREE.Color(0.52, 0.46, 0.31) },
@@ -58,7 +59,7 @@ vec3 aparente(vec3 w){ if (w.y >= 0.0 || uReta > 0.5 || uSubmerso > 0.5 || uEspe
 
 export const GLSL_FRAG = GLSL_UV + /* glsl */`
 varying vec3 vMundo; varying vec4 vNevoa;
-uniform vec3 uAguaCor, uAguaExt, uDia; uniform float uTempo, uEspelho, uSubmerso, uIV; uniform sampler2D uRuido;
+uniform vec3 uAguaCor, uAguaExt, uDia; uniform vec4 uBreu; uniform float uTempo, uEspelho, uSubmerso, uIV; uniform sampler2D uRuido;
 float causticas(vec2 p){
   float a = texture2D(uRuido, p * 0.16 + vec2(uTempo * 0.012, uTempo * 0.017)).g;
   float b = texture2D(uRuido, p * 0.19 + vec2(-uTempo * 0.015, uTempo * 0.009) + 0.37).g;
@@ -76,10 +77,10 @@ vec3 aplicaAr(vec3 c, vec3 wp){
     // luz do sol filtrada pela coluna d'água + cáusticas suaves
     vec3 filtro = exp(-uAguaExt * mix(0.34, 0.5, uSubmerso) * prof);
     if (prof > 0.0 && prof < 5.0) filtro *= 1.0 + (causticas(wp.xz + wp.y * 0.6) - 0.28) * 1.7 * min(uDia.g * 1.3, 1.0) * smoothstep(0.0, 0.25, prof) * exp(-prof * 0.55);
-    c *= filtro;
+    filtro = max(filtro, vec3(0.20, 0.50, 1.0) * uBreu.y * 1.9); c *= filtro;
     vec3 tr = exp(-uAguaExt * uw);
     float ym = cy + (py - cy) * 0.5 * min(1.0, 13.0 / max(uw, 0.1)); // a luz espalhada que chega ao olho vem dos primeiros metros: ao longe, tudo tende à mesma cor
-    vec3 meio = uAguaCor * mix(1.0, exp(-max(-ym, 0.0) * 0.16), uSubmerso);
+    vec3 meio = uAguaCor * mix(1.0, exp(-max(-ym, 0.0) * uBreu.x) + uBreu.y, uSubmerso);
     if (cy < 0.0) c *= 1.9;
     c = c * tr + meio * (1.0 - tr);
   }

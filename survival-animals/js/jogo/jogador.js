@@ -53,7 +53,7 @@ export class Jogador {
       const corre = Math.abs(e.vel) > this.anim.vCorre * 0.6; v.fome = Math.max(0, v.fome - dt / 560 * (corre ? 1.7 : 1) * (this.anim.deitar > 0.7 ? 0.7 : 1));
       // calor do corpo: sol aquece em terra; água e noite esfriam
       const agua = e.nadar > 0.4, sol = tempo.calor, alvo = tempo.deDia ? (agua ? 0.46 + 0.20 * sol : 0.52 + 0.48 * sol * (this.anim.deitar > 0.5 ? 1 : 0.8)) : agua ? 0.36 : 0.17; v.calor = amortece(v.calor, alvo, alvo > v.calor ? (agua ? 0.010 : 0.026) : 0.0085, dt);
-      ctl.fator = (0.74 + 0.26 * suave(0.10, 0.42, v.calor)) * (0.80 + 0.20 * suave(0.02, 0.16, v.fome));
+      ctl.fator = (0.74 + 0.26 * suave(0.10, 0.42, v.calor)) * (0.80 + 0.20 * suave(0.02, 0.16, v.fome)) * (this.j.pressao?.peso ?? 1);
       if (v.fome <= 0) { this.hp -= this.hpMax * dt / 170; this.m.uFerida.value = clamp(1.1 * (1 - this.hp / this.hpMax), 0, 1); if (this.hp <= 0) { this.hp = 0; this.#morre(null); return; } }
       // crescimento com o tempo: bem alimentado e aquecido, o corpo cresce o dia inteiro
       if (this.rp) { v.fome = Math.max(v.fome, 0.5); v.calor = clamp(v.calor, 0.5, 0.95); } else if (this.est.cresce !== 'comida' && v.fome > 0.08 && !(this.sangra?.n > 0.1)) { const f0 = this.fase; v.pts += dt * PTS_SEGUNDO[f0] * (0.25 + 0.75 * suave(0.08, 0.7, v.fome)) * (0.6 + 0.4 * suave(0.2, 0.6, v.calor)); if ((this._tc = (this._tc ?? 0) - dt) < 0) { this._tc = 0.5; this.alvo_ = { ...porteDe(this.m.cfg, v.pts, this.alfa) }; if (this.fase > f0) { this.salva(); this.eventos.cresceu?.(this.fase); } } }
