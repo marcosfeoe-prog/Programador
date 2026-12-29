@@ -142,7 +142,7 @@ export class Terreno {
             #endif
             return; } }
         vec2 sp = vMundo.xz; vec2 dx = dFdx(sp), dy = dFdy(sp); vec2 sq = sp; vec3 nM = normalize(vNM); float incl = 1.0 - nM.y;
-        ${q.padrao ? '' : 'if (false)'} if (vMundo.y < -0.02 && uSubmerso < 0.5) { vec2 rz = texture2D(uRuido, sp * 0.21 + uTempo * vec2(0.052, 0.034)).rg - texture2D(uRuido, sp.yx * 0.26 - uTempo * vec2(0.041, 0.055)).rg; sp += rz * 0.34 * min(-vMundo.y, 1.4); } /* o fundo treme com a luz desviada pelas ondas */
+        ${hd ? '' : 'if (false)'} if (vMundo.y < -0.02 && uSubmerso < 0.5) { vec2 rz = texture2D(uRuido, sp * 0.21 + uTempo * vec2(0.052, 0.034)).rg - texture2D(uRuido, sp.yx * 0.26 - uTempo * vec2(0.041, 0.055)).rg; sp += rz * 0.34 * min(-vMundo.y, 1.4); } /* o fundo treme com a luz desviada pelas ondas */
         vec3 r1 = texture2D(uRuido, sp * 0.0131).rgb, r2 = texture2D(uRuido, sp * 0.093).rgb;
         vec4 w = texture2D(tCtl, UV_ALT(sq)); float cer = clamp(w.a * 2.0 - 1.0, 0.0, 1.0), mng = clamp(1.0 - w.a * 2.0, 0.0, 1.0); w.a = max(0.0, 1.0 - w.r - w.g - w.b);
         w = max(w + (r2.r - 0.5) * 1.15 * w * (1.0 - w) * vec4(1.0, -1.0, 1.0, -1.0) * 2.0, 0.0); w *= w; w /= dot(w, vec4(1.0)) + 1e-4; gPeso = w;
@@ -190,7 +190,7 @@ export class Terreno {
             nn *= perto * (1.0 - 0.6 * gUmido) * (1.0 - gPoca) * (1.0 - 0.75 * gNeve);
             normal = normalize(normal + (viewMatrix * vec4(nn.x, 0.0, -nn.y, 0.0)).xyz);
           } }`);
-      if (!q.padrao) s.fragmentShader = s.fragmentShader.replace(/textureGrad\(t(\w), sp \* ([\d.]+), dx \* [\d.]+, dy \* [\d.]+\)/g, 'texture2D(t$1, sp * $2)').replace('vec2 dx = dFdx(sp), dy = dFdy(sp);', ''); // gradiente explícito é caro em GPUs móveis
+      if (!hd) s.fragmentShader = s.fragmentShader.replace(/textureGrad\(t(\w+), sp \* ([\d.]+), dx \* [\d.]+, dy \* [\d.]+\)/g, 'texture2D(t$1, sp * $2)').replace('vec2 dx = dFdx(sp), dy = dFdy(sp);', ''); // gradiente explícito é caro em GPUs móveis
     }, 'terreno' + (std ? 1 : 0) + (q.relevoNormais ? 1 : 0) + (q.detalheChao ?? ''));
     this.material?.dispose(); this.material = m; for (const b of [...this.blocos, ...(this.grandes ?? [])]) b.material = m; if (this.anel) this.anel.material = m;
   }
