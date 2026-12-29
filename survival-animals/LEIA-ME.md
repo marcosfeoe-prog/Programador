@@ -13,7 +13,7 @@ O peixe Kalawi, os cardumes do mar, as gazelas, os veados e os bichos pequenos f
 - **Leoas e filhotes sem juba, feitos do mesmo modelo.** O pescoço por baixo dos pelos é calculado a partir do GLB do leão, e nos machos jovens a juba cresce junto com o corpo.
 - **Bioma novo: Savana**, no extremo oeste, com 270 m de largura por 750 m. Capim dourado, acácias, baobás, cupinzeiros, blocos de granito, a **Pedra do Rei**, quatro bebedouros e um vau no rio. É só dos leões: nenhum crocodilo nem outro felino mora lá.
 - **Dois bandos de leões** com alfa, leoas e filhotes, mais uma leoa solteira e nômades (13 ou 14 leões, conforme a qualidade).
-- **Onças-pardas no Cerrado**: 8 das 9 a 12 pardas do mundo moram lá. As outras ficam na Caatinga, na Serra das Araucárias e na beira do Pantanal. As pintadas saíram do Cerrado.
+- **Onças-pardas no Cerrado**: das 9 a 12 pardas do mundo, 8 ou 9 moram lá. As outras ficam na Caatinga e na Serra das Araucárias. As pintadas saíram do Cerrado.
 - **Manadas**: gazelas na Savana e veados-campeiros no Cerrado, com sentinela, fuga em grupo, saltos e filhotes mais lentos. No campo há também preás.
 - **Animações com o jeito de cada um**: passada, galope, gingado, altura da cabeça, porte da cauda e agachamento próprios. O leão ruge por cinco segundos; a parda grita e bufa.
 - **Os dois são jogáveis** na Sobrevivência, com vida salva própria, e no Roleplay, onde os felinos podem ser macho ou fêmea.

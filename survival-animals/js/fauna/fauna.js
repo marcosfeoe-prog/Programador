@@ -2,7 +2,7 @@
 // animação só para quem aparece na tela).
 import * as THREE from 'three';
 import { clamp, lerp, suave, sorteador } from '../nucleo/util.js';
-import { alturaEm } from '../mundo/relevo.js';
+import { alturaEm, cerradoEm } from '../mundo/relevo.js';
 import { MODELOS, PEIXES, FERAS, GIGANTES } from '../config.js';
 import { FASES, faseDe, cabe, ptsDaFase } from '../jogo/crescimento.js';
 import { Miudos } from './miudos.js';
@@ -45,7 +45,7 @@ const LEOES = [
   { l: 'Lagoa das Acácias', r: 50, sexo: 'M', f: 5, b: 'L2' }, { l: 'Lagoa das Acácias', r: 50, sexo: 'F', f: 4, b: 'L2' }, { l: 'Lagoa das Acácias', r: 50, sexo: 'F', f: 4, b: 'L2' }, { l: 'Lagoa das Acácias', r: 50, sexo: 'M', f: 2, b: 'L2' }, { l: 'Lagoa das Acácias', r: 50, sexo: 'F', f: 0, mae: 8 },
   { l: 'Bebedouro do Baobá', r: 60, sexo: 'M', f: 3 }, { l: 'Bebedouro do Baobá', r: 70, sexo: 'M', f: 2 },
 ];
-// Onças-pardas: solitárias. O Cerrado tem a maior população; as outras rondam a Caatinga, a Serra e a beira do Pantanal.
+// Onças-pardas: solitárias. O Cerrado tem a maior população; as outras rondam a Caatinga e a Serra.
 const PARDAS = [
   { l: 'Vereda dos Buritis', r: 60, sexo: 'M', f: 4 }, { l: 'Vereda Comprida', r: 60, sexo: 'F', f: 4 }, { l: 'Vereda Comprida', r: 60, sexo: 'F', f: 0, mae: 1 }, { l: 'Vereda do Tamanduá', r: 60, sexo: 'M', f: 4 }, { l: 'Lagoa do Poente', r: 60, sexo: 'F', f: 4 }, { l: 'Vereda Comprida', r: 95, sexo: 'F', f: 3 }, { l: 'Vereda do Tamanduá', r: 80, sexo: 'F', f: 4, par: 3 }, { l: 'Vereda dos Buritis', r: 90, sexo: 'M', f: 3 },
   { l: 'Açude do Sertão', r: 70, sexo: 'M', f: 4 }, { l: 'Lagoa da Geada', r: 70, sexo: 'F', f: 4 }, { l: 'Rio Vermelho', r: 90, sexo: 'M', f: 2 }, { l: 'Poço da Pedra', r: 70, sexo: 'F', f: 3 },
@@ -126,7 +126,7 @@ export class Fauna {
   /** põe no mundo a onça `i` da lista, com o par, a mãe, o bando e a toca que ela tiver */
   #onca(i) {
     const d = ELENCO_ONCAS[i], T = TERRITORIOS.find((t) => t.nome === d.l), J = this.jogador.e, de = (k) => this.oncas.find((o) => o.def.i === k), mae = d.mae !== undefined ? de(d.mae) : null, par = d.par !== undefined ? de(d.par) : null; const L0 = d.b ? this.bandos[d.b]?.lider : null; let lar = mae ? { ...mae.lar } : par ? par.lar : L0 ? { ...L0.lar } : null;
-    if (!lar) { let m = null; for (let k = 0; k < 24; k++) { const p = this.casaDe(d.e, { x: T.x, z: T.z, r: d.r }); if (!p) break; const q = Math.hypot(p.x - J.x, p.z - J.z), dT = Math.hypot(p.x - T.x, p.z - T.z); let n = 60; for (const o of this.oncas) if (!d.b || o.def.b !== d.b) n = Math.min(n, Math.hypot(o.lar.x - p.x, o.lar.z - p.z)); if (dT < (d.min ?? 0)) n -= 80; if (q < 48) n -= 60; if (!m || n > m.n) m = { ...p, n }; } m ??= this.nav.pos(this.nav.matas.qualquer(this.r)); lar = { x: m.x, z: m.z, r: d.b ? 44 : 60 }; }
+    if (!lar) { let m = null; for (let k = 0; k < 24; k++) { const p = this.casaDe(d.e, { x: T.x, z: T.z, r: d.r }); if (!p) break; const q = Math.hypot(p.x - J.x, p.z - J.z), dT = Math.hypot(p.x - T.x, p.z - T.z); let n = 60; for (const o of this.oncas) if (!d.b || o.def.b !== d.b) n = Math.min(n, Math.hypot(o.lar.x - p.x, o.lar.z - p.z)); if (dT < (d.min ?? 0)) n -= 80; if (d.e === 'parda' && cerradoEm(T.x, T.z) > 0.2 && cerradoEm(p.x, p.z) < 0.6) n -= 90; /* as do Cerrado moram no Cerrado */ if (q < 48) n -= 60; if (!m || n > m.n) m = { ...p, n }; } m ??= this.nav.pos(this.nav.matas.qualquer(this.r)); lar = { x: m.x, z: m.z, r: d.b ? 44 : 60 }; }
     const o = this.criaOnca({ especie: d.e, sexo: d.sexo, lar, pts: ptsDaFase(d.f, 0.15 + 0.6 * this.r()), mae, def: { ...d, i } }), p = this.casaDe(d.e, { x: lar.x, z: lar.z, r: mae || par ? 9 : 16 }) ?? lar; o.nasce(p.x, p.z);
     if (par) { par.par = o; o.par = par; } if (mae) o.muda('segue', mae); if (d.b) this.entraNoBando(o, this.bandos[d.b] ?? this.novoBando(d.b)); if (d.toca) { const t = this.tocas.lugar(lar.x, lar.z, 40); if (t) this.tocas.cria(d.sexo === 'M' ? o : par, d.sexo === 'M' ? par : o, { ...t, p: d.toca }); }
   }
