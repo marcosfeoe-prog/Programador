@@ -89,7 +89,7 @@ export const FERAS = {
   parda: { arquivo: 'assets/modelos/parda.glb', bytes: 880248, leve: 'assets/modelos/parda.glb', bytesLeve: 880248, nome: 'Onça-parda', curto: 'Onça-parda', genero: 'f', detalhe: 'Furtiva e ágil: presas pequenas e crocodilos filhotes · 1,4 m sem a cauda', comprimento: 1.42, escala: 0.98, kg: 58, massa: 9, olhos: [0.051, -0.039, 0.113], carne: 3, vida: 150, mordida: 20, garra: 14, anda: 1.15, trota: 2.8, corre: 10.3, espreita: 0.66, nada: 1.3, salto: 1.45, folego: 0.85, presa: 1.75, furtiva: 0.22, voz: 'parda', bioma: 'Cerrado', berco: 'Vereda dos Buritis', fala: 'Gritar', fale: 'Grite', um: 'Uma onça-parda', uma: 'Uma parda', varios: 'pardas', filho: 'filhote de onça-parda', canto: 'canto do Cerrado', onde: 'no capim',
     jeito: { passada: 1.0, galope: 1.30, gingado: 0.8, escapula: 1.25, pescoco: -0.10, cabeca: 0.10, cauda: 0.10, ponta: 0.7, pata: 1.12, agacha: 1.12, arco: 1.25, queixo: 0.06, avanco: 0.70 } },
   /* canídeo: animador próprio (js/fauna/lobo_anim.js); vive em alcateia, e o alfa junta mais de vinte */
-  lobo: { arquivo: 'assets/modelos/lobo.glb', bytes: 1364372, leve: 'assets/modelos/lobo.glb', bytesLeve: 1364372, nome: 'Lobo-cinzento', curto: 'Lobo', genero: 'm', canideo: true, detalhe: 'Corredor de fundo que caça em alcateia · 1,3 m sem a cauda', comprimento: 1.22, escala: 1.06, kg: 46, massa: 8, olhos: [0.045, 0.02, 0.10], carne: 3, vida: 135, mordida: 21, garra: 13, anda: 1.35, trota: 3.6, corre: 11.4, espreita: 0.85, nada: 1.5, salto: 1.0, folego: 2.6, presa: 2.0, social: true, voz: 'lobo', ganho: 1.35, bioma: 'Araucárias', berco: 'Campo da Gralha', fala: 'Uivar', fale: 'Uive', um: 'Um lobo-cinzento', umaF: 'Uma loba-cinzenta', uma: 'Um lobo', varios: 'lobos', filho: 'filhote de lobo', canto: 'canto da serra', onde: 'entre as araucárias',
+  lobo: { arquivo: 'assets/modelos/lobo.glb', bytes: 1364372, leve: 'assets/modelos/lobo.glb', bytesLeve: 1364372, nome: 'Lobo-cinzento', curto: 'Lobo', genero: 'm', canideo: true, detalhe: 'Corredor de fundo que caça em alcateia · 1,3 m sem a cauda', comprimento: 1.22, escala: 1.06, kg: 46, massa: 8, olhos: [0.045, 0.02, 0.10], carne: 3, vida: 135, mordida: 21, garra: 13, anda: 1.35, trota: 3.6, corre: 11.4, espreita: 0.85, nada: 1.5, salto: 1.0, folego: 2.6, presa: 2.0, social: true, voz: 'lobo', ganho: 1.35, bando: 24, chega: 6, bioma: 'Serra das Araucárias', berco: 'Lago do Pinhão', fala: 'Uivar', fale: 'Uive', um: 'Um lobo-cinzento', umaF: 'Uma loba-cinzenta', uma: 'Um lobo', varios: 'lobos', filho: 'filhote de lobo', canto: 'canto da serra', onde: 'entre as araucárias',
     jeito: { queixo: 0.05 } },
 };
 
@@ -110,6 +110,7 @@ export const SKINS = {
   onca: { lum: 0.215, natural: 'radial-gradient(circle at 35% 35%, #1c130b 12%, transparent 14%), radial-gradient(circle at 68% 60%, #1c130b 13%, transparent 15%), #c98a45', cores: [{ id: 'pantera', nome: 'Pantera-negra', cor: '#1d1814', tom: 0.62, forca: 0.90 }, { id: 'nevada', nome: 'Nevada', cor: '#eef1f4', tom: 0.80, forca: 0.95, tipo: 24 }, { id: 'canela', nome: 'Canela', cor: '#b8601f', tom: 0.60, forca: 0.88, tipo: 25 }, { id: 'tigrada', nome: 'Tigrada', cor: '#e07a1c', cor2: '#140d08', tom: 0.62, forca: 0.97, tipo: 26 }, { id: 'scar', nome: 'Scar', cor: '#7c4622', cor2: '#0d0908', tom: 0.52, forca: 0.97, tipo: 27, preco: PRECO_ESPECIAL }] },
   leao: { lum: 0.093, natural: 'radial-gradient(circle at 50% 45%, #a27a4c 0 34%, #7a4a22 40%, #2e1c12 78%)', cores: [{ id: 'branco', nome: 'Leão-branco', cor: '#e9dfcb', cor2: '#f6ecd8', tom: 0.62, forca: 0.95, tipo: 28 }, { id: 'atlas', nome: 'Juba-negra', cor: '#b98048', cor2: '#17100c', tom: 0.60, forca: 0.95, tipo: 28 }, { id: 'solar', nome: 'Sol nascente', cor: '#dc9a44', cor2: '#8f3a18', tom: 0.62, forca: 0.94, tipo: 28 }] },
   parda: { lum: 0.110, natural: 'linear-gradient(180deg, #6b452a, #b4854f 55%, #e2cfae)', cores: [{ id: 'prata', nome: 'Prateada', cor: '#8a929c', cor2: '#e6e9ec', tom: 0.60, forca: 0.95, tipo: 29 }, { id: 'marfim', nome: 'Marfim', cor: '#e6d3b0', cor2: '#f7f0e2', tom: 0.64, forca: 0.94, tipo: 29 }, { id: 'pintada', nome: 'Pintada de filhote', cor: '#bd8a50', cor2: '#2a1a10', tom: 0.60, forca: 0.93, tipo: 30 }] },
+  lobo: { lum: 0.063, natural: 'linear-gradient(180deg, #3b3835, #7d7467 55%, #a8896a)', cores: [{ id: 'artico', nome: 'Ártico', cor: '#e8ecef', cor2: '#ffffff', tom: 0.66, forca: 0.95, tipo: 29 }, { id: 'noturno', nome: 'Lobo-negro', cor: '#22232a', cor2: '#4b4d56', tom: 0.62, forca: 0.95, tipo: 29 }, { id: 'rubro', nome: 'Rubro', cor: '#a5562a', cor2: '#ecd9bd', tom: 0.60, forca: 0.93, tipo: 29 }] },
 };
 
 export const TEXTURAS = {
@@ -120,19 +121,19 @@ export const TEXTURAS = {
 // alturaMax: linhas de render máximas; escala: densidade máxima de pixels
 export const QUALIDADES = {
   baixa: {
-    nome: 'Baixa', crocs: 97, maxVis: 9, oncas: 20, leoes: 13, pardas: 9, manadas: 0.6, maxOncas: 7, peixes: 10, kalawis: 34, dangions: 6, mar: 1.0, lambaris: 30, bichos: 9, distAnimais: 62, detalheAnimais: 9, jogador: 'medio',
+    nome: 'Baixa', crocs: 97, maxVis: 9, oncas: 20, leoes: 22, pardas: 18, lobos: 25, manadas: 0.75, maxOncas: 7, maxBando: 15, peixes: 10, kalawis: 34, dangions: 6, mar: 1.0, lambaris: 30, bichos: 9, distAnimais: 62, detalheAnimais: 9, jogador: 'medio',
     alturaMax: 480, minEscala: 0.66, sombra: 512, alcanceSombra: 17, sombraCada: 2,
     padrao: false, relevoNormais: false, grama: 1300, areaGrama: 30, reflexo: 0, ondas: 160, ondasArea: 22, ondasFontes: 14, gradeAgua: [72, 18, 9, 1.10], aguaDetalhe: 1, marcha: 6,
     lod0: 13, lod1: 34, arbustos: 34, terreno: [30, 75], particulas: 0.5, chuva: 520, fumaca: 46, raios: false, antialias: false, receberSombra: false, aniso: 1,
   },
   media: {
-    nome: 'Média', crocs: 107, maxVis: 14, oncas: 24, leoes: 14, pardas: 10, manadas: 0.8, maxOncas: 10, peixes: 14, kalawis: 48, dangions: 8, mar: 1.4, lambaris: 45, bichos: 14, distAnimais: 85, detalheAnimais: 15, jogador: 'medio',
+    nome: 'Média', crocs: 107, maxVis: 14, oncas: 24, leoes: 24, pardas: 21, lobos: 28, manadas: 0.9, maxOncas: 10, maxBando: 24, peixes: 14, kalawis: 48, dangions: 8, mar: 1.4, lambaris: 45, bichos: 14, distAnimais: 85, detalheAnimais: 15, jogador: 'medio',
     alturaMax: 720, minEscala: 0.6, sombra: 1024, alcanceSombra: 22, sombraCada: 1,
     padrao: true, relevoNormais: true, grama: 3200, areaGrama: 40, reflexo: 0.28, ondas: 224, ondasArea: 26, ondasFontes: 20, gradeAgua: [112, 40, 10, 1.07], aguaDetalhe: 1, marcha: 0,
     lod0: 20, lod1: 48, arbustos: 50, terreno: [42, 95], particulas: 0.8, chuva: 1300, fumaca: 90, raios: true, antialias: false, receberSombra: true, aniso: 2,
   },
   alta: {
-    nome: 'Alta', crocs: 119, maxVis: 24, oncas: 28, leoes: 14, pardas: 12, manadas: 1, maxOncas: 16, peixes: 19, kalawis: 66, dangions: 11, mar: 2.0, lambaris: 70, bichos: 22, distAnimais: 130, detalheAnimais: 30, jogador: 'malha',
+    nome: 'Alta', crocs: 119, maxVis: 24, oncas: 28, leoes: 28, pardas: 26, lobos: 32, manadas: 1, maxOncas: 16, maxBando: 36, peixes: 19, kalawis: 66, dangions: 11, mar: 2.0, lambaris: 70, bichos: 22, distAnimais: 130, detalheAnimais: 30, jogador: 'malha',
     alturaMax: 1440, minEscala: 0.6, sombra: 2048, alcanceSombra: 30, sombraCada: 1,
     padrao: true, relevoNormais: true, grama: 8000, areaGrama: 54, reflexo: 0.6, ondas: 384, ondasArea: 34, ondasFontes: 30, gradeAgua: [176, 64, 12, 1.055], aguaDetalhe: 2, marcha: 0,
     lod0: 32, lod1: 75, arbustos: 78, terreno: [65, 130], particulas: 1, chuva: 3400, fumaca: 190, raios: true, antialias: true, receberSombra: true, aniso: 8, hdr: true, detalheChao: 26,

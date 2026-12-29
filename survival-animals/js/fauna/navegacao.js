@@ -31,8 +31,8 @@ class Pontos {
 
 export class Navegacao {
   constructor() {
-    this.alt0 = new Float32Array(TT); this.alt = new Float32Array(TT); this.corpo = new Int16Array(TT); this.pedra = new Uint8Array(TT); this.leoes = new Uint8Array(TT); /* células da Savana: nenhum crocodilo mora ali */ this.ehMar = new Uint8Array(TT); const r = sorteador(77);
-    for (let j = 0; j < NL; j++) for (let i = 0; i < N; i++) { const x = c_(i), z = l_(j), k = j * N + i; const h = this.alt0[k] = Math.max(alturaEm(x, z), 0.5 * (alturaEm(x + 1, z) + alturaEm(x - 1, z)), 0.5 * (alturaEm(x, z + 1) + alturaEm(x, z - 1))) - TERRA.dy; if (x < -340 && savanaEm(x, z) > 0.3) this.leoes[k] = 1; if (marEm(x, z) > 0.5) this.ehMar[k] = margemEm(x, z) < -26 ? 2 : 1; if (h > -1.6 && colide(x, z, 0.7, h + TERRA.dy, h + TERRA.dy + 0.6, emp)) this.pedra[k] = 1; else if (h > 1.5 && Math.max(Math.abs(alturaEm(x + 1, z) - alturaEm(x - 1, z)), Math.abs(alturaEm(x, z + 1) - alturaEm(x, z - 1))) > 2.8) this.pedra[k] = 1; /* paredão */ }
+    this.alt0 = new Float32Array(TT); this.alt = new Float32Array(TT); this.corpo = new Int16Array(TT); this.pedra = new Uint8Array(TT); this.leoes = new Uint8Array(TT); /* células da Savana: nenhum crocodilo mora ali */ this.lobos = new Uint8Array(TT); /* células da Serra: terra das alcateias */ this.ehMar = new Uint8Array(TT); const r = sorteador(77);
+    for (let j = 0; j < NL; j++) for (let i = 0; i < N; i++) { const x = c_(i), z = l_(j), k = j * N + i; const h = this.alt0[k] = Math.max(alturaEm(x, z), 0.5 * (alturaEm(x + 1, z) + alturaEm(x - 1, z)), 0.5 * (alturaEm(x, z + 1) + alturaEm(x, z - 1))) - TERRA.dy; if (x < -340 && savanaEm(x, z) > 0.3) this.leoes[k] = 1; if (x > 300 && serraEm(x, z) > 0.4) this.lobos[k] = 1; if (marEm(x, z) > 0.5) this.ehMar[k] = margemEm(x, z) < -26 ? 2 : 1; if (h > -1.6 && colide(x, z, 0.7, h + TERRA.dy, h + TERRA.dy + 0.6, emp)) this.pedra[k] = 1; else if (h > 1.5 && Math.max(Math.abs(alturaEm(x + 1, z) - alturaEm(x - 1, z)), Math.abs(alturaEm(x, z + 1) - alturaEm(x, z - 1))) > 2.8) this.pedra[k] = 1; /* paredão */ }
     this.listas();
     // mata fechada em terra firme: morada das onças
     { const L = []; for (let k = 0; k < TT; k += 1) if (this.alt[k] > 0.55 && this.alt[k] < 16 && !this.pedra[k] && mataEm(c_(k % N), l_((k / N) | 0)) > 0.42) L.push(k); this.matas = new Pontos(L); }
@@ -74,6 +74,7 @@ export class Navegacao {
   mato(sorte, { x, z, r = 60 } = {}) { let k = this.matas.perto(sorte, x, z, r); if (k < 0) k = this.matas.perto(sorte, x, z, r * 1.8); return k < 0 ? null : this.#solta(k, sorte, 2); }
   /** ponto de chão firme e aberto dentro de um círculo */
   chao(sorte, { x, z, r = 60 } = {}, ok = null) { let k = this.secos.perto(sorte, x, z, r, ok); if (k < 0) k = this.secos.perto(sorte, x, z, r * 1.8, ok); return k < 0 ? null : this.#solta(k, sorte, 2); }
+  naSerra(x, z) { return !!this.lobos[j_(z) * N + i_(x)]; }
   naSavana(x, z) { return !!this.leoes[j_(z) * N + i_(x)]; }
   /** linha reta livre de água funda e de troncos, para quem anda por terra */
   seco(ax, az, bx, bz) { const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 1.4); for (let i = 1; i < n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; if (alturaEm(x, z) < -0.42 || this.pedra[j_(z) * N + i_(x)]) return false; } return true; }

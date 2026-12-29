@@ -1,18 +1,18 @@
-// Manadas: gazelas na Savana (caça dos leões) e veados-campeiros no Cerrado (caça da onça-parda). Não há modelo pronto para elas:
+// Manadas: gazelas na Savana (caça dos leões) e veados-campeiros no Cerrado (caça da onça-parda) e na Serra (caça dos lobos). Não há modelo pronto para elas:
 // o corpo é uma malha contínua montada aqui, com pernas, pescoço e cabeça que se movem no shader, e todas saem em um desenho por espécie.
 // Vivem em grupo: pastam, andam até outro capinzal, bebem, põem sentinela, percebem o caçador conforme ele se esconde e fogem juntas,
 // em zigue-zague e aos saltos. O filhote é o mais lento. Abatidas, viram carcaça, que pode ser comida, arrastada ou levada na boca.
 import * as THREE from 'three';
 import { clamp, lerp, suave, amortece, anguloCurto, PI2 } from '../nucleo/util.js';
-import { alturaEm, margemEm, cerradoEm, savanaEm } from '../mundo/relevo.js';
+import { alturaEm, margemEm, cerradoEm, savanaEm, serraEm } from '../mundo/relevo.js';
 import { atmosfera, U } from '../graficos/atmosfera.js';
 import { colide } from '../mundo/colisao.js';
 import { lin } from './miudos.js';
 
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z), emp = { x: 0, z: 0 }, _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _p = v3(0, 0, 0), _s = v3(1, 1, 1), _c = new THREE.Color(), _v = v3(0, 0, 0);
 export const TIPOS = {
-  gazela: { nome: 'Gazela', bioma: savanaEm, comprimento: 1.25, massa: 9, vida: 52, carne: 5, corre: 9.3, max: 40, cores: ['#a8713a', '#c89a62', '#efe6d4', '#33231a', '#2a221d'], casa: [[-520, 60, 50], [-590, -60, 60], [-492, 214, 45], [-560, -240, 50], [-600, 300, 60]], n: 9 },
-  veado: { nome: 'Veado-campeiro', bioma: cerradoEm, comprimento: 1.2, massa: 8, vida: 46, carne: 4, corre: 9.0, max: 22, cores: ['#8a5430', '#a97545', '#e6d6b8', '#6b4027', '#8d7452'], casa: [[-300, 60, 60], [-280, -120, 60], [-250, 180, 60], [-340, 90, 50], [-200, -30, 50]], n: 4 },
+  gazela: { nome: 'Gazela', bioma: savanaEm, comprimento: 1.25, massa: 9, vida: 52, carne: 5, corre: 9.3, max: 54, cores: ['#a8713a', '#c89a62', '#efe6d4', '#33231a', '#2a221d'], casa: [[-520, 60, 50], [-590, -60, 60], [-492, 214, 45], [-560, -240, 50], [-600, 300, 60], [-540, 140, 60]], n: 9 },
+  veado: { nome: 'Veado-campeiro', bioma: (x, z) => Math.max(cerradoEm(x, z), serraEm(x, z)), comprimento: 1.2, massa: 8, vida: 46, carne: 4, corre: 9.0, max: 48, cores: ['#8a5430', '#a97545', '#e6d6b8', '#6b4027', '#8d7452'], casa: [[-300, 60, 60], [470, 290, 50], [-280, -120, 60], [570, 330, 50], [-250, 180, 60], [420, 350, 45], [-340, 90, 50], [-200, -30, 50]], n: 6 },
 };
 
 /** malha contínua: anéis elípticos ao longo de um caminho (z para a frente), com cor por altura do anel */
