@@ -30,7 +30,7 @@ O peixe Kalawi, os cardumes do mar e os bichos pequenos foram modelados por cód
 
 **Sem instalar nada (arquivo único)**
 
-1. Copie `dist/survival-animals-offline.html` para o celular.
+1. Copie para o celular o arquivo offline (`survival-animals-1.0-offline.html`). Para refazê-lo a partir do código: `node tools/arquivo-unico.mjs`, que grava em `dist/`.
 2. No gerenciador de arquivos, toque nele e escolha **Chrome**.
 3. Toque em **Começar o dia** e use o celular na horizontal. Não precisa de internet.
 
