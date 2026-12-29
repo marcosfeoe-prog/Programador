@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { clamp, lerp, suave, amortece, anguloCurto } from '../nucleo/util.js';
 import { alturaEm, mataEm, LIM, dentroDe } from '../mundo/relevo.js';
 import { colide, troncoPerto } from '../mundo/colisao.js';
-import { AnimadorOnca } from './onca_anim.js';
+import { criaAnimador } from './lobo_anim.js';
 import { CONTRA } from './juizo.js';
 import { passo as sangra } from '../jogo/sangue.js';
 import { FASES_ONCA, porteOnca, faseDe } from '../jogo/crescimento.js';
@@ -19,7 +19,7 @@ const BRAVA = ['ataca', 'luta', 'persegue', 'ameaca'], CALMA = ['ronda', 'junto'
 
 export class Onca {
   constructor(f, modelo, lar, op = {}) {
-    this.tipo = 'onca'; /* todo felino */ this.especie = op.especie ?? 'onca'; this.id = 'o' + ++serie; this.f = f; this.m = modelo; this.anim = new AnimadorOnca(modelo); const c = (this.c = modelo.cfg), leao = this.especie === 'leao'; this.medo = c.presa * 1.055; /* tamanho de crocodilo que já assusta */ this.nome = c.nome; this.sexo = op.sexo ?? 'M'; this.tam = op.tam ?? (this.sexo === 'F' ? (leao ? 0.84 : 0.90) + f.r() * 0.05 : 0.97 + f.r() * 0.06); this.pts = op.pts ?? 420 + f.r() * 200; this.par = null; this.toca = null; this.mae = op.mae ?? null; this.def = op.def ?? {}; this.jeito = ''; this.grupo = null; this.dominante = false; this.massa = c.massa; this.danoFixo = true; this.lar = lar; this._pt = []; this.lembra = []; this.hp = 0; this.jogador = false;
+    this.tipo = 'onca'; /* todo felino */ this.especie = op.especie ?? 'onca'; this.id = 'o' + ++serie; this.f = f; this.m = modelo; this.anim = criaAnimador(modelo); const c = (this.c = modelo.cfg), leao = this.especie === 'leao'; this.medo = c.presa * 1.055; /* tamanho de crocodilo que já assusta */ this.nome = c.nome; this.sexo = op.sexo ?? 'M'; this.tam = op.tam ?? (this.sexo === 'F' ? (leao ? 0.84 : 0.90) + f.r() * 0.05 : 0.97 + f.r() * 0.06); this.pts = op.pts ?? 420 + f.r() * 200; this.par = null; this.toca = null; this.mae = op.mae ?? null; this.def = op.def ?? {}; this.jeito = ''; this.grupo = null; this.dominante = false; this.massa = c.massa; this.danoFixo = true; this.lar = lar; this._pt = []; this.lembra = []; this.hp = 0; this.jogador = false;
     this.e = { x: lar.x, y: 0, z: lar.z, rumo: f.r() * 6.28, vel: 0, giro: 0, vx: 0, vz: 0, nadar: 0, submerso: 0, agacha: 0, deita: 0, dorme: 0, lambe: 0, senta: 0, ameaca: 0, come: 0, mini: 0, bebe: 0, prep: 0, arranha: 0, voo: 0, olha: null, morto: 0 };
     this.anim.eventos = { mordida: () => this.#morde(), garra: (l) => this.#golpeGarra(l), pedaco: () => this.#pedaco(), arranha: (l) => this.#lasca(l), esturro: () => f.esturro(this), pisa: (p, v) => { if ((this.dCam ?? 99) > 30) return; f.j.detalhes?.pegada(p.x, p.z, this.e.rumo, 0.21 * this.S, 0); if (this.humano) f.j.pisada?.(p.x, p.z, (0.16 + 0.05 * Math.min(6, Math.abs(this.e.vel))) * (this.agachaH ? 0.3 : 1) * Math.min(1, this.S)); } }; this.porte(); this.hp = this.hpMax; this.nasce(lar.x, lar.z);
   }

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { U } from '../graficos/atmosfera.js';
 import { uLinha } from '../crocodilo/modelo.js';
 import { Animador } from '../crocodilo/animador.js';
-import { AnimadorOnca } from '../fauna/onca_anim.js';
+import { criaAnimador } from '../fauna/lobo_anim.js';
 import { AnimadorGigante } from '../fauna/gigante_anim.js';
 import { portePeixe } from '../jogo/vida_peixe.js';
 import { MODELOS, FERAS, GIGANTES, SKINS } from '../config.js';
@@ -33,7 +33,7 @@ export function ficha(id, i, sexo = 'M') {
 /** um animal animado fora da fauna: palco do visualizador, menu e loja */
 export class Boneco {
   constructor(jogo, id) {
-    this.j = jogo; this.id = id; this.k = classe(id); const m = (this.m = jogo.fauna.moldes[id].cria({ escala: this.k === 'peixe' ? 1 : 1 })); m.detalhe(Object.keys(m.niveis).find((n) => n === 'malha' || n === 'medio') ?? 'nivel1'); m.raiz.userData.animado = true; this.anim = this.k === 'onca' ? new AnimadorOnca(m) : this.k === 'peixe' ? null : new Animador(m); this.t = 0; this.pose = 'parado'; this.piso = () => 0;
+    this.j = jogo; this.id = id; this.k = classe(id); const m = (this.m = jogo.fauna.moldes[id].cria({ escala: this.k === 'peixe' ? 1 : 1 })); m.detalhe(Object.keys(m.niveis).find((n) => n === 'malha' || n === 'medio') ?? 'nivel1'); m.raiz.userData.animado = true; this.anim = this.k === 'onca' ? criaAnimador(m) : this.k === 'peixe' ? null : new Animador(m); this.t = 0; this.pose = 'parado'; this.piso = () => 0;
     this.e = { x: 0, y: 0, z: 0, rumo: 0, vel: 0, giro: 0, vx: 0, vz: 0, vy: 0, nadar: 0, submerso: 0, olharY: 0, olharP: 0, erguer: false, agacha: 0, deita: 0, dorme: 0, lambe: 0, senta: 0, ameaca: 0, come: 0, mini: 0, bebe: 0, prep: 0, arranha: 0, voo: 0, olha: null, morto: 0 };
   }
   fase(i) {

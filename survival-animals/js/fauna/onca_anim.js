@@ -38,12 +38,12 @@ export class AnimadorOnca {
   impacto(lado, f) { this.golpeT = 0; this.golpeL = lado; this.golpeF = f; }
   reposiciona() { if (this.mole) { this.mole.solta(); this.mole = null; } this.reinicia = true; this.rolaT = this.garraT = -1; this.pousoT = 9; }
   desossa(e, chao, imp) { if (!this.mole) { this.mole = new RagdollOnca(this); this.mole.inicia(e, chao, imp); } }
-  #pontos() {
+  _pontos() {
     const o = this.o, T = this.tresPontos; T.cabeca.setFromMatrixPosition(o.cabeca.matrixWorld); T.focinho.copy(this.focinho).applyMatrix4(o.cabeca.matrixWorld); T.peito.setFromMatrixPosition(o.peito.matrixWorld); T.meio.setFromMatrixPosition(o.lombar.matrixWorld).lerp(T.peito, 0.4); T.quadril.setFromMatrixPosition(o.quadril.matrixWorld); T.caudaMeio.setFromMatrixPosition(this.cauda[3].matrixWorld); T.ponta.setFromMatrixPosition(this.cauda[7].matrixWorld);
     this.patas.forEach((l, i) => this.pernas[i].setFromMatrixPosition(l.c.matrixWorld)); this.pGarra.setFromMatrixPosition(this.patas[1].d.matrixWorld).lerp(_a.setFromMatrixPosition(this.patas[3].d.matrixWorld), 0.5);
   }
   /** longe da câmera: só acompanha a posição */
-  pausado(e) { const R = this.m.raiz; R.position.set(e.x, e.y, e.z); R.rotation.set(0, e.rumo, 0); R.updateMatrixWorld(true); this.#pontos(); this.reinicia = true; this.deita.fixa(e.deita ?? 0); this.agacha.fixa(e.agacha ?? 0); this.sono = e.dorme ?? 0; this.lambe = e.lambe ?? 0; /* volta à tela já na pose certa */ }
+  pausado(e) { const R = this.m.raiz; R.position.set(e.x, e.y, e.z); R.rotation.set(0, e.rumo, 0); R.updateMatrixWorld(true); this._pontos(); this.reinicia = true; this.deita.fixa(e.deita ?? 0); this.agacha.fixa(e.agacha ?? 0); this.sono = e.dorme ?? 0; this.lambe = e.lambe ?? 0; /* volta à tela já na pose certa */ }
 
   /** e: x,y,z,rumo,vel,giro · agacha, deita, dorme, lambe, senta, ameaca, come, prato (altura da comida), nadar, prep, voo (0…1 no ar),
    *  arranha (0…1, com o tronco à frente), olha {x,y,z} */
@@ -147,26 +147,27 @@ export class AnimadorOnca {
       if (gK > 0.004 && !l.tras && l.lado === gL) { const k = suave(0.13, 0.26, gt), r2 = suave(0.34, 0.58, gt), an = lerp(1.05, -0.62, k), R1 = lerp(0.40, 0.60, Math.sin(Math.PI * clamp(k * 0.8 + 0.1, 0, 1))), k2 = gK; solta(k2, l.lado * (0.06 + Math.sin(an) * R1), lerp(jy + lerp(0.10, -0.14, k), 0.10, r2 * 0.6), l.junta.z + 0.04 + Math.cos(an) * R1, lerp(1.75, 1.25, k), lerp(0.95, 0.15, k)); }
       if (sobe > 0.004 && !l.tras) { const c = fract(t * 0.62 + (l.lado > 0 ? 0 : 0.5)), des2 = c < 0.62 ? suave(0.05, 0.62, c) : 1 - suave(0.62, 1, c), fora = c < 0.62 ? 0 : Math.sin((c - 0.62) / 0.38 * Math.PI); if (c < this[l.nome + 'c'] && sobe > 0.7) this.eventos.arranha?.(l.lado); this[l.nome + 'c'] = c; solta(sobe, l.lado * 0.12, 1.84 - 0.42 * des2, 0.60 - 0.10 * fora, lerp(2.7, 2.2, des2), 1.35); }
       if (rolando) { const q = this.rolaT, k = suave(0.30, 0.95, q) * (1 - suave(5.75, 6.5, q)), c = q * 4.4 + (l.tras ? 1.3 : 0) + (l.lado > 0 ? 0 : 2.2), m = suave(1.2, 2.0, q) * (1 - suave(4.7, 5.4, q)); /* patas recolhidas antes de virar; de costas, balançam frouxas */ solta(k, l.lado * (l.tras ? 0.15 + 0.03 * Math.sin(c) : 0.10 + 0.02 * Math.sin(c)), jy - (l.tras ? 0.27 : 0.25) + 0.045 * m * Math.sin(c * 1.2), l.junta.z + (l.tras ? 0.13 : 0.19) + 0.05 * m * Math.cos(c), l.tras ? 0.75 : 0.30, l.tras ? -0.45 : -0.60); }
-      this.#pata(l, _p.set(px, py, pz), psi, teta, frente, lat, S);
+      this._pata(l, _p.set(px, py, pz), psi, teta, frente, lat, S);
     }
     if (rolando) { // o corpo gira em torno do próprio eixo, encostado no chão
       const cy = (this.q0.y - 0.392) * S + 0.02 * S, qr = _q.setFromAxisAngle(_a.set(0, 0, 1), fi), h = lerp(cy, 0.235 * S, Math.min(1, Math.abs(fi))); R.quaternion.setFromAxisAngle(_a.set(0, 1, 0), e.rumo).multiply(qr); _b.set(0, cy, 0).applyQuaternion(R.quaternion); R.position.set(e.x - _b.x, base + h - _b.y, e.z - _b.z); R.updateMatrixWorld(true); }
     { // nenhuma pata fica debaixo do chão quando o corpo vira ou deita: o corpo sobe o que faltar
       let falta = 0; if (rolando || de > 0.3) for (const l of this.patas) for (const j of [l.b, l.c, l.d]) { _a.setFromMatrixPosition(j.matrixWorld); falta = Math.max(falta, chao(_a.x, _a.z) + (j === l.d ? 0.045 : 0.055) * S - _a.y); } this.lev = amortece(this.lev, falta, falta > this.lev ? 30 : 8, dt); if (this.lev > 0.002) { R.position.y += this.lev; R.updateMatrixWorld(true); } }
-    this.#cabecaNoChao(dt, chao, co);
-    this.reinicia = false;
+    this._cabecaNoChao(dt, chao, co);
+    this.primeira = this.reinicia; this.reinicia = false;
     if (na < 0.4 && ar < 0.5) for (let vez = 0; vez < 2; vez++) for (let i = 1; i < NC; i++) { // a cauda descansa no chão em vez de atravessá-lo
-      const c = this.cauda[i - 1], p = _a.setFromMatrixPosition(this.cauda[i].matrixWorld), y = chao(p.x, p.z) + 0.05 * S; if (p.y < y) { c.rotation.x += (rolando && Math.abs(fi) > 1.6 ? -1 : 1) * clamp((y - p.y) / (this.cauda[i].position.length() * S), 0, 0.7); c.updateMatrixWorld(true); } }
-    this.#pontos();
+      const c = this.cauda[i - 1], p = _a.setFromMatrixPosition(this.cauda[i].matrixWorld), y = chao(p.x, p.z) + 0.05 * S, pousa = !rolando && sen > 0.5 && i > 1 && p.y < y + 0.3 * S; if (p.y < y || pousa) { c.rotation.x += (rolando && Math.abs(fi) > 1.6 ? -1 : 1) * clamp((y - p.y) / (this.cauda[i].position.length() * S), pousa ? -0.6 : 0, 0.7); c.updateMatrixWorld(true); } }
+    for (const c of this.cauda) { const x = c.rotation.x; c.rotation.x = c._x = this.primeira || c._x === undefined ? x : c._x + clamp(x - c._x, -9 * dt, 24 * dt); } this.cauda[0].updateMatrixWorld(true);
+    this._pontos();
   }
 
   /** mede o quanto o queixo (ou a juba) passou do chão e ergue o pescoço aos poucos, sem tremer */
-  #cabecaNoChao(dt, chao, come) {
+  _cabecaNoChao(dt, chao, come) {
     const S = this.S, M = this.o.cabeca.matrixWorld, j = this.jt.juba * (this.m.uJuba?.value ?? 0); let f = -9; for (const [p, r] of [[this.queixo, 0], [this.focinho, 0.045], [this.garganta, 0.05 + j]]) { _a.copy(p).applyMatrix4(M); f = Math.max(f, chao(_a.x, _a.z) + (0.012 + r) * S - _a.y); }
     f /= S; if (come > 0.5) f -= 0.03; this.erg = clamp(this.erg + (f > 0 ? Math.min(f, 0.2) * 14 * dt : f < -0.025 ? Math.max(f + 0.025, -0.15) * 6 * dt : 0), 0, 1.0); if (this.rolaT >= 0) this.erg = amortece(this.erg, 0, 8, dt);
   }
   /** cinemática inversa da pata: ombro/quadril → cotovelo/joelho → pulso/jarrete → dedos */
-  #pata(l, alvo, psi, teta, fr, lat, S) {
+  _pata(l, alvo, psi, teta, fr, lat, S) {
     if (l.esc) { // a escápula acompanha o braço
       _s.setFromMatrixPosition(l.a.matrixWorld); const dz = (alvo.x - _s.x) * fr.x + (alvo.z - _s.z) * fr.z, dy = Math.max(0.12, _s.y - alvo.y), an = Math.atan2(dz, dy) - Math.atan2(l.casa.z - l.junta.z, l.junta.y - l.casa.y); l.esc.rotation.x = clamp(-an * 0.44, -0.46, 0.46); l.esc.updateWorldMatrix(false, true); }
     const Qp = _q.setFromRotationMatrix(l.pai.matrixWorld).normalize(), qi = _qi.copy(Qp).invert(), sp = Math.sin(psi), cp = Math.cos(psi); _s.setFromMatrixPosition(l.a.matrixWorld); _m.set(fr.x * sp, -cp, fr.z * sp).normalize();

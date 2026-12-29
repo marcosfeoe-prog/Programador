@@ -44,8 +44,8 @@ FICHA={
     **pernas(*[{'escapula':(.12*x,1.36,.28),'braco':(.165*x,1.02,.475),'antebraco':(.16*x,.79,.285),'mao':(.15*x,.245,.325),'dedos_mao':(.155*x,.075,.385),'coxa':(.14*x,1.10,-.625),'perna':(.15*x,.775,-.505),'pe':(.115*x,.46,-.88),'dedos_pe':(.118*x,.075,-.855)} for x in (1,-1)])},
   FIMN={**pernas(*[{'dedos_mao':(.16*x,.02,.53),'dedos_pe':(.12*x,.02,-.76)} for x in (1,-1)])},
   xc=lambda z:np.interp(z,[.4,.7,1.15],[0,.02,.125]),rt={'quadril':.32,'lombar':.32,'torax':.34,'peito':.32,'pescoco_1':.27,'pescoco_2':.25,'cabeca':.24},lim=(1.36,1.36),raio={'escapula':.21,'braco':.17,'antebraco':.10,'mao':.075,'dedos_mao':.10,'coxa':.23,'perna':.13,'pe':.07,'dedos_pe':.09},
-  tro=(.86,1.02),barriga=(.70,.82),braco=(.04,.20),ante=(.08,.20),coxa=(-.33,-.47),perna=(-.33,-.46),caix=(1.25,.95),cab3=((.122,1.855,1.151),(.12,1.67,.609),(-.129,1.661,.693),-13.),cabf=((.0,.42,.907),-.07,.09),
-  boca=dict(corte=(14,23),R=.42,y=1.6,z0=.86,sup=lambda x,y,z:(z>1.06)&(y>1.735),inf=lambda x,y,z:(z>1.06)&(y<1.675),larg=.15,ymin=1.48,repouso=20,rg=.16),
+  ventre_livre=lambda x,y,z:suave(-.41,-.35,z)*suave(.19,.12,z)*suave(.62,.66,y),tro=(.86,1.02),barriga=(.70,.82),braco=(.04,.20),ante=(.08,.20),coxa=(-.33,-.47),perna=(-.33,-.46),caix=(1.25,.95),cab3=((.122,1.855,1.151),(.12,1.67,.609),(-.129,1.661,.693),-13.),cabf=((.0,.42,.907),-.07,.09),
+  boca=dict(corte=(14,23),R=.42,y=1.6,z0=.86,sup=lambda x,y,z:(z>1.06)&(y>1.735),inf=lambda x,y,z:(z>1.06)&(y<1.675),larg=.15,ymin=1.48,repouso=28,rg=.16),
   orelha_geo=(('E',(.112,1.755,.43),.25,.13),('D',(-.17,1.72,.55),.17,.09)),focinho=(1.42,1.40)),
 }
 def eixo(d,g): k=d/np.linalg.norm(d); a=np.radians(g); K=A([[0,-k[2],k[1]],[k[2],0,-k[0]],[-k[1],k[0],0]]); return np.eye(3)+np.sin(a)*K+(1-np.cos(a))*K@K
@@ -126,6 +126,13 @@ def pesos(V,F,G,e,f,P0,FIM0,rabo0=None):
             if k.endswith(L_) and not k.startswith('orelha'): i=ix[k]; sai=W[:,i]*g; W[:,i]-=sai; q=suave(1.10,1.45,z); W[:,ix['peito']]+=sai*(1-q); W[:,ix['pescoco_1']]+=sai*q
         viz=np.clip(g*(1-g)*6,0,1)*.7
         for _ in range(16): W=W*(1-viz[:,None])+viz[:,None]*(M@W)
+    if 'ventre_livre' in f: # pelos compridos da barriga: nem a coxa nem o braço os arrastam
+        g=f['ventre_livre'](x,y,z)
+        for _ in range(4): g=.5*g+.5*(M@g)
+        for k in nomes:
+            if k.endswith(L_) and not k.startswith('orelha'): i=ix[k]; sai=W[:,i]*g; W[:,i]-=sai; q=suave(-.30,.10,z); W[:,ix['lombar']]+=sai*(1-q); W[:,ix['torax']]+=sai*q
+        viz=np.clip(g*(1-g)*6,0,1)*.7
+        for _ in range(14): W=W*(1-viz[:,None])+viz[:,None]*(M@W)
     for it in range(8): k=(tro*.6)[:,None]; W=W*(1-k)+k*(M@W)
     r=suave(-.75,-.1,z)*(1-suave(.55,1.0,z))*suave(*f['caix'],y)*.55; tr=W[:,ix['torax']]+W[:,ix['lombar']]+W[:,ix['peito']]; q=np.minimum(tr*.7,r); W[:,ix['caixa_toracica']]=q
     for k in ('torax','lombar','peito'): W[:,ix[k]]-=q*W[:,ix[k]]/np.maximum(tr,1e-6)

@@ -4,7 +4,7 @@ import { U } from '../graficos/atmosfera.js';
 import { Modelo, nomeOsso, uCalor, uLinha } from '../crocodilo/modelo.js';
 import { AnimadorPeixe } from '../fauna/peixe_anim.js';
 import { clamp, lerp, suave, amortece, anguloCurto } from '../nucleo/util.js';
-import { AnimadorOnca } from '../fauna/onca_anim.js';
+import { criaAnimador } from '../fauna/lobo_anim.js';
 import { AnimadorGigante } from '../fauna/gigante_anim.js';
 import { MODELOS, PEIXES, FERAS, GIGANTES } from '../config.js';
 import { FASES, porteDe } from '../jogo/crescimento.js';
@@ -39,7 +39,7 @@ export class Diagnostico {
   }
   escolhe(n) { this.sel = n; const s = this.el.querySelector('[data-osso]'); s.value = n; const a = this.aj.get(n) ?? [0, 0, 0]; this.el.querySelectorAll('[data-eixo]').forEach((e) => { e.value = a[+e.dataset.eixo]; e.nextElementSibling.textContent = `${e.value}°`; }); this.#visual(); }
   async #troca(id) {
-    const j = this.j; if (this.mod.id === id || this._tr) return; this._tr = true; try { if (PEIXES[id] || FERAS[id] || GIGANTES[id]) { const m = await Modelo.carrega(id, undefined, j.qual.q.aniso); if (!this.ativo) { m.descarta(); return; } const on = !!FERAS[id]; this.px?.modelo.descarta(); if (this.tronco) this.tronco.visible = false; j.modelo.raiz.removeFromParent(); this.px = { modelo: m, anim: on ? new AnimadorOnca(m) : GIGANTES[id] ? new AnimadorGigante(m) : new AnimadorPeixe(m), onca: on, gigante: !!GIGANTES[id] }; j.cena.add(m.raiz); this.anim = on ? 'o_anda' : 'p_nada'; } else { this.#tiraPeixe(); this.anim = 'anda'; if (j.modelo.id !== id) { await j.acoes.trocaAnimal(id); return; } } this.sel = 'mandibula'; this.aj.clear(); this.trocouModelo(); } finally { this._tr = false; }
+    const j = this.j; if (this.mod.id === id || this._tr) return; this._tr = true; try { if (PEIXES[id] || FERAS[id] || GIGANTES[id]) { const m = await Modelo.carrega(id, undefined, j.qual.q.aniso); if (!this.ativo) { m.descarta(); return; } const on = !!FERAS[id]; this.px?.modelo.descarta(); if (this.tronco) this.tronco.visible = false; j.modelo.raiz.removeFromParent(); this.px = { modelo: m, anim: on ? criaAnimador(m) : GIGANTES[id] ? new AnimadorGigante(m) : new AnimadorPeixe(m), onca: on, gigante: !!GIGANTES[id] }; j.cena.add(m.raiz); this.anim = on ? 'o_anda' : 'p_nada'; } else { this.#tiraPeixe(); this.anim = 'anda'; if (j.modelo.id !== id) { await j.acoes.trocaAnimal(id); return; } } this.sel = 'mandibula'; this.aj.clear(); this.trocouModelo(); } finally { this._tr = false; }
   }
   #porte() { this.el.querySelectorAll('[data-fase]').forEach((e) => e.setAttribute('aria-pressed', +e.dataset.fase === this.fase)); this.el.querySelector('[data-fases]').style.display = this.px ? 'none' : ''; if (!this.px) this.j.jogador.mostra(porteDe(this.mod.cfg, FASES[this.fase].pts)); }
   #tiraPeixe() { if (this.tronco) this.tronco.visible = false; if (!this.px) return; this.px.modelo.descarta(); this.px = null; this.j.cena.add(this.j.modelo.raiz); }
