@@ -39,7 +39,7 @@ export class Ninhos {
   }
   /** terreno seco, plano, livre e perto da água */
   static serve(x, z, k = 1) { const h = alturaEm(x, z), m = margemEm(x, z); if (h < 0.28 || h > 2.2 || m < 1.2 || m > 16) return false; const d = 1.1 * k, t = Math.max(Math.abs(alturaEm(x + d, z) - alturaEm(x - d, z)), Math.abs(alturaEm(x, z + d) - alturaEm(x, z - d))); return t < 0.55 * k && !colide(x, z, 0.9 * k, h - 0.2, h + 0.8, emp); }
-  cria({ x, z, especie, cfg, p = 0, grupo = null, meu = false }) { const k = 0.62 + cfg.comprimento * 0.075, sub = !!cfg.escava, n = { ninho: true, vivo: true, sub, ovos: OVOS, id: 'n' + ++serie, especie, cfg, nome: `${sub ? 'Toca' : 'Ninho'} de ${cfg.curto ?? cfg.nome}`, e: { x, y: alturaEm(x, z), z }, S: k, k, p, grupo, meu, comida: [], t: 0, est: 'aberto', gira: (x * 7 + z * 3) % 6.28, dCam: 0 }; n.recebe = (b, de) => this.recebe(n, b, de); this.L.push(n); if (grupo) grupo.ninho = n; this.sujo = true; return n; }
+  cria({ x, z, especie, cfg, p = 0, grupo = null, meu = false, aberto = false }) { const k = 0.62 + cfg.comprimento * 0.075, sub = !!cfg.escava && !aberto, n = { ninho: true, vivo: true, sub, ovos: OVOS, id: 'n' + ++serie, especie, cfg, nome: `${sub ? 'Toca' : 'Ninho'} de ${cfg.curto ?? cfg.nome}`, e: { x, y: alturaEm(x, z), z }, S: k, k, p, grupo, meu, comida: [], t: 0, est: 'aberto', gira: (x * 7 + z * 3) % 6.28, dCam: 0 }; n.recebe = (b, de) => this.recebe(n, b, de); this.L.push(n); if (grupo) grupo.ninho = n; this.sujo = true; return n; }
   tira(n) { n.vivo = false; if (n.grupo?.ninho === n) n.grupo.ninho = null; this.L = this.L.filter((x) => x !== n); this.sujo = true; }
   /** um ladrão tira um ovo; sem ovos, o ninho se perde */
   tiraOvo(n, ladrao) {

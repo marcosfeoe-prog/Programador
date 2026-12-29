@@ -21,6 +21,7 @@ export const MISSOES = [
   { id: 'cratera', nome: 'A boca do Gargântula', texto: 'Suba até a borda da cratera do vulcão. Cuidado nos dias de erupção.', meta: 1, moedas: 300, un: '' },
   { id: 'dangion', nome: 'O brigão do fundo', texto: 'Derrote um Dangion. Quando percebe que vai perder, ele foge para longe.', meta: 1, moedas: 300, un: '' },
   { id: 'onca', nome: 'Rainha da mata', texto: 'Derrote uma onça-pintada.', meta: 1, moedas: 250, un: '' },
+  { id: 'diaonca', nome: 'Na pele da onça', texto: 'No menu, jogue “Um dia como onça” até o anoitecer.', meta: 1, moedas: 150, un: '' },
   { id: 'duelo', nome: 'Rei do pedaço', texto: 'Derrote um crocodilo dominante.', meta: 1, moedas: 300, un: '' },
   { id: 'tubarao', nome: 'Senhor do mar', texto: 'Derrote o Tubarão-amarelo, na Fossa do Amarelo. A vitória vale 1.000 moedas, além do prêmio da missão.', meta: 1, moedas: 500, un: '' },
 ];

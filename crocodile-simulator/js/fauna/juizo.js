@@ -23,8 +23,8 @@ export class Justica {
   /** um encontro com o jogador terminou: os outros o deixam em paz por um tempo */
   encerra(seg = 28) { this.calma = Math.max(this.calma, this.f.t + seg + 12 * this.f.r()); }
   /** quem está de olho no jogador, para o aviso na tela: 0 livre, 1 observado ou procurado, 2 ameaçado, 3 perseguido */
-  atencao(dt) {
-    if ((this.t -= dt) > 0) return this.aten; this.t = 0.15; const f = this.f, J = f.jogador, A = this.aten; let m = null; if (J.vivo && !J.imune) {
+  atencao(dt, J = this.f.jogador) {
+    if ((this.t -= dt) > 0) return this.aten; this.t = 0.15; const f = this.f, A = this.aten; let m = null; if (J.vivo && !J.imune) {
       const ver = (o) => { if (!o.vivo || o.fora || o.alvo !== J || (o.grupo && o.grupo === J.grupo)) return; const s = o.estado, n = ['luta', 'caca', 'persegue', 'ataca', 'bote'].includes(s) ? (o.tocaia ? 0 : 3) : ['ameaca', 'investe', 'avisa', 'circula'].includes(s) ? (s === 'investe' && !o.blefe ? 3 : 2) : ['observa', 'procura', 'espreita'].includes(s) ? (o.furtiva > 0.55 ? 0 : 1) : 0; if (!n) return; const d = Math.hypot(o.e.x - J.e.x, o.e.z - J.e.z); if (d < 70 && (!m || n > m.n || (n === m.n && d < m.d))) m = { n, o, d }; };
       for (const o of f.npcs) ver(o); for (const o of f.oncas) ver(o); for (const o of f.gigantes ?? []) ver(o); }
     A.nivel = m?.n ?? 0; A.de = m?.o ?? null; A.d = m?.d ?? 0; A.estado = m?.o.estado ?? ''; return A;

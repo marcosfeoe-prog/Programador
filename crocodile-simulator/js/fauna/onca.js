@@ -8,7 +8,7 @@ import { colide } from '../mundo/colisao.js';
 import { AnimadorOnca } from './onca_anim.js';
 import { CONTRA } from './juizo.js';
 
-export const ROTULO_ONCA = { ronda: 'rondando', descansa: 'descansando', espreita: 'espreitando', ataca: 'dando o bote', luta: 'lutando', persegue: 'perseguindo', come: 'comendo', ameaca: 'ameaçando', recua: 'recuando', bebe: 'bebendo água', morta: '', junto: 'com o par', faztoca: 'arrumando a toca', leva: 'levando comida', cuida: 'cuidando da cria', segue: 'com a mãe', abriga: 'escondida na toca' };
+export const ROTULO_ONCA = { humano: '', ronda: 'rondando', descansa: 'descansando', espreita: 'espreitando', ataca: 'dando o bote', luta: 'lutando', persegue: 'perseguindo', come: 'comendo', ameaca: 'ameaçando', recua: 'recuando', bebe: 'bebendo água', morta: '', junto: 'com o par', faztoca: 'arrumando a toca', leva: 'levando comida', cuida: 'cuidando da cria', segue: 'com a mãe', abriga: 'escondida na toca' };
 const BRAVA = ['ataca', 'luta', 'persegue', 'ameaca'], emp = { x: 0, z: 0 }; let serie = 0;
 
 export class Onca {
@@ -31,9 +31,9 @@ export class Onca {
   foge(de, sub = 20) { this.submisso = sub; this.muda('recua', de); }
 
   fere(d, de, lado = 1) {
-    if (!this.vivo) return; const f = this.f; this.hp -= d; this.carne_ = 0; this.tHit = 0; this.anim.impacto(lado, clamp(d / 40, 0.4, 1)); this.m.uFerida.value = clamp(1.05 * (1 - this.hp / this.hpMax), 0, 1); this.agressor = de; this.e.deita = this.e.dorme = 0;
-    if (this.hp <= 0) { this.hp = 0; this.vivo = false; this.salto = null; this.e.voo = 0; this.tMorto = 0; this.estado = 'morta'; const dx = this.e.x - (de?.e.x ?? 0), dz = this.e.z - (de?.e.z ?? 0), l = Math.hypot(dx, dz) || 1; this.anim.desossa(this.e, alturaEm, { x: dx / l, z: dz / l, f: 1.2, lado }); f.eventos.oncaAbatida?.(this, de); return; }
-    if (this.salto) return; if (de && (this.filhote || this.hp < this.hpMax * 0.45 || ((this.rel(de) < 0.55 || de.comprimento > 3.4) && !(this.defende(de) && this.rel(de) > 0.2)))) { f.som('rosna', this); this.foge(de, 26); } else if (de && this.estado !== 'luta') this.muda('luta', de);
+    if (!this.vivo) return; const f = this.f; this.hp -= d; this.carne_ = 0; this.tHit = 0; this.anim.impacto(lado, clamp(d / 40, 0.4, 1)); this.m.uFerida.value = clamp(1.05 * (1 - this.hp / this.hpMax), 0, 1); this.agressor = de; this.e.deita = this.e.dorme = 0; if (this.humano) this.eventosH?.ferido?.(d, de);
+    if (this.hp <= 0) { this.hp = 0; this.vivo = false; this.salto = null; this.e.voo = 0; this.tMorto = 0; this.estado = 'morta'; const dx = this.e.x - (de?.e.x ?? 0), dz = this.e.z - (de?.e.z ?? 0), l = Math.hypot(dx, dz) || 1; this.anim.desossa(this.e, alturaEm, { x: dx / l, z: dz / l, f: 1.2, lado }); if (this.humano) this.eventosH?.morreu?.(de); else f.eventos.oncaAbatida?.(this, de); return; }
+    if (this.salto || this.humano) return; if (de && (this.filhote || this.hp < this.hpMax * 0.45 || ((this.rel(de) < 0.55 || de.comprimento > 3.4) && !(this.defende(de) && this.rel(de) > 0.2)))) { f.som('rosna', this); this.foge(de, 26); } else if (de && this.estado !== 'luta') this.muda('luta', de);
   }
 
   // ---------------------------------------------------------------- família
@@ -94,11 +94,16 @@ export class Onca {
     nx = clamp(nx, LIM.x0, LIM.x1); nz = clamp(nz, LIM.z0, LIM.z1); e.vx = (nx - e.x) / dt; e.vz = (nz - e.z) / dt; e.x = nx; e.z = nz; e.nadar = fundo ? 1 : 0; e.submerso = fundo ? 0.35 : 0; e.y = amortece(e.y, fundo ? -0.60 * S : alturaEm(nx, nz), 16, dt);
   }
 
+  // ---------------------------------------------------------------- comandos do jogador (modo "Um dia como onça")
+  bote(a) { this.alvo = a; if (a?.miudo) { this.anim.mordida(); this.apanha(a); return; } if (this.anim.mordida()) this.f.som('rosna', this); }
+  saltaH(a) { if (a) return this.#salta(a); const e = this.e, D = 3.4 + 0.25 * Math.abs(e.vel), T = 0.52; this.salto = { t: 0, T, x0: e.x, z0: e.z, y0: e.y, x1: e.x + Math.sin(e.rumo) * D, z1: e.z + Math.cos(e.rumo) * D, alto: 0.7, v: D / T, bateu: true, a: null }; this.f.som('rosna', this); }
+  apanha(b) { b.vivo = false; b.some(); this.carne_ = 0.10 + 0.05 * (b.massa ?? 1); const v = this.f.volumeEm(this.e.x, this.e.z); if (v) this.f.j.audio.pega?.(v); this.eventosH?.apanhou?.(b); }
+
   // ---------------------------------------------------------------- ataques
   /** pulo com garra: agacha, mira onde a presa vai estar e salta */
   #salta(a) { const e = this.e, d = this.distancia(a), T = clamp(d / 8, 0.34, 0.66), px = a.e.x + (a.e.vx ?? 0) * T * 0.8, pz = a.e.z + (a.e.vz ?? 0) * T * 0.8, dx = px - e.x, dz = pz - e.z, l = Math.hypot(dx, dz) || 1, al = Math.max(0.2, l - 0.75 * this.S); this.salto = { t: 0, T, x0: e.x, z0: e.z, y0: e.y, x1: e.x + dx / l * al, z1: e.z + dz / l * al, alto: 0.32 + 0.10 * d, v: al / T, bateu: false, a }; e.rumo = Math.atan2(dx, dz); this.tPulo = this.f.t + 4.5 + this.f.r() * 2; this.f.som('rosna', this); }
   #atinge(a, alc, x, y, z) { let m = 9, q = null; for (const [p, r] of a.pontos(this._pt)) { const d = Math.hypot(p.x - x, (p.y - y) * 0.8, p.z - z) - r; if (d < m) { m = d; q = p; } } return m < alc ? { x: (q.x + x) / 2, y: (q.y + y) / 2, z: (q.z + z) / 2 } : null; }
-  #garra() { const s = this.salto, a = s.a, G = this.anim.pGarra; if (!a?.vivo || a.imune) return; const q = this.#atinge(a, 0.62 * this.S, G.x, G.y, G.z) ?? this.#atinge(a, 0.5 * this.S, this.anim.tresPontos.focinho.x, this.anim.tresPontos.focinho.y, this.anim.tresPontos.focinho.z); if (!q) return; s.bateu = true; this.f.golpeOnca(this, a, this.c.garra, q, true); }
+  #garra() { const s = this.salto, a = s.a, G = this.anim.pGarra; if (!a?.vivo || a.imune) return; const q = this.#atinge(a, 0.62 * this.S, G.x, G.y, G.z) ?? this.#atinge(a, 0.5 * this.S, this.anim.tresPontos.focinho.x, this.anim.tresPontos.focinho.y, this.anim.tresPontos.focinho.z); if (!q) return; s.bateu = true; if (a.miudo && this.humano) return this.apanha(a); this.f.golpeOnca(this, a, this.c.garra, q, true); }
   #morde() { const a = this.alvo; if (!a?.vivo || a.imune || !this.vivo) return; const F = this.anim.tresPontos.focinho, q = this.#atinge(a, 0.34 * this.S, F.x, F.y, F.z); if (q) this.f.golpeOnca(this, a, this.c.mordida, q, false); else this.f.som('mordida', this); }
   #pedaco() { const p = this.alvo; if (this.estado !== 'come' || !p || p.vivo || p.fora) return; const F = this.anim.tresPontos.focinho, e = this.e, v = this.f.volumeEm(e.x, e.z); if (!p.come()) return; p.anim?.mole?.puxa(F.x, F.y, F.z, -Math.sin(e.rumo), 0.4, -Math.cos(e.rumo), 2.4); this.fome = Math.max(0, this.fome - 0.17); this.hp = Math.min(this.hpMax, this.hp + this.hpMax * 0.05); if (v) { this.f.j.part?.sangue(F.x, F.y, F.z, 8); this.f.j.audio.rasga?.(v * 0.5); } }
 
@@ -136,7 +141,7 @@ export class Onca {
       case 'ameaca': { if (!a?.vivo) { this.muda('ronda'); break; } am = 1; ag = 0.45; this.rumoA = Math.atan2(a.e.x - e.x, a.e.z - e.z); olha = a.anim.tresPontos.meio; const d = this.distancia(a) - a.comprimento * 0.4; if (this.tE > 1.6 && d < 2.6 && this.rel(a) > 0.35 && r() < dt * 0.8) { this.muda('luta', a); break; } const df = this.guarda && this.defende(a) && this.hp > this.hpMax * 0.4; if (df) { if (d < 4.5 && this.tE > 1.2) this.muda('luta', a); else if (this.tE > 3 && d < 9) this.#vai(a.e.x, a.e.z, c.trota, dt); } else if (this.tE > 2.4 || d < 1.4) { this.guarda = false; this.foge(a, 10); } else if (d > 9) this.muda('ronda'); break; }
       case 'recua': { if (!this.meta) this.meta = f.nav.mato(r, { x: e.x + (a ? clamp(e.x - a.e.x, -1, 1) * 24 : 0), z: e.z + (a ? clamp(e.z - a.e.z, -1, 1) * 24 : 0), r: 26 }) ?? this.lar; const d = this.#vai(this.meta.x, this.meta.z, this.tE < 4 ? c.corre * 0.85 : c.trota, dt); if (d < 2.5 || this.tE > 11) { this.submisso = Math.min(this.submisso, 3); if (a) this.evitar.set(a.id, f.t + 60); this.muda('ronda'); this.parada = 2; } break; }
     }
-    e.agacha = ag; e.ameaca = am; e.olha = olha; this.#move(dt); if (anima) this.anim.atualiza(dt, e, P); else { this.anim.pausado(e); this.#cego(dt); }
+    if (this.humano) { ag = this.agH ?? 0; if (this.estado !== 'humano' && !['come', 'morta'].includes(this.estado)) this.estado = 'humano'; } e.agacha = ag; e.ameaca = am; e.olha = olha; this.#move(dt); if (anima) this.anim.atualiza(dt, e, P); else { this.anim.pausado(e); this.#cego(dt); }
   }
   /** fora da tela não há quadro de animação para disparar os golpes */
   #cego(dt) { if (this._cm > 0 && (this._cm -= dt) <= 0) this.#morde(); if (e_come(this)) { this._cp = (this._cp ?? 0) + dt; if (this._cp > 3.5) { this._cp = 0; this.#pedaco(); } } }
