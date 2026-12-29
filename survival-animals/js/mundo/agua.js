@@ -66,9 +66,9 @@ float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); 
 vec2 aneis(vec2 p, float e, float s0){ vec2 g = p * e, id = floor(g), q = fract(g) - 0.5; float a = h21(id + s0), t = fract(uTempo * (0.85 + 0.5 * a) + a * 7.0), viva = step(1.0 - uChuva * 0.95, h21(id + floor(uTempo * (0.85 + 0.5 * a) + a * 7.0) * 1.37 + s0)); q -= (vec2(h21(id + 2.3), h21(id + 5.9)) - 0.5) * 0.45; float r = length(q), x = (r - t * 0.42) * 34.0; return q / max(r, 1e-3) * sin(x) * exp(-x * x * 0.16) * (1.0 - t) * viva; }
 float espumaTex(vec2 p){ float a = texture2D(uRuido, p * 0.42).g, b = texture2D(uRuido, p * 1.13 + 0.37).g, c = texture2D(uRuido, p * 0.17 + 0.6).r; return clamp(a * 0.75 + b * 0.55 + (c - 0.5) * 0.9, 0.0, 1.2); }
 /** normal miúda levada pela correnteza em duas fases que se revezam, para a textura nunca esticar */
-vec2 miuda(vec2 p, vec2 fl, float t){
+vec2 miuda(vec2 p, vec2 fl, float t, float dist){
   #if DETALHE > 0
-    float fv = dot(fl, fl); if (fv > 0.0006) { float T = 3.4, f1 = fract(t / T), f2 = fract(t / T + 0.5), k = abs(1.0 - 2.0 * f1); vec2 a = p - fl * T * (f1 - 0.5), b = p - fl * T * (f2 - 0.5) + 0.37;
+    float fv = dot(fl, fl); if (fv > 0.0006 && dist < 24.0) { float T = 3.4, f1 = fract(t / T), f2 = fract(t / T + 0.5), k = abs(1.0 - 2.0 * f1); vec2 a = p - fl * T * (f1 - 0.5), b = p - fl * T * (f2 - 0.5) + 0.37;
       return mix((texture2D(tNorm, a * 0.21).rg - 0.5) * 1.0 + (texture2D(tNorm, a.yx * 0.57).rg - 0.5) * 1.1, (texture2D(tNorm, b * 0.21).rg - 0.5) * 1.0 + (texture2D(tNorm, b.yx * 0.57).rg - 0.5) * 1.1, k) * 1.25; }
   #endif
   return (texture2D(tNorm, p.yx * 0.19 + vec2(-t * 0.016, t * 0.011)).rg - 0.5) * 0.85 + (texture2D(tNorm, p * 0.53 + vec2(t * 0.036, -t * 0.028)).rg - 0.5) * 0.95; }
@@ -78,7 +78,7 @@ export class Agua {
   constructor(renderer, tex) {
     this.r = renderer; this.pos = null; this.ondas = null; this.refl = null; this.camR = new THREE.PerspectiveCamera(); this.camR.layers.set(2); this.mR = new THREE.Matrix4(); U.tFluxo.value = texturaFluxo();
     this.u = { ...U, tCeu: uCeuTex, tNorm: { value: tex.agua_n }, uOndaPx: { value: 1 / 128 }, tRefl: { value: null }, uReflM: { value: this.mR }, uTemRefl: { value: 0 }, uCentro: { value: new THREE.Vector2() }, tAlt: U.uAlturaTex, tCena: { value: null }, uTemCena: { value: 0 }, uTela: { value: new THREE.Vector2(1, 1) }, uVP: { value: new THREE.Matrix4() } };
-    this.mat = this.#material({ DETALHE: 1, MARCHA: 0 });
+    this.mat = this.#material({ DETALHE: 1, MARCHA: 0, PASSO: '1.7' });
     this.malha = new THREE.Mesh(new THREE.BufferGeometry(), this.mat); this.malha.frustumCulled = false; this.malha.matrixAutoUpdate = false; this.malha.renderOrder = 10; this.malha.name = 'agua'; this.tam = new THREE.Vector2();
     // pouco antes de desenhar a água, copia o que já está na tela: é o que se vê através dela, dobrado pelas ondas
     this.malha.onBeforeRender = (r, cena, cam) => { this.u.uTemCena.value = 0; const P = this.pos; if (P?.ligado && r.getRenderTarget() === P.rt) { this.u.tCena.value = P.meio(cam); this.u.uTela.value.set(P.w, P.h); this.u.uTemCena.value = 1; this.mat.uniformsNeedUpdate = true; return; } if (this.semCopia || cam === this.camR || r.getRenderTarget()) return; r.getDrawingBufferSize(this.tam); const { x: w, y: h } = this.tam; if (!this.copia || this.copia.image.width !== w || this.copia.image.height !== h) { this.copia?.dispose(); this.copia = new THREE.FramebufferTexture(w, h); this.copia.minFilter = this.copia.magFilter = THREE.LinearFilter; } r.copyFramebufferToTexture(this.copia); this.u.tCena.value = this.copia; this.u.uTela.value.set(w, h); this.u.uTemCena.value = 1; this.mat.uniformsNeedUpdate = true; };
@@ -100,7 +100,7 @@ export class Agua {
           vec2 p = vMundo.xz; float prof = -(texture2D(tAlt, UV_ALT(p)).r + uTerra); if (prof + max(vMar.x, 0.0) < -0.10) discard;
           vec3 V = cameraPosition - vMundo; float dist = length(V); V /= dist; float t = uTempo; vec2 fl = texture2D(tFluxo, UV_SOM(p)).rg * (1.0 + 1.2 * uChuva);
           vec2 na = texture2D(tNorm, p * 0.061 + vec2(t * 0.006, t * 0.009)).rg - 0.5; float brisa = texture2D(uRuido, p * 0.0063 + t * 0.0016).r, forte = clamp((uMarE.w - 1.0) * 0.55, 0.0, 1.0), vento = 0.55 + 0.9 * brisa + 1.1 * forte;
-          vec2 n = (na * 0.55 + miuda(p, fl, t)) * 0.26 * vento * mix(1.0, 0.30, smoothstep(10.0, 110.0, dist)) * smoothstep(-0.05, 0.6, prof + 0.15) * (1.0 + 0.8 * vMar.z);
+          vec2 n = (na * 0.55 + miuda(p, fl, t, dist)) * 0.26 * vento * mix(1.0, 0.30, smoothstep(10.0, 110.0, dist)) * smoothstep(-0.05, 0.6, prof + 0.15) * (1.0 + 0.8 * vMar.z);
           float espuma = 0.0, lodo = 0.0, crista = 0.0;
           if (vMar.y > 0.004) { vec3 o = ondasMar(p, vMar.y); n -= o.yz * mix(0.95, 0.35, smoothstep(40.0, 220.0, dist)); crista = smoothstep(0.50, 0.95, o.x / (vMar.y * 1.15 + 0.02)); }
           if (uChuva > 0.02 && dist < 26.0) { float k = smoothstep(26.0, 8.0, dist); n += (aneis(p, 2.3, 0.0) + aneis(p + 7.7, 3.7, 4.0) * 0.7) * 0.36 * k; } n += (vec2(texture2D(uRuido, p * 3.1 + t * 0.9).r, texture2D(uRuido, p * 2.7 - t * 0.8).b) - 0.5) * 0.16 * uChuva;
@@ -122,7 +122,7 @@ export class Agua {
           if (uTemRefl > 0.5) { vec2 ur = vRefl.xy / vRefl.w + n * 0.050 * vec2(1.0, 1.5) * (min(1.0, 9.0 / dist + 0.35) + 3.0 * vMar.y); vec4 q = texture2D(tRefl, clamp(ur, 0.002, 0.998)); refl = mix(refl, q.rgb / max(q.a, 1e-3), clamp(q.a, 0.0, 1.0) * (1.0 - 0.7 * smoothstep(0.12, 0.55, vMar.y))); ab = q.a; }
           vec4 naT = vec4(0.0);
           #if MARCHA > 0
-          if (uTemRefl < 0.5) { vec3 q = vMundo; float s = 2.4 + dist * 0.04, ok = 0.0, alt = 0.0; for (int i = 0; i < MARCHA; i++) { q = vMundo + R * s; alt = texture2D(tAlt, UV_ALT(q.xz)).r + uTerra; float copa = min(1.0, (1.0 - texture2D(uSombraTex, UV_SOM(q.xz)).g) * 2.6) * 10.5; if (q.y < alt + step(0.0, alt) * copa && alt > 0.02) { ok = 1.0; break; } s *= 1.72; }
+          if (uTemRefl < 0.5 && F > 0.045) { vec3 q = vMundo; float s = 2.4 + dist * 0.04, ok = 0.0, alt = 0.0; for (int i = 0; i < MARCHA; i++) { q = vMundo + R * s; alt = texture2D(tAlt, UV_ALT(q.xz)).r + uTerra; float copa = min(1.0, (1.0 - texture2D(uSombraTex, UV_SOM(q.xz)).g) * 2.6) * 10.5; if (q.y < alt + step(0.0, alt) * copa && alt > 0.02) { ok = 1.0; break; } if (q.y > 45.0) break; s *= PASSO; }
             if (ok > 0.5) { vec3 mata = vec3(0.060, 0.072, 0.034) * uDia * (0.7 + 0.6 * texture2D(uRuido, q.xz * 0.07).r); refl = mix(mata, vNevoa.rgb, 1.0 - exp(-s * 0.0032)); ab = 0.85; if (uTemCena > 0.5) naT = naTela(q); } }
           #endif
           float sol = texture2D(uSombraTex, clamp(UV_SOM(p), 0.0, 1.0)).r;
@@ -133,7 +133,7 @@ export class Agua {
           #endif
           vec3 esp = uCorSol * br * 5.0 * sol * (1.0 - 0.9 * ab);
           // ---- espuma: margem, esteira, cristas e arrebentação
-          float linha = prof + vMar.x + 0.020 * sin(t * 0.8 + p.x * 0.7 + p.y * 0.5), nr = texture2D(uRuido, p * 0.55 + vec2(t * 0.02, -t * 0.013)).r, tx = espumaTex(p * (1.0 - 0.35 * vMar.z) + fl * 0.0 + vec2(t * 0.03, -t * 0.02) * vMar.z);
+          float linha = prof + vMar.x + 0.020 * sin(t * 0.8 + p.x * 0.7 + p.y * 0.5), nr = linha < 0.08 ? texture2D(uRuido, p * 0.55 + vec2(t * 0.02, -t * 0.013)).r : 0.0, tx = espuma > 0.01 || vMar.z > 0.04 || linha < 0.3 ? espumaTex(p * (1.0 - 0.35 * vMar.z) + vec2(t * 0.03, -t * 0.02) * vMar.z) : 0.5;
           float mg = smoothstep(0.075, 0.0, linha) * smoothstep(-0.03, 0.01, linha) * smoothstep(0.42, 0.66, nr) * 0.42, es = clamp(smoothstep(0.08, 0.70, espuma * (0.40 + tx * 1.05)), 0.0, 1.0) * 0.86; float fo = max(mg, es);
           if (vMar.z > 0.04) { float m = vMar.z, qb = smoothstep(1.35, 0.25, prof) * smoothstep(-0.02, 0.10, prof), f1 = prof * 1.05 + 0.55 * (texture2D(uRuido, p * vec2(0.010, 0.022)).r - 0.5) + t * 0.105, cr = fract(f1), l1 = smoothstep(0.0, 0.05, cr) * smoothstep(0.36, 0.05, cr) * smoothstep(1.9 + uMarE.x * 1.5, 0.15, prof), sw = smoothstep(0.17 + 0.10 * sin(t * 0.66 + p.y * 0.04), 0.0, linha);
             float ca = crista * smoothstep(0.24, 0.75, uMarE.x) * smoothstep(0.42, 0.80, tx + 0.35 * (brisa - 0.4)), que = crista * qb * 1.1; fo = max(fo, m * clamp(max(max(l1 * (0.22 + 0.90 * smoothstep(0.30, 0.72, tx)), sw * smoothstep(0.22, 0.60, tx)), max(ca, que * smoothstep(0.20, 0.55, tx))), 0.0, 0.95)); }
@@ -168,7 +168,7 @@ export class Agua {
   #grade(seg, fino, larg, cresce) { const r = [0]; for (let i = 1; i <= fino; i++) r.push(i * larg / fino); let x = larg, k = larg / fino; while (x < 1650) { k *= cresce; x += k; r.push(x); } const pos = [], id = []; r.forEach((R, i) => { for (let a = 0; a < seg; a++) { const t = (a + (i & 1) * 0.5) / seg * Math.PI * 2; pos.push(Math.sin(t) * R, 0, Math.cos(t) * R); } }); for (let i = 0; i < r.length - 1; i++) for (let a = 0; a < seg; a++) { const b = (a + 1) % seg, A = i * seg + a, B = i * seg + b; if (i & 1) id.push(A, A + seg, B + seg, A, B + seg, B); else id.push(A, A + seg, B, B, A + seg, B + seg); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(id); return g; }
   aplicaQualidade(q, w, h) {
     if (this._q !== q) {
-      this._q = q; this.malha.geometry.dispose(); this.malha.geometry = this.#grade(...q.gradeAgua); this.mat.dispose(); this.mat = this.#material({ DETALHE: q.aguaDetalhe, MARCHA: q.marcha }); this.malha.material = this.mat;
+      this._q = q; this.malha.geometry.dispose(); this.malha.geometry = this.#grade(...q.gradeAgua); this.mat.dispose(); this.mat = this.#material({ DETALHE: q.aguaDetalhe, MARCHA: q.marcha, PASSO: Math.pow(76, 1 / Math.max(1, q.marcha)).toFixed(3) }); this.malha.material = this.mat;
       if (this.ondas?.n !== q.ondas || this.ondas?.area !== q.ondasArea) { this.ondas?.descarta(); this.ondas = null; try { this.ondas = this.r.capabilities.isWebGL2 && (this.r.extensions.has('EXT_color_buffer_float') || this.r.extensions.has('EXT_color_buffer_half_float')) ? new Ondas(this.r, q.ondas, q.ondasArea, q.ondasFontes) : null; } catch { this.ondas = null; } }
     }
     U.uOnda.value.w = this.ondas ? 1 : 0; this.u.uOndaPx.value = 1 / q.ondas; const rw = Math.round(w * q.reflexo), rh = Math.round(h * q.reflexo);

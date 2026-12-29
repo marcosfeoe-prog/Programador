@@ -109,8 +109,8 @@ export const TEXTURAS = {
 export const QUALIDADES = {
   baixa: {
     nome: 'Baixa', crocs: 97, maxVis: 9, oncas: 5, peixes: 10, kalawis: 34, dangions: 6, mar: 1.0, lambaris: 30, bichos: 9, distAnimais: 62, detalheAnimais: 9, jogador: 'medio',
-    alturaMax: 540, minEscala: 0.62, sombra: 512, alcanceSombra: 17, sombraCada: 2,
-    padrao: false, relevoNormais: false, grama: 1300, areaGrama: 30, reflexo: 0, ondas: 160, ondasArea: 22, ondasFontes: 14, gradeAgua: [72, 18, 9, 1.10], aguaDetalhe: 1, marcha: 8,
+    alturaMax: 480, minEscala: 0.66, sombra: 512, alcanceSombra: 17, sombraCada: 2,
+    padrao: false, relevoNormais: false, grama: 1300, areaGrama: 30, reflexo: 0, ondas: 160, ondasArea: 22, ondasFontes: 14, gradeAgua: [72, 18, 9, 1.10], aguaDetalhe: 1, marcha: 6,
     lod0: 13, lod1: 34, arbustos: 34, terreno: [30, 75], particulas: 0.5, chuva: 520, fumaca: 46, raios: false, antialias: false, receberSombra: false, aniso: 1,
   },
   media: {

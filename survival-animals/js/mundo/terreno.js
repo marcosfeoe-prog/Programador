@@ -132,8 +132,17 @@ export class Terreno {
         ${GLSL_TEMPO} ${GLSL_LAVA}
         void main() {`)
         .replace('#include <map_fragment>', /* glsl */`
+        if (vMundo.y < -0.3 && uSubmerso < 0.5 && uEspelho < 0.5) { // fundo que a água já escondeu por completo: só a cor da água, sem o resto da conta
+          vec3 vf = vMundo - cameraPosition; float uw = -vMundo.y / sqrt(1.0 - (1.0 - vf.y * vf.y / dot(vf, vf)) / 1.777); if (uw * min(uAguaExt.r, min(uAguaExt.g, uAguaExt.b)) > 4.2) {
+            gl_FragColor = vec4(mix(uAguaCor, vNevoa.rgb, vNevoa.a), 1.0);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+            #if defined(OPAQUE) && !defined(TONE_MAPPING)
+              gl_FragColor.a = length(vf);
+            #endif
+            return; } }
         vec2 sp = vMundo.xz; vec2 dx = dFdx(sp), dy = dFdy(sp); vec2 sq = sp; vec3 nM = normalize(vNM); float incl = 1.0 - nM.y;
-        if (vMundo.y < -0.02 && uSubmerso < 0.5) { vec2 rz = texture2D(uRuido, sp * 0.21 + uTempo * vec2(0.052, 0.034)).rg - texture2D(uRuido, sp.yx * 0.26 - uTempo * vec2(0.041, 0.055)).rg; sp += rz * 0.34 * min(-vMundo.y, 1.4); } /* o fundo treme com a luz desviada pelas ondas */
+        ${q.padrao ? '' : 'if (false)'} if (vMundo.y < -0.02 && uSubmerso < 0.5) { vec2 rz = texture2D(uRuido, sp * 0.21 + uTempo * vec2(0.052, 0.034)).rg - texture2D(uRuido, sp.yx * 0.26 - uTempo * vec2(0.041, 0.055)).rg; sp += rz * 0.34 * min(-vMundo.y, 1.4); } /* o fundo treme com a luz desviada pelas ondas */
         vec3 r1 = texture2D(uRuido, sp * 0.0131).rgb, r2 = texture2D(uRuido, sp * 0.093).rgb;
         vec4 w = texture2D(tCtl, UV_ALT(sq)); float cer = clamp(w.a * 2.0 - 1.0, 0.0, 1.0), mng = clamp(1.0 - w.a * 2.0, 0.0, 1.0); w.a = max(0.0, 1.0 - w.r - w.g - w.b);
         w = max(w + (r2.r - 0.5) * 1.15 * w * (1.0 - w) * vec4(1.0, -1.0, 1.0, -1.0) * 2.0, 0.0); w *= w; w /= dot(w, vec4(1.0)) + 1e-4; gPeso = w;
