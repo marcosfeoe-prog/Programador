@@ -86,6 +86,8 @@ export class Modelo {
 
   /** aplica uma skin da loja (null = cor natural) */
   pinta(id) { const s = SKINS[this.id], c = s?.cores.find((x) => x.id === id); this.skin = c?.id ?? null; if (c) { this.uSkin.value.set(c.cor).multiplyScalar(c.tom ?? 1); this.uSkin2.value.set(c.cor2 ?? c.cor).multiplyScalar(c.tom ?? 1); this.uSkinP.value.set(c.forca, s.lum, c.tipo ?? 0); } else this.uSkinP.value.x = 0; }
+  /** cor natural diferente (por exemplo, onça-preta) */
+  tinge(cor, tom, forca, lum, tipo = 0, cor2 = cor) { this.uSkin.value.set(cor).multiplyScalar(tom); this.uSkin2.value.set(cor2).multiplyScalar(tom); this.uSkinP.value.set(forca, lum, tipo); }
   /** porte do animal: escala, robustez e proporção de filhote (0 adulto … 1 recém-nascido, cabeça maior) */
   porte(escala, robusto = 0, infantil = 0) { this.escala = escala; this.robusto = 1 + robusto; this.uRobusto.value = robusto; this.infantil = infantil; this.raiz.scale.setScalar(escala); this.ossos.cabeca?.scale.setScalar(1 + 0.26 * infantil); }
   /** escolhe o nível de detalhe visível: 'malha' | 'medio' | 'nivel1' | 'nivel2' */
