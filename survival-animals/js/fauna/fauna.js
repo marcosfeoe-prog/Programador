@@ -30,7 +30,7 @@ const ELENCO = [
   ...G('H', 'hauro', 6, [4, 4, 0], 0.5), ...G('K', 'caravela', 12, [4, 4, 3, 1, 0], 0.6),
   // águas novas da 0.7: Amazônia, Caatinga, Litoral e o Cerrado do oeste
   ...G('N', 'sentinel', 14, [4, 4, 3, 2, 1, 0], 0.5), ...G('O', 'asiatico', 17, [4, 4, 3, 1, 0], 0.55), ...G('Y', 'alligator', 19, [4, 4, 3, 2, 0], 0.55), ...G('M', 'rhino', 25, [4, 4, 1], 0.7), ...G('L', 'asiatico', 24, [4, 4, 2, 1], 0.5),
-  // águas da 1.0: Lagoa Fervente, no pé do Gargântula, e as lagoas frias da Serra das Araucárias
+  // águas da 1.0: Lagoa Fervente, no pé do Gargantula, e as lagoas frias da Serra das Araucárias
   ...G('F', 'mortheiro', 27, [4, 4, 1], 0.55), ...G('Z', 'austriaco', 29, [4, 4, 2, 0], 0.55), ...G('X', 'hauro', 28, [4, 4, 1, 0], 0.5),
   D('caravela', 18, 0.75), D('sentinel', 20, 0.75), D('austriaco', 15, 0.8),
   D('austriaco', 1, 0.8), D('asiatico', 9, 0.75), D('pampa', 13, 0.7), D('alligator', 11, 0.75), D('rhino', 5, 0.85), D('hauro', 8, 0.7), D('mortheiro', 7, 0.8),

@@ -161,7 +161,7 @@ export const ESPECIES = [
   { nome: 'mandacaru', r: 0.26, gera: (d) => cacto(191, d) },
   { nome: 'juazeiro', r: 0.26, gera: (d) => frondosa(193, d, { h: 5.6, tronco: 0.34, raio: 0.24, copa: 3.3, galhos: 6, cartas0: 135, cartas1: 46, folha: 1.5, folhaCel: C.escura, casca: C.casca }) },
   { nome: 'catingueira', r: 0.15, gera: (d) => frondosa(197, d, { h: 4.3, tronco: 0.30, raio: 0.11, torto: 0.5, copa: 2.5, galhos: 8, cartas0: 38, cartas1: 17, folha: 2.0, folhaCel: C.galhos, casca: C.cascaClara }) },
-  // Serra das Araucárias e Terras de Gargântula
+  // Serra das Araucárias e Terras de Gargantula
   { nome: 'araucaria', r: 0.42, gera: (d) => araucaria(211, d) },
   { nome: 'bracatinga', r: 0.18, gera: (d) => frondosa(223, d, { h: 8.2, tronco: 0.46, raio: 0.15, copa: 2.6, galhos: 7, cartas0: 110, cartas1: 38, folha: 1.7, folhaCel: C.escura, casca: C.cascaClara }) },
   { nome: 'xaxim', r: 0.22, gera: (d) => palmeira(227, d, { h: 2.9, inclina: 0.3, raio: 0.20, casca: C.casca, comp: 2.3, larg: 0.62, f0: 18, f1: 10, folhaCel: C.samambaia }) },

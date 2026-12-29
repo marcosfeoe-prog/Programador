@@ -12,7 +12,7 @@ import { Tempo } from './mundo/tempo.js';
 import { VisaoNoturna } from './graficos/visao_noturna.js';
 import { Pos } from './graficos/pos.js';
 import { Terreno, texturaAltura, texturaBiomas } from './mundo/terreno.js';
-import { VULCAO, geraRelevo, alturaEm, margemEm, praiaEm, mataEm, cerradoEm, mangueEm, amazoniaEm, caatingaEm, litoralEm, marEm, serraEm, vulcanicoEm, biomaEm } from './mundo/relevo.js';
+import { VULCAO, geraRelevo, guardaRelevo, alturaEm, margemEm, praiaEm, mataEm, cerradoEm, mangueEm, amazoniaEm, caatingaEm, litoralEm, marEm, serraEm, vulcanicoEm, biomaEm } from './mundo/relevo.js';
 import { Vegetacao } from './mundo/vegetacao.js';
 import { Agua } from './mundo/agua.js';
 import { MAR, ondaEm } from './mundo/ondas.js';
@@ -78,7 +78,7 @@ async function inicia() {
   ent = jogo.ent = new Entrada(tela, document.querySelector('#hud')); ent.sens = est.sens; ent.inverterY = est.inv; if (det.movel) { ent.toque = true; document.body.classList.add('toque'); }
   diag = jogo.diag = new Diagnostico(jogo, { sai: () => vaiMenu() }); ligaInterface(det); ui.progresso(1, 'Pronto'); await pausa(); vaiMenu(); ui.fimCarga(); audio.volume(est.vol); audio.volumeAmbiente(est.amb);
   let ant = performance.now(); const laco = (t) => { requestAnimationFrame(laco); if (jogo.manual || jogo.estado === 'perdido') { ant = t; return; } const dt = Math.min(0.25, Math.max(0.001, (t - ant) / 1000)); ant = t; if (document.hidden) return; quadro(dt); }; requestAnimationFrame(laco);
-  addEventListener('resize', () => qual.dimensiona()); jogo.pronto = true;
+  addEventListener('resize', () => qual.dimensiona()); jogo.pronto = true; setTimeout(guardaRelevo, 2500);
 }
 
 /** praia de areia perto da curva do rio, de frente para a água */
@@ -176,7 +176,7 @@ function ligaJogo() { // vida, missões e notícias da fauna
     erupcao: (sim) => { if (sim) { ui.premio(`${VULCAO.nome} em erupção`, 'Lava até o mar e pedras em brasa caindo do céu', 0, 6.5); vibra([200, 80, 300]); } else ui.aviso(`${VULCAO.nome} se acalmou. A lava ainda está quente.`, 5); },
   };
   mis.eventos = {
-    lugar: (T) => ui.premio(T.nome, 'Água reconhecida', 0, 2.6), bioma: (b, novo) => { if (novo) ui.premio(b, { 'Floresta Amazônica': 'Mata alta e água preta: território das onças', 'Caatinga': 'Chão seco, lajedos e açudes', 'Litoral': 'Dunas, coqueiros e mar aberto', 'Cerrado': 'Chapadas, veredas e terra vermelha', 'Manguezal': 'Canais de maré e raízes na lama', 'Pantanal': 'Rios, lagoas e campos alagados', 'Serra das Araucárias': 'Montanhas, pinhais, lagoas frias e geada', 'Terras de Gargântula': 'Cinza, rocha negra e a Lagoa Fervente' }[b], 0, 4); else ui.aviso(b, 2.6); }, mudou: () => ui.moedas(est.moedas),
+    lugar: (T) => ui.premio(T.nome, 'Água reconhecida', 0, 2.6), bioma: (b, novo) => { if (novo) ui.premio(b, { 'Floresta Amazônica': 'Mata alta e água preta: território das onças', 'Caatinga': 'Chão seco, lajedos e açudes', 'Litoral': 'Dunas, coqueiros e mar aberto', 'Cerrado': 'Chapadas, veredas e terra vermelha', 'Manguezal': 'Canais de maré e raízes na lama', 'Pantanal': 'Rios, lagoas e campos alagados', 'Serra das Araucárias': 'Montanhas, pinhais, lagoas frias e geada', 'Terras de Gargantula': 'Cinza, rocha negra e a Lagoa Fervente' }[b], 0, 4); else ui.aviso(b, 2.6); }, mudou: () => ui.moedas(est.moedas),
     concluida: (m, todas) => { audio.missao(); vibra([20, 40, 20, 40, 60]); ui.premio(m.nome, todas ? 'Todas as missões iniciais concluídas' : 'Missão concluída', m.moedas, 5); ui.moedas(est.moedas, true); },
   }; ui.moedas(est.moedas);
   fam.eventos = {

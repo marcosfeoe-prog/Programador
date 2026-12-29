@@ -14,7 +14,7 @@ export const TEMPOS = {
   neve: { nome: 'Neve', cob: 0.96, sol: 0.24, amb: [0.86, 0.92, 1.0], nevoa: 2.5, vento: 0.8, mar: 0.22, neve: 1, dy: 0, calor: 0.10, graus: -2 },
   calor: { nome: 'Calor intenso', cob: 0, sol: 1.14, amb: [1.06, 1.02, 0.95], nevoa: 1.0, vento: 0.55, mar: 0.10, dy: 1.15, calor: 1.3, graus: 41, seca: 1 },
 };
-/** dias em que Gargântula entra em erupção, em um ciclo de 30 dias */
+/** dias em que Gargantula entra em erupção, em um ciclo de 30 dias */
 export const ERUPCOES = [3, 9, 13, 16, 24];
 export const diaDoCiclo = (d) => ((d - 1) % 30 + 30) % 30 + 1;
 export const temErupcao = (d) => ERUPCOES.includes(diaDoCiclo(d));

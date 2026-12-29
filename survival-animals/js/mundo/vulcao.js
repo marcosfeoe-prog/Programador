@@ -1,4 +1,4 @@
-// Gargântula: lago de lava na cratera, fumaça constante e, nos dias marcados, erupção com tremores, coluna de cinza, fonte de lava,
+// Gargantula: lago de lava na cratera, fumaça constante e, nos dias marcados, erupção com tremores, coluna de cinza, fonte de lava,
 // correntes que descem as calhas até o mar, bombas incandescentes e vapor onde a lava encontra a água.
 import * as THREE from 'three';
 import { U, GLSL_VERT, GLSL_FRAG } from '../graficos/atmosfera.js';

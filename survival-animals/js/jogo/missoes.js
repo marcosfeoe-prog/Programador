@@ -2,7 +2,7 @@
 import { TERRITORIOS } from '../fauna/navegacao.js';
 import { biomaEm, alturaEm, VULCAO } from '../mundo/relevo.js';
 
-const BIOMAS = { 'Pantanal': [10, 30], 'Cerrado': [-300, 60], 'Manguezal': [200, 30], 'Floresta Amazônica': [20, -300], 'Caatinga': [-20, 300], 'Litoral': [315, 180], 'Serra das Araucárias': [500, 300], 'Terras de Gargântula': [600, -60] };
+const BIOMAS = { 'Pantanal': [10, 30], 'Cerrado': [-300, 60], 'Manguezal': [200, 30], 'Floresta Amazônica': [20, -300], 'Caatinga': [-20, 300], 'Litoral': [315, 180], 'Serra das Araucárias': [500, 300], 'Terras de Gargantula': [600, -60] };
 
 export const MISSOES = [
   { id: 'folego', nome: 'Fôlego de crocodilo', texto: 'Passe 20 segundos debaixo d’água.', meta: 20, moedas: 50, un: 's' },
@@ -16,9 +16,9 @@ export const MISSOES = [
   { id: 'chamado', nome: 'Chamado da natureza', texto: 'Adulto, em dia de acasalamento: ruja para atrair uma fêmea e forme um par.', meta: 1, moedas: 120, un: '' },
   { id: 'ladrao', nome: 'Ladrão de ovos', texto: 'Pegue um ovo do ninho de outra espécie.', meta: 1, moedas: 90, un: '' },
   { id: 'ninhada', nome: 'Nova geração', texto: 'Com uma fêmea como par, faça um ninho e alimente-o até 100%.', meta: 100, moedas: 250, un: '%' },
-  { id: 'biomas', nome: 'Oito mundos', texto: 'Conheça os oito biomas: Pantanal, Cerrado, Manguezal, Floresta Amazônica, Caatinga, Litoral, Serra das Araucárias e Terras de Gargântula.', meta: 8, moedas: 300, un: '' },
+  { id: 'biomas', nome: 'Oito mundos', texto: 'Conheça os oito biomas: Pantanal, Cerrado, Manguezal, Floresta Amazônica, Caatinga, Litoral, Serra das Araucárias e Terras de Gargantula.', meta: 8, moedas: 300, un: '' },
   { id: 'tempestade', nome: 'Olho da tempestade', texto: 'Passe 60 segundos ao ar livre em um dia de tempestade forte.', meta: 60, moedas: 120, un: 's' },
-  { id: 'cratera', nome: 'A boca do Gargântula', texto: 'Suba até a borda da cratera do vulcão. Cuidado nos dias de erupção.', meta: 1, moedas: 300, un: '' },
+  { id: 'cratera', nome: 'A boca do Gargantula', texto: 'Suba até a borda da cratera do vulcão. Cuidado nos dias de erupção.', meta: 1, moedas: 300, un: '' },
   { id: 'dangion', nome: 'O brigão do fundo', texto: 'Derrote um Dangion. Quando percebe que vai perder, ele foge para longe.', meta: 1, moedas: 300, un: '' },
   { id: 'onca', nome: 'Rainha da mata', texto: 'Derrote uma onça-pintada.', meta: 1, moedas: 250, un: '' },
   { id: 'diaonca', nome: 'Na pele da onça', texto: 'No menu, jogue “Um dia como onça” até o anoitecer.', meta: 1, moedas: 150, un: '' },

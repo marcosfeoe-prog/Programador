@@ -1,7 +1,7 @@
-// Relevo procedural do mundo: rios, lagoas, serras, litoral, mar aberto e o vulcão Gargântula.
+// Relevo procedural do mundo: rios, lagoas, serras, litoral, mar aberto e o vulcão Gargantula.
 // Oito biomas: Pantanal no centro, Cerrado a oeste (chapadas, veredas, terra vermelha), Manguezal a leste (canais de maré),
 // Floresta Amazônica ao norte (igapó de água preta), Caatinga ao sul (lajedos, açudes), Litoral (dunas, praia, recife e mar aberto),
-// Terras de Gargântula (ilha vulcânica a nordeste) e Serra das Araucárias (península fria a sudeste).
+// Terras de Gargantula (ilha vulcânica a nordeste) e Serra das Araucárias (península fria a sudeste).
 // O nível da água é sempre y = 0: na seca é a terra que sobe em relação a ela (TERRA.dy). Malha de 1 m, 1350 × 810 m (área jogável: 1290 × 750 m).
 import { clamp, lerp, suave, ruido, fbm } from '../nucleo/util.js';
 
@@ -49,8 +49,8 @@ const CHAPADAS = [[-226, -150, 30, 9.5], [-172, -196, 22, 7.0], [-246, 18, 20, 8
 // lajedos da Caatinga: lajes de rocha arredondadas; os maiores são serrotes [x, z, raio, altura]
 export const LAJEDOS = [[-290, 262, 20, 3.2], [-120, 258, 17, 2.6], [-60, 270, 13, 2.0], [22, 268, 18, 3.0], [142, 280, 19, 3.2], [-210, 356, 22, 5.5], [-110, 362, 19, 4.6], [64, 362, 26, 10.5], [-292, 372, 26, 9.0], [230, 350, 22, 6.5], [0, 344, 14, 2.6], [-380, 262, 20, 6.0]];
 
-/** ilha de Gargântula: centro, raio da costa, raio do cone, altura da borda da cratera e raio da boca */
-export const VULCAO = { nome: 'Gargântula', x: 700, z: -165, r: 205, cone: 176, alto: 132, boca: 25, fundo: 114, lava: 117.5 };
+/** ilha de Gargantula: centro, raio da costa, raio do cone, altura da borda da cratera e raio da boca */
+export const VULCAO = { nome: 'Gargantula', x: 700, z: -165, r: 205, cone: 176, alto: 132, boca: 25, fundo: 114, lava: 117.5 };
 /** correntes de lava: ângulo na boca, serpenteio, fase e meia-largura */
 export const LAVAS = [[2.88, 0.30, 0.6, 5.0], [1.35, 0.34, 2.1, 4.2], [-0.95, 0.30, 4.0, 4.4]];
 export const anguloLava = (L, d) => L[0] + L[1] * Math.sin(d * 0.030 + L[2]) * suave(14, 60, d) + 0.10 * Math.sin(d * 0.083 + L[2] * 2);
@@ -75,7 +75,17 @@ export const eixoRio = [];
 export const FLUXO = { C: 6, nx: Math.ceil((NX - 1) / 6), nz: Math.ceil((NZ - 1) / 6), v: null };
 
 /** `prog(f)` é chamado entre faixas de linhas para a tela de carregamento continuar viva */
+// O relevo sai sempre igual das mesmas contas. Depois da primeira vez ele fica guardado no aparelho (IndexedDB) e as próximas aberturas
+// pulam essa etapa. Sem permissão para guardar, o jogo apenas calcula de novo.
+const VERSAO_MAPA = '1.0-a', tudo = () => ({ altura, margem, normais, praia, mata, brejo, cerrado, mangue, amazonia, caatinga, litoral, mar, vulcanico, serra, recife }); let doCache = false;
+const banco = () => new Promise((ok, no) => { const r = indexedDB.open('survival-animals', 1); r.onupgradeneeded = () => r.result.createObjectStore('mapa'); r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => no(r.error); });
+async function leCache() {
+  const db = await banco(); try { const v = await new Promise((ok, no) => { const q = db.transaction('mapa').objectStore('mapa').get(VERSAO_MAPA); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); if (!v?.fluxo) return false; const T = tudo(); for (const k in T) if (v[k]?.length !== T[k].length) return false; for (const k in T) T[k].set(v[k]); FLUXO.v = v.fluxo; return true; } finally { db.close(); }
+}
+/** guarda o relevo pronto; chamado com o jogo já aberto, para não atrasar a carga */
+export async function guardaRelevo() { if (doCache) return; try { const db = await banco(); await new Promise((ok, no) => { const t = db.transaction('mapa', 'readwrite'), o = t.objectStore('mapa'); o.clear(); o.put({ ...tudo(), fluxo: FLUXO.v }, VERSAO_MAPA); t.oncomplete = ok; t.onerror = t.onabort = () => no(t.error); }); db.close(); } catch { /* sem espaço ou sem permissão: segue sem guardar */ } }
 export async function geraRelevo(prog) {
+  try { doCache = await Promise.race([leCache(), new Promise((r) => setTimeout(() => r(false), 2500))]); } catch { doCache = false; } if (doCache) { await prog?.(1); return; }
   const sdRio = f32().fill(60), fundo = f32().fill(6), sdCanal = f32().fill(60), F = FLUXO, fx = new Float32Array(F.nx * F.nz), fz = new Float32Array(F.nx * F.nz), fw = new Float32Array(F.nx * F.nz);
   const pincel = (alvo, x, z, w, extra) => {
     const R = w + 34, x0 = Math.max(0, Math.ceil(x - X0 - R)), x1 = Math.min(NX - 1, Math.floor(x - X0 + R)), z0 = Math.max(0, Math.ceil(z - Z0 - R)), z1 = Math.min(NZ - 1, Math.floor(z - Z0 + R));
@@ -184,7 +194,7 @@ const P8 = 1 / 255, crua = amostra(altura);
 /** altura interpolada do solo em relação à água (m) */
 export const alturaEm = (x, z) => crua(x, z) + TERRA.dy;
 export const cerradoEm = amostra(cerrado, P8), mangueEm = amostra(mangue, P8), amazoniaEm = amostra(amazonia, P8), caatingaEm = amostra(caatinga, P8), litoralEm = amostra(litoral, P8), marEm = amostra(mar, P8), vulcanicoEm = amostra(vulcanico, P8), serraEm = amostra(serra, P8), recifeEm = amostra(recife, P8);
-const BIO = [['Cerrado', cerradoEm], ['Manguezal', mangueEm], ['Floresta Amazônica', amazoniaEm], ['Caatinga', caatingaEm], ['Litoral', litoralEm], ['Terras de Gargântula', vulcanicoEm], ['Serra das Araucárias', serraEm]];
+const BIO = [['Cerrado', cerradoEm], ['Manguezal', mangueEm], ['Floresta Amazônica', amazoniaEm], ['Caatinga', caatingaEm], ['Litoral', litoralEm], ['Terras de Gargantula', vulcanicoEm], ['Serra das Araucárias', serraEm]];
 export const BIOMAS = ['Pantanal', ...BIO.map((b) => b[0])];
 /** nome do bioma neste ponto */
 export function biomaEm(x, z) { let m = 'Pantanal', p = 0.5; for (const [n, f] of BIO) { const v = f(x, z); if (v > p) { p = v; m = n; } } return m; }

@@ -93,7 +93,7 @@ export class Audio {
     if (!this.ok) return; const at = Math.min(d / 340, 2.2), k = clamp(1.15 - d / 420, 0.22, 1), e = this.eco, R = Math.random; if (d < 150) { this.#ruido('highpass', 1800, 900, 0.5, 0.75 * k, 0.16, 0.002, this.fx, at); this.#ruido('bandpass', 700, 180, 0.6, 1.0 * k, 0.5, 0.004, this.fx, at + 0.03); }
     for (let i = 0; i < 6; i++) this.#ruido('lowpass', lerp(110, 260, k) - i * 12, 42, 0.7, (0.95 - i * 0.12) * k, 1.8 + R() * 1.8, 0.06 + i * 0.09, i & 1 ? e : this.fx, at + 0.08 + i * (0.32 + R() * 0.45), this.marrom);
   }
-  /** Gargântula: `v` volume já com a distância; o estrondo chega com atraso */
+  /** Gargantula: `v` volume já com a distância; o estrondo chega com atraso */
   explosao(v, d = 0) { if (!this.ok || v < 0.03) return; const at = Math.min(d / 340, 2.2); this.#tom('sine', 62, 24, 0.9 * v, 1.6, 0.01, this.fx, at); this.#ruido('lowpass', 320, 60, 0.6, 1.0 * v, 2.6, 0.02, this.fx, at, this.marrom); this.#ruido('bandpass', 420, 140, 0.7, 0.5 * v, 0.9, 0.01, this.eco, at); for (let i = 0; i < 4; i++) this.#ruido('lowpass', 150, 44, 0.8, 0.55 * v, 2.2, 0.2, this.eco, at + 0.5 + i * 0.6, this.marrom); }
   ronco(v) { if (!this.ok || v < 0.03) return; this.#tom('sine', 38, 29, 0.7 * v, 3.2, 0.7); this.#ruido('lowpass', 85, 50, 0.9, 0.9 * v, 3.4, 0.6, this.fx, 0, this.marrom); }
   impacto(v, agua) { if (!this.ok || v < 0.03) return; this.#tom('sine', 90, 30, 0.8 * v, 0.7, 0.004); this.#ruido('lowpass', 900, 120, 0.7, 0.8 * v, 0.8, 0.004); if (agua) { this.respingo(1.4 * v); this.#ruido('highpass', 3000, 5200, 0.6, 0.35 * v, 2.6, 0.08); } else for (let i = 0; i < 5; i++) this.#ruido('bandpass', 1600 + Math.random() * 900, 700, 2, 0.16 * v, 0.07, 0.002, this.fx, 0.15 + Math.random() * 0.7); }

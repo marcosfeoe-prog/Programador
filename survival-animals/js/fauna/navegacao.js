@@ -13,7 +13,7 @@ export const TERRITORIOS = [
   { nome: 'Açude Velho', x: -172, z: 274, r: 24 }, { nome: 'Açude do Sertão', x: 82, z: 276, r: 25 }, { nome: 'Poço da Pedra', x: -336, z: 348, r: 20 }, { nome: 'Tanque do Lajedo', x: 172, z: 354, r: 20 },
   // Litoral e Cerrado do oeste
   { nome: 'Lagoa Azul', x: 296, z: -204, r: 21 }, { nome: 'Lagoa das Dunas', x: 299, z: 196, r: 22 }, { nome: 'Vereda Comprida', x: -346, z: -96, r: 25 }, { nome: 'Vereda do Tamanduá', x: -332, z: 176, r: 23 },
-  // Terras de Gargântula, Serra das Araucárias e mar
+  // Terras de Gargantula, Serra das Araucárias e mar
   { nome: 'Lagoa Fervente', x: 592, z: -74, r: 21 }, { nome: 'Lago do Pinhão', x: 500, z: 316, r: 27 }, { nome: 'Lagoa da Geada', x: 612, z: 314, r: 30 }, { nome: 'Olho-d’Água', x: 430, z: 340, r: 17 }, { nome: 'Recife dos Corais', x: 520, z: 34, r: 58, mar: true }, { nome: 'Fossa do Amarelo', x: 792, z: 118, r: 80, mar: true },
 ];
 
