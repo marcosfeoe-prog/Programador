@@ -24,6 +24,7 @@ import { Detalhes } from './mundo/detalhes.js';
 import { Modelo } from './crocodilo/modelo.js';
 import { criaAnimadorCroc } from './crocodilo/titan_anim.js';
 import { Covil } from './mundo/covil.js';
+import { Miudezas } from './mundo/miudezas.js';
 import { TERRITORIOS } from './fauna/navegacao.js';
 import { colide } from './mundo/colisao.js';
 import { abalo } from './fauna/titan.js';
@@ -53,7 +54,7 @@ const salva = () => { try { localStorage.setItem(CHAVE, JSON.stringify(est)); } 
 
 const jogo = (globalThis.__jogo = { estado: 'carregando', manual: false, THREE, U, est, ui, audio, erros: [] });
 addEventListener('error', (e) => jogo.erros.push(String(e.message))); addEventListener('unhandledrejection', (e) => jogo.erros.push(String(e.reason?.message ?? e.reason)));
-let renderer, cena, qual, ceu, tempo, visao, terreno, veg, agua, part, modelo, anim, ctl, cam, ent, diag, inicio, fauna, jog, mis, mapa, fam, clima, precip, vulcao, abismo, pressao, pos, onca, peixe, nasc, vis, vit, detalhes, covil;
+let renderer, cena, qual, ceu, tempo, visao, terreno, veg, agua, part, modelo, anim, ctl, cam, ent, diag, inicio, fauna, jog, mis, mapa, fam, clima, precip, vulcao, abismo, pressao, pos, onca, peixe, nasc, vis, vit, detalhes, covil, miud;
 /** quem o jogador controla quando não é um crocodilo: a onça ou um dos peixes gigantes */
 const av = () => (onca?.ativo ? onca : peixe?.ativo ? peixe : null), eu = (jogo.eu = () => av()?.o ?? jog);
 /** moedas só se ganham na Sobrevivência */
@@ -82,7 +83,7 @@ async function inicia() {
   await etapa(0.74, 'Abrindo o rio e as lagoas…', () => { terreno = jogo.terreno = new Terreno(tex, qual.q); cena.add(terreno.grupo); for (const b of [...terreno.blocos, ...terreno.grandes]) b.layers.enable(2); terreno.anel.layers.enable(2); });
   inicio = PRAIA = escolheInicio(); veg = jogo.veg = new Vegetacao(renderer, tex, qual.q); veg.controle = terreno.controle;
   await etapa(0.78, 'Plantando a mata…', () => veg.planta(inicio)); await etapa(0.83, 'Crescendo árvores…', () => veg.constroi()); await etapa(0.87, 'Preparando o horizonte…', () => veg.assa()); await etapa(0.90, 'Projetando sombras…', () => { veg.sombraPrepara({ alta: 2048, media: 1536 }[qual.id] ?? 1024); veg.sombraBase(U.uSol.value); });
-  await etapa(0.92, 'Enchendo o pantanal…', () => { cena.add(veg.grupo); agua = jogo.agua = new Agua(renderer, tex); agua.pos = pos; cena.add(agua.malha); part = jogo.part = new Particulas(qual.q); cena.add(part.grupo); precip = jogo.precip = new Precipitacao(qual.q); cena.add(precip.grupo); clima = jogo.clima = new Clima(jogo); clima.aoNivel = (dy) => { veg.nivel(dy); if (fauna.nav?.nivel()) jogo.sombraForcada = true; }; vulcao = jogo.vulcao = new Vulcao(jogo, qual.q); cena.add(vulcao.grupo); detalhes = jogo.detalhes = new Detalhes(jogo); cena.add(detalhes.grupo); covil = jogo.covil = new Covil(jogo); cena.add(covil.grupo); abismo = jogo.abismo = new Abismo(qual.q); cena.add(abismo.grupo); });
+  await etapa(0.92, 'Enchendo o pantanal…', () => { cena.add(veg.grupo); agua = jogo.agua = new Agua(renderer, tex); agua.pos = pos; cena.add(agua.malha); part = jogo.part = new Particulas(qual.q); cena.add(part.grupo); precip = jogo.precip = new Precipitacao(qual.q); cena.add(precip.grupo); clima = jogo.clima = new Clima(jogo); clima.aoNivel = (dy) => { veg.nivel(dy); if (fauna.nav?.nivel()) jogo.sombraForcada = true; }; vulcao = jogo.vulcao = new Vulcao(jogo, qual.q); cena.add(vulcao.grupo); detalhes = jogo.detalhes = new Detalhes(jogo); cena.add(detalhes.grupo); covil = jogo.covil = new Covil(jogo); cena.add(covil.grupo); miud = jogo.miudezas = new Miudezas(jogo); cena.add(miud.grupo); abismo = jogo.abismo = new Abismo(qual.q); cena.add(abismo.grupo); });
   await etapa(0.94, 'Acordando o crocodilo…', () => { cena.add(modelo.raiz); anim = criaAnimadorCroc(modelo); ctl = new Controlador(modelo, anim, alturaEm); ctl.poe(inicio.x, inicio.z, inicio.rumo); cam = jogo.cam = new CameraJogo(innerWidth / innerHeight); cam.alinha(inicio.rumo + 2.45); jogo.ctl = ctl; jogo.anim = anim; jogo.modelo = modelo; modelo.pinta(corDe(modelo.id)); jog = jogo.jogador = new Jogador(jogo, est, salva); ctl.poe(inicio.x, inicio.z, inicio.rumo); mapa = jogo.mapa = new Mapa(est); mis = jogo.missoes = new Missoes(est, salva); pressao = jogo.pressao = new Pressao(jogo); ligaEventos(); });
   await etapa(0.946, 'Afinando as vozes…', () => audio.preparaVozes());
   await etapa(0.948, 'Povoando rio e lagoas…', () => { { const M = mundoDe(est.sel); fauna.prepara(jog, M.s, M.c); M.c = fauna.mundo.casa; habita(); ctl.poe(inicio.x, inicio.z, inicio.rumo); cam.alinha(inicio.rumo + 2.45); } cena.add(fauna.grupo); fam = jogo.familia = new Familia(jogo, est, salva); onca = jogo.onca = new VidaOnca(jogo, est, salva); peixe = jogo.peixe = new VidaPeixe(jogo); vis = jogo.vis = new Visualizador(jogo); vit = jogo.vit = new Vitrine(jogo); ligaAvatares(); nasc = jogo.nasc = new Nascimento(jogo); ligaNascimento(); });
@@ -118,7 +119,7 @@ function comMundo(id, rp, faz) { const muda = rp || mundoDe(id).s !== fauna.mund
 const terras = () => (jog.v.terr ??= []);
 
 function aplicaQualidade(id) {
-  const q = QUALIDADES[id]; est.qualidade = id; qual.id = id; renderer.shadowMap.type = id === 'alta' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; ceu.configuraSombra(q); terreno.aplicaQualidade(q); veg.aplicaQualidade(q); part.aplicaQualidade(q); precip.aplicaQualidade(q); vulcao.aplicaQualidade(q); detalhes.aplicaQualidade(q); abismo.aplicaQualidade(q); modelo.detalhe(q.jogador); fauna.aplicaQualidade(q); qual.define(id); agua.aplicaQualidade(q, qual.larg, qual.alt); veg.ultima.x = 1e9; jogo.sombraForcada = true;
+  const q = QUALIDADES[id]; est.qualidade = id; qual.id = id; renderer.shadowMap.type = id === 'alta' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; ceu.configuraSombra(q); terreno.aplicaQualidade(q); veg.aplicaQualidade(q); part.aplicaQualidade(q); precip.aplicaQualidade(q); vulcao.aplicaQualidade(q); detalhes.aplicaQualidade(q); miud.aplicaQualidade(q); abismo.aplicaQualidade(q); modelo.detalhe(q.jogador); fauna.aplicaQualidade(q); qual.define(id); agua.aplicaQualidade(q, qual.larg, qual.alt); veg.ultima.x = 1e9; jogo.sombraForcada = true;
 }
 
 /** cor comprada em uso para a espécie (ou natural) */
@@ -427,7 +428,7 @@ function segredo(dt) {
 /** chuva, partículas soltas no ar e na água e som do lugar */
 function ambiente(dt, e, faseNado) {
   abismo.atualiza(dt, cam.pos, cam.submersa, qual.alt, e); covil.atualiza(dt, cam.pos); segredo(dt);
-  detalhes.atualiza(dt, cam.pos, cam.submersa); precip.atualiza(dt, clima, cam.pos, cam.submersa); part.atualiza(dt, cam.submersa, -cam.pos.y, qual.alt); audio.atualiza(dt, { submersa: cam.submersa, prof: Math.max(0, -cam.pos.y), distAgua: Math.max(0, margemEm(cam.pos.x, cam.pos.z)), mata: mataEm(cam.pos.x, cam.pos.z), vel: e.vel, nadar: e.nadar, faseNado, escuro: tempo.escuro, h: tempo.h, calor: tempo.calor, mar: pertoDoMar(cam.pos), ondas: MAR.a, chuva: clima.v.chuva, vento: clima.v.vento, neve: clima.v.neve, cerrado: Math.max(cerradoEm(cam.pos.x, cam.pos.z), savanaEm(cam.pos.x, cam.pos.z)), mangue: mangueEm(cam.pos.x, cam.pos.z) });
+  detalhes.atualiza(dt, cam.pos, cam.submersa); miud.atualiza(dt, cam.pos, cam.submersa); precip.atualiza(dt, clima, cam.pos, cam.submersa); part.atualiza(dt, cam.submersa, -cam.pos.y, qual.alt); audio.atualiza(dt, { submersa: cam.submersa, prof: Math.max(0, -cam.pos.y), distAgua: Math.max(0, margemEm(cam.pos.x, cam.pos.z)), mata: mataEm(cam.pos.x, cam.pos.z), vel: e.vel, nadar: e.nadar, faseNado, escuro: tempo.escuro, h: tempo.h, calor: tempo.calor, mar: pertoDoMar(cam.pos), ondas: MAR.a, chuva: clima.v.chuva, vento: clima.v.vento, neve: clima.v.neve, cerrado: Math.max(cerradoEm(cam.pos.x, cam.pos.z), savanaEm(cam.pos.x, cam.pos.z)), mangue: mangueEm(cam.pos.x, cam.pos.z) });
 }
 
 /** 0…1: o quanto se ouve o mar daqui (costa do continente e ilhas) */

@@ -1,11 +1,11 @@
 // Construção procedural de árvores, arbustos, plantas aquáticas, toras e pedras.
-// Tudo usa um único atlas (vegetacao.webp, 4×6 células) para reduzir trocas de material.
+// Tudo usa um único atlas (vegetacao.webp, 4×7 células) para reduzir trocas de material.
 import * as THREE from 'three';
 import { sorteador, ruido, lerp, clamp, suave, PI2 } from '../nucleo/util.js';
 
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z), UP = v3(0, 1, 0);
-export const CEL = { escura: 0, clara: 1, amarelo: 2, rosa: 3, caranda: 4, acuri: 5, embauba: 6, arbusto: 7, capimAlto: 8, capimSeco: 9, taboa: 10, samambaia: 11, aguape: 12, casca: 13, cascaClara: 14, regia: 15, cacto: 16, galhos: 17, salsa: 18, larga: 19, araucaria: 20, leque: 21, coral: 22, carvao: 23 };
-export const LINHAS = 6;
+export const CEL = { escura: 0, clara: 1, amarelo: 2, rosa: 3, caranda: 4, acuri: 5, embauba: 6, arbusto: 7, capimAlto: 8, capimSeco: 9, taboa: 10, samambaia: 11, aguape: 12, casca: 13, cascaClara: 14, regia: 15, cacto: 16, galhos: 17, salsa: 18, larga: 19, araucaria: 20, leque: 21, coral: 22, carvao: 23, roxo: 24, bambu: 25, colmo: 26, bananeira: 27 };
+export const LINHAS = 7;
 const C = CEL;
 function uvCel(c, u, v) { const m = 0.004; return [((c % 4) + lerp(m, 1 - m, u)) / 4, 1 - (Math.floor(c / 4) + 1 - lerp(m, 1 - m, v)) / LINHAS]; }
 
@@ -100,6 +100,22 @@ function seca(sem, det) {
   for (let k = 0; k < (det ? 5 : 8); k++) { const i = Math.floor(lerp(det ? 2 : 3, pts.length - 1.01, r())), a = k * 2.4, L = r.entre(1, 2.6), e = pts[i].clone().add(v3(Math.cos(a) * L, r.entre(0.3, 1.6), Math.sin(a) * L)), g = curva(pts[i], e, det ? 2 : 4, r, 0.4); m.tubo(g, (t) => 0.075 * (1 - 0.8 * t) + 0.008, det ? 3 : 5, CEL.cascaClara, sw, 0.5, 0.8); }
   return m.fecha();
 }
+/** touceira de bambu-gigante: colmos que saem juntos, abrem em leque e se curvam com o peso das pontas */
+function bambuzal(sem, det) {
+  const r = sorteador(sem), m = new Molde(), n = det ? 12 : 19, Hm = 11.5, sw = (p) => 1.25 * suave(1.0, Hm, p.y) * (0.6 + 0.10 * Math.hypot(p.x, p.z)), c = v3(0, Hm * 0.62, 0), ocl = (p) => clamp(0.34 + 0.07 * Math.hypot(p.x, p.z) + 0.045 * (p.y - 3), 0.28, 1);
+  for (let k = 0; k < n; k++) { const a = k * 2.39996 + r() * 0.5, d0 = 0.16 + 0.70 * Math.sqrt(k / n), H = Hm * r.entre(0.72, 1.12), ab = (0.10 + 0.30 * Math.sqrt(k / n)) * H * r.entre(0.7, 1.25), g = [], ns = det ? 5 : 10; for (let i = 0; i <= ns; i++) { const t = i / ns; g.push(v3(Math.cos(a) * (d0 + ab * Math.pow(t, 2.3)), H * (t - 0.17 * Math.pow(t, 3.4)) - 0.35 * (1 - t), Math.sin(a) * (d0 + ab * Math.pow(t, 2.3)))); } const R = r.entre(0.050, 0.074); m.tubo(g, (t) => R * (1 - 0.72 * t) + 0.006, det ? 4 : 6, C.colmo, sw, 0.55, 0.95);
+    const nf = det ? 5 : 11; for (let i = 0; i < nf; i++) { const t = lerp(0.40, 1, (i + r() * 0.6) / nf), q = Math.min(ns - 1, Math.floor(t * ns)), p = g[q].clone().lerp(g[q + 1], clamp(t * ns - q, 0, 1)), b = a + r.entre(-1.9, 1.9), el = r.entre(-0.15, 0.55) - 0.3 * t, d = v3(Math.cos(b) * Math.cos(el), Math.sin(el), Math.sin(b) * Math.cos(el)), tam = r.entre(1.15, 1.9) * (det ? 1.55 : 1) * (1.12 - 0.25 * t); m.carta(p, d, v3(r.entre(-0.5, 0.5), 1, r.entre(-0.5, 0.5)).normalize(), tam, tam, C.bambu, c, ocl, (w) => sw(w) * 1.15, 1, det ? 0 : 0.22, 0.30); } }
+  return m.fecha();
+}
+/** bananeira-brava: falso tronco de bainhas, folhas de dois metros e meio que se curvam e um cacho com o coração roxo pendurado */
+function bananeira(sem) {
+  const r = sorteador(sem), m = new Molde(), H = 1.75, sw = (p) => suave(0.8, 3.6, p.y) * 0.55, topo = v3(0.05, H, -0.04), c = v3(0, H + 0.7, 0), ocl = (p) => clamp(0.42 + 0.28 * p.distanceTo(topo) / 2.4 + 0.16 * (p.y - H), 0.32, 1), cor = (g, raio, seg, u, v) => { const b = m.p.length / 3; m.tubo(g, raio, seg, C.bananeira, sw, 1, 0.9); for (let i = b; i < m.p.length / 3; i++) { const q = uvCel(C.bananeira, u + 0.02 * ((i * 7) % 5) / 5, v); m.t[2 * i] = q[0]; m.t[2 * i + 1] = q[1]; } };
+  m.tubo([v3(0, -0.2, 0), v3(0.02, H * 0.5, 0), topo], (t) => 0.135 * (1 - 0.45 * t) + 0.02 * Math.exp(-t * 8), 7, C.colmo, sw, 0.22, 0.85);
+  for (let k = 0; k < 9; k++) { const a = k * 2.39996 + r() * 0.4, el = lerp(1.30, 0.42, k / 8) + r.entre(-0.08, 0.08), d = v3(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)), t = r.entre(1.9, 2.7) * (k < 2 ? 0.75 : 1), cima = v3(-Math.cos(a) * Math.sin(el), Math.cos(el), -Math.sin(a) * Math.sin(el)); const b = m.p.length / 3; m.carta(topo.clone().addScaledVector(d, -0.05), d, cima, t * 0.56, t, C.bananeira, c, ocl, sw, 0.9, 0.42, 0.45); for (let i = b; i < m.p.length / 3; i++) { const q = uvCel(C.bananeira, (i - b) % 2 ? 0.80 : 0.20, ((i - b) >> 1) / 2); m.t[2 * i] = q[0]; m.t[2 * i + 1] = q[1]; } /* só o miolo da célula: os cantos guardam as cores do cacho */ }
+  const a = 1.1, p0 = topo.clone(), p1 = p0.clone().add(v3(Math.cos(a) * 0.42, 0.55, Math.sin(a) * 0.42)), p2 = p0.clone().add(v3(Math.cos(a) * 0.82, 0.18, Math.sin(a) * 0.82)), p3 = p2.clone().add(v3(0.04, -0.52, 0.02)), p4 = p3.clone().add(v3(0.01, -0.36, 0)); cor([p0, p1, p2, p3, p4], () => 0.026, 4, 0.92, 0.05);
+  for (let k = 0; k < 15; k++) { const y = lerp(0.02, 0.62, Math.floor(k / 5) / 2.6), g = k / 5 * PI2 + Math.floor(k / 5) * 0.5, q = p2.clone().lerp(p3, clamp(y * 1.4, 0, 1)), e = q.clone().add(v3(Math.cos(g) * 0.10, 0.03, Math.sin(g) * 0.10)); cor([q, e, e.clone().add(v3(Math.cos(g) * 0.03, 0.13, Math.sin(g) * 0.03))], (t) => 0.026 * (1 - 0.6 * t), 4, 0.92, 0.05); } // pencas voltadas para cima
+  cor([p4.clone().add(v3(0, 0.05, 0)), p4.clone().add(v3(0, -0.06, 0)), p4.clone().add(v3(0, -0.17, 0)), p4.clone().add(v3(0, -0.27, 0))], (t) => 0.075 * Math.sin(Math.PI * clamp(0.18 + t * 0.80, 0, 1)), 7, 0.03, 0.05); return m.fecha();
+}
 /** araucária: fuste alto e nu, copa em candelabro com tufos nas pontas dos galhos */
 function araucaria(sem, det) {
   const r = sorteador(sem), m = new Molde(), H = 17.5, sw = (p) => suave(3, H, p.y) * 0.45, topo = v3(r.entre(-0.3, 0.3), H, r.entre(-0.3, 0.3)), pts = curva(v3(0, -0.5, 0), topo, det ? 4 : 9, r, 0.035); m.tubo(pts, (t) => 0.42 * (1 - 0.62 * t) + 0.16 * Math.exp(-t * 16), det ? 6 : 10, C.casca, sw, 0.42);
@@ -183,6 +199,9 @@ export const ESPECIES = [
   { nome: 'araucaria', r: 0.42, gera: (d) => araucaria(211, d) },
   { nome: 'bracatinga', r: 0.18, gera: (d) => frondosa(223, d, { h: 8.2, tronco: 0.46, raio: 0.15, copa: 2.6, galhos: 7, cartas0: 110, cartas1: 38, folha: 1.7, folhaCel: C.escura, casca: C.cascaClara }) },
   { nome: 'xaxim', r: 0.22, gera: (d) => palmeira(227, d, { h: 2.9, inclina: 0.3, raio: 0.20, casca: C.casca, comp: 2.3, larg: 0.62, f0: 18, f1: 10, folhaCel: C.samambaia }) },
+  // novas da 1.4
+  { nome: 'jacaranda', r: 0.27, gera: (d) => frondosa(241, d, { h: 9.2, tronco: 0.36, raio: 0.24, torto: 0.30, copa: 4.7, galhos: 8, cartas0: 175, cartas1: 58, folha: 2.0, folhaCel: C.roxo, casca: C.casca }) },
+  { nome: 'bambu', r: 0.55, gera: (d) => bambuzal(251, d) },
   { nome: 'queimada', r: 0.22, gera: (d) => queimada(229, d) },
   // Savana
   { nome: 'acacia', r: 0.26, gera: (d) => acacia(233, d) },
@@ -206,6 +225,7 @@ export const PLANTAS = {
   ossada: () => ossada(53),
   ninho: () => ninho(59),
   cipo: () => cipo(61),
+  bananeira: () => bananeira(257),
   heliconia: () => touceira(73, C.larga, 4, 2.4, 2.1, 0.35, { raio: 0.2, vento: 0.3 }),
   galhoseco: () => touceira(67, C.galhos, 4, 2.1, 1.5, 0.35, { raio: 0.2, vento: 0.12 }),
   xique: () => cacto(71, 1, true),

@@ -259,17 +259,50 @@ def coral(seed): # coral ramificado: dedos grossos de pontas claras
                 x=p[k][0]*(1-q)+p[k+1][0]*q; y=p[k][1]*(1-q)+p[k+1][1]*q; t=(k+q)/(len(p)-1); R=w*.5*(1-.35*t); col=np.array(mix([214,120,66],[246,214,176],t**3))*g; c.d.ellipse([x-R,y-R,x+R,y+R],fill=tuple(int(v*.72) for v in col)+(255,)); c.d.ellipse([x-R*.8-2,y-R*.8,x+R*.45,y+R*.6],fill=tuple(int(min(255,v)) for v in col)+(255,))
         for _ in range(26): k=int(r.integers(0,len(p)-1)); q=r.random(); x=p[k][0]*(1-q)+p[k+1][0]*q+r.normal()*w*.18; y=p[k][1]*(1-q)+p[k+1][1]*q+r.normal()*w*.18; c.d.ellipse([x-3,y-3,x+3,y+3],fill=tuple(int(min(255,v*g*1.1)) for v in (252,226,196))+(255,))
     return c.im
+def bambu(seed): # ramo de bambu: hastes finas que pendem, folhas estreitas em leque nas pontas
+    c=Cel(seed); r=c.r; it=[]
+    for i in range(15):
+        a=-math.pi/2+(i-7)*.24+r.normal()*.08; L=C*(.50+.40*r.random())*(1-.02*abs(i-7)); x,y=C/2+(i-7)*4,C-6; b=(i-7)*.13+r.normal()*.30; p=[(x,y)]
+        for k in range(16): a+=b/16; x+=math.cos(a)*L/16; y+=math.sin(a)*L/16; p.append((min(C-30,max(30,x)),max(30,y)))
+        it.append((r.random(),p))
+    for z,p in sorted(it,key=lambda t:t[0]):
+        g=.50+.62*z; c.twig(p,6,2,(130,134,74))
+        for k in range(4,17,2):
+            ax=math.atan2(p[k][1]-p[k-1][1],p[k][0]-p[k-1][0])
+            for m in range(5):
+                aa=ax+(m-2)*.42+r.normal()*.12; aa+=(math.pi/2-aa)*.10; col=np.array([(112,138,62),(96,124,52),(132,150,74),(146,150,82)][int(r.integers(4))])*g*(.88+.24*r.random()); c.leaf(p[k][0],p[k][1],aa,78+r.random()*70,9+r.random()*4,col,r.normal()*.25,True,.62,.82)
+    return c.im
+def colmo(seed): # casca do bambu-gigante: verde-dourado com aneis claros nos nos
+    n=C; y,x=np.mgrid[0:n,0:n]/n; f=spec(n,2.0,seed); g=np.fft.ifft2(np.fft.fft2(np.random.default_rng(seed).normal(size=(n,n)))*(lambda fx,fy:1/(1+(fx*1.0)**2/4+(fy*9.0)**2/4)**.8)(*np.meshgrid(np.fft.fftfreq(n)*n/4,np.fft.fftfreq(n)*n/4))).real; g/=g.std()
+    a=mix([92,108,40],[150,152,74],np.clip(.5+.22*g+.18*f,0,1)[...,None]); q=(y*4)%1; no=np.exp(-((q-.5)/.018)**2); sob=np.exp(-((q-.545)/.035)**2); a=mix(a,[206,200,150],no[...,None]*.85); a=mix(a,[52,58,28],sob[...,None]*.55); a*=(1+.05*g)[...,None]
+    return Image.fromarray(np.dstack([np.clip(a,0,255),np.full((n,n),255)]).astype(np.uint8),'RGBA')
+def bananeira(seed): # uma folha de bananeira inteira, rasgada pelo vento; nos cantos de baixo, cor do cacho e do coracao
+    c=Cel(seed); r=c.r; p=[(C/2+math.sin(k/24*2.0)*16,C-4-(C-34)*k/24) for k in range(25)]; W=C*.235; lar=lambda t:W*math.sin(math.pi*min(1,.10+t*.90))**.55*(1.02-.18*t)*.60
+    c.d.polygon([(p[k][0]-lar(k/24),p[k][1]) for k in range(2,24)]+[(p[k][0]+lar(k/24),p[k][1]) for k in range(23,1,-1)],fill=(70,102,34,255))
+    for sg in (1,-1):
+        rasgo=0
+        for i in range(74):
+            t=.075+i/73*.915; k=t*24; j=min(23,int(k)); f=k-j; x=p[j][0]*(1-f)+p[j+1][0]*f; y=p[j][1]*(1-f)+p[j+1][1]*f; w=W*math.sin(math.pi*min(1,.10+t*.90))**.55*(1.02-.18*t)
+            if r.random()<.10: rasgo=int(r.integers(1,3))
+            a=-math.pi/2+sg*(1.18-.50*t)+r.normal()*.02; col=np.array([92,128,44])*(.72+.34*t)*(.92+.16*r.random())*(1.06 if sg>0 else .84)
+            if rasgo>0: rasgo-=1; a+=sg*.10; col=col*.80; w*=.90
+            c.leaf(x,y,a,w*1.06,15,col,sg*.18,True,1.9,.88)
+    c.twig(p,17,5,(166,176,96))
+    for x0,col in ((0,(118,34,40)),(C-120,(150,156,60))): c.d.rectangle([x0,C-120,x0+120,C],fill=col+(255,)); [c.d.line([(x0+q*12,C-120),(x0+q*12+6,C)],fill=tuple(int(v*(.72+.5*r.random())) for v in col)+(255,),width=7) for q in range(10)]
+    return c.im
 G1=[(70,92,38),(58,80,34),(86,104,46),(76,88,42)]; G2=[(104,122,58),(88,108,50),(120,130,66),(96,112,56)]
 CEL=[(cl_folhosa,(101,G1,7,.95,118,30,3)),(cl_folhosa,(102,G2,9,1.0,74,17,4)),(cl_folhosa,(103,G2,8,1.0,84,20,4,.4,([(222,176,40),(236,196,62),(204,152,30)],.88))),(cl_folhosa,(104,G2,8,1.0,84,20,4,.4,([(188,104,146),(206,132,168),(168,84,126)],.86))),
      (carnauba,(105,)),(pena,(106,)),(embauba,(107,)),(cl_folhosa,(108,[(74,96,42),(92,108,48),(64,82,38),(112,112,58)],12,1.15,88,23,4)),
      (capim,(109,[(104,116,56),(84,104,46),(138,130,74),(120,122,62)],120,.40,.95,9,.10,.12)),(capim,(110,[(150,136,82),(122,120,62),(98,110,52),(168,150,96)],110,.25,.70,10,.16)),(taboa,(111,)),(samambaia,(112,)),
      (aguape,(113,)),(casca,(114,(62,50,38),(134,114,90),1.0,.9)),(casca,(115,(112,102,86),(176,166,146),.55,.5)),(vitoria,(116,)),
      (cacto,(117,)),(galhos,(118,)),(salsa,(119,)),(larga,(120,)),
-     (araucaria,(121,)),(leque,(122,)),(coral,(123,)),(casca,(124,(16,14,14),(62,56,54),1.1,0))]
+     (araucaria,(121,)),(leque,(122,)),(coral,(123,)),(casca,(124,(16,14,14),(62,56,54),1.1,0)),
+     (cl_folhosa,(125,G2,8,1.0,84,20,4,.4,([(124,96,176),(146,116,198),(106,78,158)],.90))),(bambu,(126,)),(colmo,(127,)),(bananeira,(128,))]
 def cel(i): fn,a=CEL[i]; return np.asarray(fn(*a).resize((512,512),Image.LANCZOS))
-def atlas(pool):
-    cs=pool.map(cel,range(len(CEL)),chunksize=1); A=np.zeros((len(CEL)//4*512,2048,4),np.uint8)
-    for i,c in enumerate(cs):
+def atlas(pool,de=0,base=None): # de>0: pinta so as celulas novas e mantem as linhas de cima como estao
+    ix=range(de,len(CEL)); cs=pool.map(cel,ix,chunksize=1); A=np.zeros((len(CEL)//4*512,2048,4),np.uint8)
+    if base: B=np.asarray(Image.open(base).convert('RGBA')); A[:de//4*512]=B[:de//4*512]
+    for i,c in zip(ix,cs):
         c=c.astype(float); al=c[...,3:]/255; rgb=c[...,:3]*al; 
         # espalha a cor para dentro das areas transparentes (evita halos nos mipmaps)
         acc=rgb.copy(); w=al.copy()
@@ -286,3 +319,4 @@ if __name__=='__main__':
         if not sel or 'solo' in sel:
             N=p.map(job,solo+ext,chunksize=1); save(enc(np.dstack([N[0][...,:2],N[1][...,:1]])*1.0) if False else np.dstack([enc(N[0])[...,:2],np.zeros((512,512),np.uint8)+128]),'grama_n',88); save(np.dstack([enc(N[1])[...,:2],np.zeros((512,512),np.uint8)+128]),'folhas_n',88); save(np.dstack([enc(N[3])[...,:2],np.zeros((512,512),np.uint8)+128]),'lama_n',88)
         if not sel or 'atlas' in sel: atlas(p)
+        if 'novas' in sel: atlas(p,int(sel[1]),sel[2])      # texturas.py saida novas 24 assets/texturas/vegetacao.webp
