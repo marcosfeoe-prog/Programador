@@ -1,4 +1,4 @@
-# Survival Animals 1.4
+# Survival Animals 1.5
 
 Simulador 3D de sobrevivência animal em terceira pessoa, no navegador (HTML, CSS, JavaScript, Three.js, WebGL 2).
 Antes se chamava *Crocodile Simulator*. O progresso salvo nas versões anteriores continua valendo.
@@ -6,17 +6,19 @@ Antes se chamava *Crocodile Simulator*. O progresso salvo nas versões anteriore
 Os dezessete modelos GLB fornecidos foram mantidos na aparência original e receberam esqueletos próprios.
 O peixe Kalawi, os cardumes do mar, as gazelas, os veados e os bichos pequenos foram modelados por código, porque não há GLB deles.
 
+## Novidades da 1.5: jogar com amigos
+
+- **Multiplayer local**: até quatro jogadores no mesmo mundo, cada um no seu aparelho, todos no mesmo Wi-Fi. Vale nos dois modos. Dá para caçar juntos, dividir a carcaça e, se a sala permitir, duelar. Veja *Jogar com amigos*, abaixo.
+- **Hypergigas**, uma nova classe de animais enormes, desbloqueados por **900 moedas** para a Sobrevivência e o Roleplay. O primeiro é o **Orodormeu Giganteus**: nasce de um ovo com 3,8 m, protegido por pais de 16 m, e cresce até 20 m, com 2.500 de vida e até 350 de dano.
+- **Quatro skins do Orodormeu**: Templo Perdido (especial, 350) e as secretas Leviatã, Horizonte de Eventos e Azulejo Real (700 cada).
+- **Escolha onde nascer**: antes de cada partida, nos dois modos, um mapa mostra os habitats. Você também pode deixar o jogo sortear. Uma vida em andamento pode continuar onde está ou se mudar.
+- **Pele mais leve**: cada animal prepara só o desenho da skin que usa, e não mais todos de uma vez.
+- Correções: o gesto "Fazer cara feia" dos felinos e do lobo não fazia nada; a linha do menu mostrava a fase do animal anterior.
+
 ## Novidades da 1.4: o segredo do Gargantula
 
-- **Orodormeu Giganteus**, o maior animal do jogo. Mora em uma das três caldeiras do vulcão Gargantula, sorteada a cada vida. Mede 16 m como adulto, 17 m como alfa e 20 m como dominante, pesa 30 toneladas, tem 2.500 de vida, tira até 350 e abre o maior sangramento do jogo.
-- **Esqueleto e animações dele feitos do zero**: o GLB chegou sem ossos; ganhou 57. Ele anda como um tanque: uma pata por vez, com o chão tremendo a cada passo. Ataca com mordida, pisão e rabada, e não foge de ninguém.
-- **Easter egg**: perto do vulcão, o chão treme e há pegadas de mais de um metro. Encontrá-lo vale 500 moedas e libera o Orodormeu no Roleplay; derrotá-lo vale 2.000.
-- **Doze skins**: cinco comuns (50 moedas), quatro especiais (350) e, pela primeira vez, três **secretas** (700): Aurora, Opala Real e Fênix.
-- **Mundo novo a cada vida**: ao começar uma vida, o jogo sorteia de novo onde você nasce, quem é dono de cada água, os grupos, os bandos, as alcateias, as manadas, o clima e a caldeira do Orodormeu. O lugar de nascimento e a caldeira nunca são os da vida anterior. Continuar uma vida mantém o mundo dela.
-- **Nova vida em outro mundo** também na tela de derrota.
-- **Lobo e onça-parda mais vivos**: o corpo se inclina ao arrancar, frear e virar; a cabeça fica firme na corrida; as patas escorregam bem menos; a cauda tem peso e não atravessa o chão. Os dois agora se espreguiçam, bocejam e se coçam.
-- **Três plantas novas**: jacarandá-roxo, bambu-gigante (em touceiras) e bananeira-brava.
-- **Cenário com mais vida**: borboletas, tapetes de pétalas, trilhas de formigas-cortadeiras carregando folhas, orelhas-de-pau nos troncos, conchas e estrelas-do-mar na praia, araras e urubus no céu, colunas de basalto e fendas em brasa nas caldeiras.
+- **Orodormeu Giganteus** no vulcão, em uma de três caldeiras. Encontrá-lo vale 500 moedas e o libera no Roleplay, mesmo sem comprar; derrotá-lo vale 2.000.
+- **Mundo novo a cada vida**, doze skins, três plantas novas, cenário com mais vida, e lobo e onça-parda com o corpo mais solto.
 
 ## Novidades da 1.3: a alcateia e o abismo
 
@@ -28,9 +30,9 @@ O peixe Kalawi, os cardumes do mar, as gazelas, os veados e os bichos pequenos f
 
 **Sem instalar nada (arquivo único)**
 
-1. Copie para o celular o arquivo offline (`survival-animals-1.4-offline.html`). Para refazê-lo a partir do código: `node tools/arquivo-unico.mjs`, que grava em `dist/`.
+1. Copie para o celular o arquivo offline (`survival-animals-1.5-offline.html`). Para refazê-lo a partir do código: `node tools/arquivo-unico.mjs`, que grava em `dist/`.
 2. No gerenciador de arquivos, toque nele e escolha **Chrome**.
-3. Toque em **Começar o dia** e use o celular na horizontal. Não precisa de internet.
+3. Toque em **Começar**, escolha o habitat e use o celular na horizontal. Não precisa de internet.
 
 **Pelo computador, na mesma rede Wi-Fi** (Node.js 18 ou mais novo)
 
@@ -45,6 +47,28 @@ O terminal mostra o endereço para abrir no celular, por exemplo `http://192.168
 O `index.html` não abre com dois cliques, porque o navegador bloqueia módulos em `file://`. Para isso existe o arquivo único.
 
 A primeira abertura calcula o relevo do mapa. Quando o navegador permite, o resultado fica guardado no aparelho e as próximas são mais rápidas.
+
+## Jogar com amigos
+
+Até quatro aparelhos, todos no **mesmo Wi-Fi** ou no ponto de acesso de um dos celulares. Não usa internet, conta nem serviço pago. Todos precisam da mesma versão do jogo.
+
+**Com o arquivo único, sem computador (código ou QR)**
+
+1. Quem vai receber os amigos toca em **Jogar com amigos** e **Criar sala**, e depois em **Convidar um amigo**. Aparece um QR code.
+2. No outro celular: **Jogar com amigos**, **Entrar com código**, **Ler QR code**. Aparece um segundo QR code, a resposta.
+3. O anfitrião toca em **Ler QR code** e lê a resposta. Pronto. Repita para cada amigo.
+
+Se a câmera não abrir, use **Copiar código**, envie o texto por mensagem e cole no outro aparelho.
+
+**Pelo computador (sem códigos)**: rode `node servidor.js` e abra o endereço mostrado em cada aparelho. A sala criada em um aparece sozinha nos outros.
+
+**Durante a partida**
+
+- O mundo é do anfitrião: ele entra primeiro, e os animais vivem no aparelho dele. Por isso, ele deve ter o melhor celular.
+- Cada um escolhe o seu animal e o seu habitat, e leva a própria vida salva: crescimento, moedas e missões continuam contando.
+- Os nomes dos amigos aparecem sobre eles, no mapa e à direita da tela, com distância e direção. Toque nessa lista para mandar um recado.
+- *Amigos podem se atacar* liga e desliga os duelos.
+- O mundo não para na pausa. Se o anfitrião fechar o jogo ou apagar a tela, a partida para; quando ele sai, a sala se fecha e cada um volta ao seu mundo.
 
 ## Controles
 
@@ -77,7 +101,7 @@ No computador, prefira `Q` a `Ctrl`: `Ctrl+W` pode fechar a aba; o jogo pede con
 
 **Como lobo:** igual aos felinos, com **Dentada** no lugar das garras. **Uivar** (`R`) chama a alcateia quando você é alfa, e no Roleplay os gestos são farejar, cavar, sacudir-se e chamar para brincar.
 
-**Como Orodormeu (Roleplay, depois de encontrado):** é lento para virar e para arrancar; planeje o golpe. **Morder** alcança quem está na frente, **Garras** dá o pisão, que acerta todos em volta da pata, e a rabada varre quem está atrás.
+**Como Orodormeu:** é lento para virar e para arrancar; planeje o golpe. **Morder** alcança quem está na frente, **Garras** dá o pisão, que acerta todos em volta da pata, e a rabada varre quem está atrás.
 
 **Como Tubarão-amarelo ou Dangion (Roleplay):** Subir e Descer controlam a profundidade; segurando Descer, o mergulho embala. Impulso acelera e o gesto Saltar da água precisa de velocidade perto da superfície.
 
@@ -206,21 +230,22 @@ No menu inicial ou na pausa. Tocar em uma cor mostra o resultado no animal; comp
 
 | Animal | Cores (50 moedas) | Especiais (350 moedas) | Secretas (700 moedas) |
 |---|---|---|---|
-| Do-sul | Melânico, Malhado, Esmeralda, Camuflado, Geada | Galáxia | **Aurora** |
+| Do-sul | Melânico, Malhado, Esmeralda, Camuflado, Geada | Galáxia | Aurora |
 | Couraçado | Albino, Tigrado, Cobre, Turquesa, Recife | Trovão |  |
 | Asiático | Verde musgo, Acinzentado, Pérola, Zebrado, Ametista | Dragão de Jade |  |
 | Pampa | Amarelo-dourado, Marrom escuro, Onça, Rubi, Pôr do sol | Boitatá |  |
-| Austríaco | Verde claro, Alpino, Prata, **Sucuri** | Magma, **Vitral** |  |
-| Rhinosaurus | Listrado, Amarelo imponente, Coral, **Ferrugem** | Ossos |  |
+| Austríaco | Verde claro, Alpino, Prata, Sucuri | Magma, Vitral |  |
+| Rhinosaurus | Listrado, Amarelo imponente, Coral, Ferrugem | Ossos |  |
 | Haurosaurus | Cinza, Negro, Azul marinho, Pantera | Shadow |  |
-| Caravela-do-sul | Mar profundo, Tubarão-amarelo, **Arara** | Fantasma, Iara |  |
-| Mortheiro | Titânio, Sangue ancestral, Abissal | Gargantula | **Opala Real** |
-| Onça-pintada | Pantera-negra, Nevada, Canela, Tigrada | Scar | **Fênix** |
-| Leão-africano | Leão-branco, Juba-negra, Sol nascente | **Leão de Nemeia** |  |
-| Onça-parda | Prateada, Marfim, Pintada de filhote, **Rajada** | **Constelação** |  |
-| Lobo | Ártico, Lobo-negro, Rubro, **Raposo** | **Fenrir** |  |
+| Caravela-do-sul | Mar profundo, Tubarão-amarelo, Arara | Fantasma, Iara |  |
+| Mortheiro | Titânio, Sangue ancestral, Abissal | Gargantula | Opala Real |
+| Onça-pintada | Pantera-negra, Nevada, Canela, Tigrada | Scar | Fênix |
+| Leão-africano | Leão-branco, Juba-negra, Sol nascente | Leão de Nemeia |  |
+| Onça-parda | Prateada, Marfim, Pintada de filhote, Rajada | Constelação |  |
+| Lobo | Ártico, Lobo-negro, Rubro, Raposo | Fenrir |  |
+| Orodormeu |  | **Templo Perdido** | **Leviatã**, **Horizonte de Eventos**, **Azulejo Real** |
 
-Em negrito, as da 1.4. O Orodormeu não tem skins. No Roleplay, todas podem ser experimentadas de graça.
+Em negrito, as da 1.5. No Roleplay, todas podem ser experimentadas de graça.
 
 ## Qualidade gráfica
 
@@ -243,14 +268,15 @@ css/  js/             código, sem compilação
   js/crocodilo/         modelo, animação procedural, física e corpo mole
   js/fauna/             IA (juizo.js: quem enfrenta quem), crocodilos, felinos, lobos (lobo_anim.js), Orodormeu (titan.js), sorteio do mundo (elenco.js) e tocas, manadas, gigantes, cardumes, ninhos, navegação
   js/jogo/              crescimento, sangramento, sobrevivência, família, nascimento, vida das feras, peixes jogáveis, pressão da água e missões
-  js/mundo/             relevo e biomas, vegetação, água e ondas, céu, clima, precipitação, vulcão, relógio, partículas, detalhes, mar profundo (abismo.js), caldeiras (covil.js), bichos e detalhes miúdos (miudezas.js)
+  js/rede/              multiplayer local: ligação entre aparelhos (canal.js), mundo compartilhado (rede.js), telas (tela.js) e QR code (qr.js)
+  js/mundo/             relevo e biomas, habitats (habitats.js), vegetação, água e ondas, céu, clima, precipitação, vulcão, relógio, partículas, detalhes, mar profundo (abismo.js), caldeiras (covil.js), bichos e detalhes miúdos (miudezas.js)
   js/graficos/          atmosfera, acabamento HDR e visão noturna
   js/interface/         telas, mapa e visualizador 3D
   js/nucleo/            entrada, câmera, qualidade, carregamento
   js/diagnostico/       modo diagnóstico
 assets/               GLBs preparados e texturas
 vendor/three/         Three.js r170 (licença MIT)
-servidor.js           servidor local sem dependências
+servidor.js           servidor local sem dependências, com as salas do multiplayer
 tools/rig/            refaz o esqueleto a partir dos GLBs originais
 tools/texturas/       refaz as texturas
 tools/arquivo-unico.mjs  gera dist/survival-animals-offline.html
@@ -264,7 +290,10 @@ tools/arquivo-unico.mjs  gera dist/survival-animals-offline.html
 - O paredão submarino é mais íngreme que um talude real: são cerca de 1.000 m de queda em pouco mais de 200 m.
 - O relógio recomeça às 6:00 a cada partida; a fase, a comida e os dias vividos ficam salvos.
 - As missões não se repetem.
-- As vidas começadas antes da 1.4 continuam na água de sempre (Poço da Ilha), com os outros animais sorteados.
+- **Multiplayer**: peixes, cardumes, sapos e outros bichos pequenos são de cada aparelho, assim como os ninhos e as tocas: você não vê os do amigo. Crocodilos, felinos, lobos, tubarões, gazelas e veados são os mesmos para todos.
+- **Multiplayer**: os aparelhos precisam se enxergar na rede. Redes de escola, hotel ou de convidados costumam bloquear isso; nesse caso, use o ponto de acesso de um celular.
+- **Multiplayer**: a leitura do QR code usa o leitor do próprio Chrome para Android. Onde ele não existe, o jogo mostra só o campo para colar o código.
+- As vidas começadas antes da 1.4 continuam no Poço da Ilha, no Pantanal, até você escolher outro habitat.
 - O mapa é o mesmo em todas as vidas; o que muda é quem mora em cada lugar, onde você nasce e o clima.
 - A pata dianteira esquerda do Orodormeu veio esculpida dobrada para trás no GLB; o jogo corrige a pisada, não a escultura.
 - Quem está longe de você é simulado de forma simplificada: caça, briga e cuida dos filhotes sem animação, e parte da rotina é resumida em números.
