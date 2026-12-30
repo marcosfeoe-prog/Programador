@@ -1,5 +1,5 @@
 // SURVIVAL ANIMALS — configuração central
-export const VERSAO = 'Survival Animals 1.4';
+export const VERSAO = 'Survival Animals 1.5';
 
 /** os Hypergigas são desbloqueados uma vez só, para os dois modos */
 export const PRECO_HYPERGIGA = 900;

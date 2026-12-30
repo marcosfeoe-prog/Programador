@@ -42,7 +42,7 @@ export class Rede {
 
   /** o mundo do anfitrião está pronto: os convidados podem montar o deles */
   abreMundo() { if (!this.anfitriao) return; const f = this.f, M = f.mundo; this.temMundo = true; this.mundo = { s: M.semente, c: M.casa, manadas: f.q.manadas ?? 1 }; for (const [pid, e] of this.elos) if (this.jogs.has(pid)) this.#mandaMundo(e); this.#sala(); }
-  #mandaMundo(e) { const T = this.j.tempo; e.manda(JSON.stringify({ t: 'mundo', ...this.mundo, dia: T.dia, h: T.h, caiu: !!this.f.mundo.titan.caiu })); }
+  #mandaMundo(e) { const T = this.j.vis?.ativo ? { dia: this.j.tempo.dia, h: this.j.vis.ant.hora } : this.j.tempo; e.manda(JSON.stringify({ t: 'mundo', ...this.mundo, dia: T.dia, h: T.h, caiu: !!this.f.mundo.titan.caiu })); }
   /** convidado: esvazia o mundo e espera os animais do anfitrião */
   #montaMundo(m) { const f = this.f; this.mundo = m; this.relogio = { dia: m.dia, h: m.h }; f.hospeda(m.s, m.c, m.manadas); f.mundo.titan.caiu = m.caiu; this.temMundo = true; this.eventos.mundo?.(); this.elos.get(0)?.manda(JSON.stringify({ t: 'pronto' })); }
 
@@ -57,7 +57,7 @@ export class Rede {
     const f = this.f, h = this.anfitriao; switch (m.t) {
       case 'oi': { const e = this.elos.get(de); if (m.v !== VERSAO) { e.manda(JSON.stringify({ t: 'versao', v: VERSAO })); return setTimeout(() => e.fecha(), 400); } const p = { pid: de, nome: String(m.nome || 'Amigo').slice(0, 16), animal: '', cor: CORES[de] }; this.jogs.set(de, p); e.manda(JSON.stringify({ t: 'voce', pid: de })); this.#sala(); this.eventos.chegou?.(p); if (this.temMundo) this.#mandaMundo(e); break; }
       case 'voce': this.pid = m.pid; break; case 'cheia': return this.#caiu('Esta sala já tem quatro jogadores'); case 'versao': return this.#caiu(`O anfitrião usa outra versão do jogo (${m.v}). Atualizem os dois para a mesma`);
-      case 'sala': { const antes = new Set(this.jogs.keys()); this.jogs = new Map(m.jogs.map((p) => [p.pid, p])); this.modo = m.modo; this.duelo = m.duelo; this.aberta = m.aberta; for (const p of m.jogs) if (!antes.has(p.pid) && antes.size && p.pid !== this.pid) this.eventos.chegou?.(p); this.eventos.sala?.(); break; }
+      case 'sala': { const antes = new Set(this.jogs.keys()); this.jogs = new Map(m.jogs.slice(0, MAX_JOG).map((p) => [p.pid, { ...p, nome: String(p.nome).slice(0, 16), cor: CORES[p.pid] }])); this.modo = m.modo; this.duelo = m.duelo; this.aberta = m.aberta; for (const p of m.jogs) if (!antes.has(p.pid) && antes.size && p.pid !== this.pid) this.eventos.chegou?.(p); this.eventos.sala?.(); break; }
       case 'mundo': this.#montaMundo(m); break;
       case 'pronto': { const e = this.elos.get(de); const L = []; for (const c of this.ents.values()) if (c.rd.dono !== de) L.push(this.#ficha(c)); for (let i = 0; i < L.length; i += 12) e.manda(JSON.stringify({ t: 'fichas', L: L.slice(i, i + 12) })); e.pronto = true; break; }
       case 'fichas': for (const q of m.L) this.#nasce(q); if (h) this.#repassa(bruto, de); break;
@@ -101,7 +101,7 @@ export class Rede {
   /** chegou a ficha de um animal de outro aparelho: cria o fantoche ou atualiza o que já existe */
   #nasce(q) {
     const f = this.f; let c = this.ents.get(q.i); if (c && !c.fantoche) return; if (!this.temMundo) return; if (!c) { c = f.fantoche(q); c.rd = { id: q.i, dono: q.o, b: [], m: -1, g: 0, r: 0, xn: 0, nad: 0, am: 0, bo: 0, F: 0, G: 0, est: '', hp: 255 }; this.ents.set(q.i, c); this.#prende(c); c.e.x = q.x; c.e.z = q.z; }
-    c.rd.fi = q; c.rd.dono = q.o; c.gnome = q.g || null; c.dePessoa = !!q.fm; if (q.n) { c.pessoa = q.n; c.nome = q.n.nome; if (c.tipo === 'onca') c.humano = true; } if (q.sk && c.m.skin !== q.sk) c.m.pinta(q.sk); else if (!q.sk && c.m.skin) c.m.pinta(null); f.porteFantoche(c, q);
+    c.rd.fi = q; c.rd.dono = q.o; c.gnome = q.g || null; c.dePessoa = !!q.fm; if (q.n) { q.n.cor = CORES[q.n.pid]; c.pessoa = q.n; c.nome = q.n.nome; if (c.tipo === 'onca') c.humano = true; } if (q.sk && c.m.skin !== q.sk) c.m.pinta(q.sk); else if (!q.sk && c.m.skin) c.m.pinta(null); f.porteFantoche(c, q);
   }
   #some(i) { const c = this.ents.get(i); if (!c) return; this.ents.delete(i); if (c.fantoche) this.f.expulsa(c); else delete c.rd; }
   /** fantoche: nada do que a cabeça dele decidiria vale aqui; golpes e mordidas viram mensagem para o dono */
@@ -152,7 +152,7 @@ export class Rede {
 
   // ---------------------------------------------------------------- golpes
   golpeDe(c) { return golpes.findLast((g) => g.c === c) ?? null; }
-  #apanha(c, m) { const f = this.f, de = this.ents.get(m.de) ?? null; if (!c.vivo || c.imune || (de && this.paz(c, de))) return; const q = c.anim?.tresPontos?.meio; c.fere(m.d, de, m.l); if (c.vivo && de) f.sangrar(c, de, m.d, !!m.g); if (q) { f.jorra(q, 7); f.som('acerto', c); } if (de) f.eventos.dano?.(c, de, m.d, q); }
+  #apanha(c, m) { const f = this.f, de = this.ents.get(m.de) ?? null; if (!c.vivo || c.imune || (de && this.paz(c, de))) return; const q = c.anim?.tresPontos?.meio; const d = clamp(+m.d || 0, 0, 500); c.fere(d, de, m.l < 0 ? -1 : 1); if (c.vivo && de) f.sangrar(c, de, d, !!m.g); if (q) { f.jorra(q, 7); f.som('acerto', c); } if (de) f.eventos.dano?.(c, de, d, q); }
   /** jogadores (e as famílias deles) em paz, quando a sala não permite duelos */
   paz(a, b) { return !this.duelo && this.#gente(a) && this.#gente(b); }
   #gente(c) { return c === this.eu || !!c.pessoa || !!c.dePessoa || !!c.jogador || !!c.humano || !!c.grupo?.jogador || !!c.grupo?.jogadorOnca; }
@@ -180,7 +180,7 @@ export class Rede {
     if (novas.length) for (let i = 0; i < novas.length; i += 12) { const s = JSON.stringify({ t: 'fichas', L: novas.slice(i, i + 12) }); for (const [, e] of this.elos) if (!this.anfitriao || e.pronto) e.manda(s); }
     if (this.quadro % 6 === 0) { const S = new Set(L), F = []; for (const [i, c] of this.ents) if (!c.fantoche && !S.has(c)) { this.ents.delete(i); delete c.rd; F.push(i); } if (F.length) this.#diz({ t: 'fora', L: F }); }
     const ms = Math.round(agora() * 1000) >>> 0; if (!this.anfitriao) { this.#envia(this.elos.get(0), L, ms); return; } for (const [pid, e] of this.elos) if (e.pronto) this.#envia(e, L, ms, pid);
-    if ((this.tt -= PASSO) < 0) { this.tt = 3; const T = this.j.tempo; this.#diz({ t: 'tempo', dia: T.dia, h: +T.h.toFixed(3), caiu: !!f.mundo.titan.caiu }); }
+    if (!this.j.vis?.ativo && (this.tt -= PASSO) < 0) { /* no visualizador o relógio daqui é de mentira */ this.tt = 3; const T = this.j.tempo; this.#diz({ t: 'tempo', dia: T.dia, h: +T.h.toFixed(3), caiu: !!f.mundo.titan.caiu }); }
   }
   /** ao anfitrião vai tudo o que é meu; ao convidado, o que está perto dele a cada passo e o resto de tempos em tempos */
   #envia(elo, L, ms, pid = -1) {
