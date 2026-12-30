@@ -79,7 +79,7 @@
     <fieldset class="escolha" id="m-modo"><legend>Modo de jogo</legend></fieldset>
     <fieldset class="escolha" id="m-animal"><legend>Animal</legend></fieldset>
     <fieldset class="escolha" id="m-qualidade"><legend>Gráficos</legend></fieldset>
-    <div class="acoes"><button id="b-jogar" class="principal">Começar o dia</button><button id="b-loja">Loja de skins <span class="moedas"><svg class="moeda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7.5 13.2c2.6-2.6 6.4-2.6 9 0M8.6 10.4l1.2 1.5M12 9.8v1.8M15.4 10.4l-1.2 1.5"/></svg><b class="m-total">0</b></span></button><button id="b-missoes">Missões</button><button id="b-config2">Configurações</button><button id="b-controles">Controles</button><button id="b-diag">Diagnóstico</button></div>
+    <div class="acoes"><button id="b-jogar" class="principal">Começar</button><button id="b-loja">Loja de skins <span class="moedas"><svg class="moeda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7.5 13.2c2.6-2.6 6.4-2.6 9 0M8.6 10.4l1.2 1.5M12 9.8v1.8M15.4 10.4l-1.2 1.5"/></svg><b class="m-total">0</b></span></button><button id="b-missoes">Missões</button><button id="b-config2">Configurações</button><button id="b-controles">Controles</button><button id="b-diag">Diagnóstico</button></div>
   </div>
 </section>
 
@@ -102,9 +102,15 @@
       <fieldset class="escolha oculto" id="cr-sexo"><legend>Sexo</legend></fieldset>
       <fieldset class="escolha" id="cr-skin"><legend>Aparência</legend></fieldset>
     </div>
-    <button id="cr-entra" class="principal">Entrar no mundo</button>
+    <button id="cr-entra" class="principal">Escolher habitat</button>
   </div>
   <div class="criar-palco"><dl id="cr-dados"></dl><p id="cr-dica">Arraste para girar, use a pinça para aproximar</p><div class="opcoes" id="cr-poses" role="group" aria-label="Movimentos"></div></div>
+</section>
+
+<section id="habitat" class="oculto" aria-label="Escolher o habitat">
+  <header><button type="button" id="hb-volta">Voltar</button><div><h2>Onde você quer nascer?</h2><p id="hb-sub"></p></div></header>
+  <div class="hab-corpo"><canvas id="hb-mapa" aria-hidden="true"></canvas><div class="opcoes" id="hb-lista" role="group" aria-label="Habitats"></div></div>
+  <footer><p id="hb-nota"></p><button type="button" id="hb-vai" class="principal">Começar</button></footer>
 </section>
 
 <div id="pausa" class="modal oculto" role="dialog" aria-label="Jogo pausado"><div class="painel estreito"><h2>Pausado</h2><button class="principal" data-a="continuar">Continuar</button><button data-a="mapa">Mapa</button><button data-a="missoes">Missões</button><button data-a="loja" class="so-sobre">Loja de skins</button><button data-a="trocaPersonagem" class="so-rp">Trocar de personagem</button><button data-a="config">Configurações</button><button data-a="controles">Controles</button><button data-a="ocultar">Ocultar interface</button><button data-a="reposicionar">Voltar à margem inicial</button><button data-a="diag">Modo diagnóstico</button><button data-a="menu">Menu principal</button></div></div>

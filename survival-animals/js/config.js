@@ -1,6 +1,8 @@
 // SURVIVAL ANIMALS — configuração central
 export const VERSAO = 'Survival Animals 1.4';
 
+/** os Hypergigas são desbloqueados uma vez só, para os dois modos */
+export const PRECO_HYPERGIGA = 900;
 export const MODELOS = {
   sentinel: {
     arquivo: 'assets/modelos/sentinel.glb', bytes: 2613420, leve: 'assets/modelos/sentinel_leve.glb', bytesLeve: 869944,
@@ -66,10 +68,10 @@ export const MODELOS = {
     apoio: 0.800, apoioCorrida: 0.820, deitado: 0.606,
     exc: 0.90, latTras: 0.62, latFrente: 0.74, zTras: 0.03, zFrente: 0.03, abrePe: 6, abreMao: 14, baixaFrente: 0.06, giro: 0.60, pescocoNado: 0.12, emerso: 0.16,
   },
-  // segredo do Gargantula: só aparece para o jogador depois de ser encontrado
+  // Hypergiga: a classe dos gigantes, desbloqueada com moedas. Na natureza há um só, escondido no Gargantula
   orodormeu: {
-    arquivo: 'assets/modelos/orodormeu.glb', bytes: 2442836, leve: 'assets/modelos/orodormeu_leve.glb', bytesLeve: 788172, titan: true, segredo: true, temido: 2,
-    nome: 'Orodormeu Giganteus', curto: 'Orodormeu', detalhe: 'O maior animal do jogo: 30 toneladas · 16 m', olhos: [0.38, 0.80, 0.20], grupoMax: 2, garras: true, pressao: 170, comprimento: 16, kg: 7.33, kgMax: 30000, alfaExtra: 1, domExtra: 4, vida: 2500, vidaMax: 2500, dano: 260, danoMax: 350, hemorragia: 2.1,
+    arquivo: 'assets/modelos/orodormeu.glb', bytes: 2442836, leve: 'assets/modelos/orodormeu_leve.glb', bytesLeve: 788172, titan: true, classe: 'hypergiga', preco: PRECO_HYPERGIGA, goela: 2.6, jejum: 1.7, temido: 2,
+    nome: 'Orodormeu Giganteus', curto: 'Orodormeu', detalhe: 'O maior animal do jogo · 16 m, 30 toneladas', olhos: [0.38, 0.80, 0.20], grupoMax: 2, garras: true, pressao: 170, comprimento: 16, kg: 7.33, kgMax: 30000, alfaExtra: 1, domExtra: 4, vida: 2500, vidaMax: 2500, dano: 260, danoMax: 350, hemorragia: 2.1,
     anda: 0.92, corre: 2.15, nada: 1.25, nadaRapido: 2.7, agil: 0.62,
     apoio: 1.470, apoioCorrida: 1.500, deitado: 1.080,
     exc: 1.55, latTras: 0.98, latFrente: 1.02, zTras: 0.04, zFrente: 0.04, abrePe: 9, abreMao: 12, baixaFrente: 0.10, giro: 0.42, pescocoNado: 0.10, emerso: 0.30,
@@ -119,6 +121,7 @@ export const SKINS = {
   leao: { lum: 0.093, natural: 'radial-gradient(circle at 50% 45%, #a27a4c 0 34%, #7a4a22 40%, #2e1c12 78%)', cores: [{ id: 'branco', nome: 'Leão-branco', cor: '#e9dfcb', cor2: '#f6ecd8', tom: 0.62, forca: 0.95, tipo: 28 }, { id: 'atlas', nome: 'Juba-negra', cor: '#b98048', cor2: '#17100c', tom: 0.60, forca: 0.95, tipo: 28 }, { id: 'solar', nome: 'Sol nascente', cor: '#dc9a44', cor2: '#8f3a18', tom: 0.62, forca: 0.94, tipo: 28 }, { id: 'nemeia', nome: 'Leão de Nemeia', cor: '#d9a13a', cor2: '#f0601a', tipo: 37, tom: 0.60, forca: 0.975, preco: PRECO_ESPECIAL }] },
   parda: { lum: 0.110, natural: 'linear-gradient(180deg, #6b452a, #b4854f 55%, #e2cfae)', cores: [{ id: 'prata', nome: 'Prateada', cor: '#8a929c', cor2: '#e6e9ec', tom: 0.60, forca: 0.95, tipo: 29 }, { id: 'marfim', nome: 'Marfim', cor: '#e6d3b0', cor2: '#f7f0e2', tom: 0.64, forca: 0.94, tipo: 29 }, { id: 'pintada', nome: 'Pintada de filhote', cor: '#bd8a50', cor2: '#2a1a10', tom: 0.60, forca: 0.93, tipo: 30 }, { id: 'rajada', nome: 'Rajada', cor: '#b98a52', cor2: '#2c1c12', tipo: 32, tom: 0.60, forca: 0.94 }, { id: 'constelacao', nome: 'Constelação', cor: '#18204e', cor2: '#2a1c5c', tipo: 38, tom: 0.55, forca: 0.98, preco: PRECO_ESPECIAL }] },
   lobo: { lum: 0.063, natural: 'linear-gradient(180deg, #3b3835, #7d7467 55%, #a8896a)', cores: [{ id: 'artico', nome: 'Ártico', cor: '#e8ecef', cor2: '#ffffff', tom: 0.66, forca: 0.95, tipo: 29 }, { id: 'noturno', nome: 'Lobo-negro', cor: '#22232a', cor2: '#4b4d56', tom: 0.62, forca: 0.95, tipo: 29 }, { id: 'rubro', nome: 'Rubro', cor: '#a5562a', cor2: '#ecd9bd', tom: 0.60, forca: 0.93, tipo: 29 }, { id: 'raposo', nome: 'Raposo', cor: '#d2691e', cor2: '#f2ead8', tipo: 31, tom: 0.60, forca: 0.95 }, { id: 'fenrir', nome: 'Fenrir', cor: '#1b1e2a', cor2: '#c4d6ea', tipo: 36, tom: 0.60, forca: 0.975, preco: PRECO_ESPECIAL }] },
+  orodormeu: { lum: 0.085, natural: 'linear-gradient(180deg, #4b4540, #8d8377 60%, #c9bda6)', cores: [{ id: 'templo', nome: 'Templo Perdido', cor: '#8f8a7c', cor2: '#1fd6c0', tipo: 43, tom: 0.62, forca: 0.98, preco: PRECO_ESPECIAL }, { id: 'leviata', nome: 'Leviatã', cor: '#0d5a72', cor2: '#f08a3c', tipo: 44, tom: 0.62, forca: 0.99, preco: PRECO_SECRETA }, { id: 'horizonte', nome: 'Horizonte de Eventos', cor: '#1a1040', cor2: '#ff8a2c', tipo: 45, tom: 0.55, forca: 0.99, preco: PRECO_SECRETA }, { id: 'azulejo', nome: 'Azulejo Real', cor: '#eef2f7', cor2: '#1c3f9c', tipo: 46, tom: 0.80, forca: 0.99, preco: PRECO_SECRETA }] },
 };
 
 export const TEXTURAS = {

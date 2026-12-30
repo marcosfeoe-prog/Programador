@@ -40,7 +40,7 @@ export class Jogador {
   #morre(de, lado = 1) { this.boca?.larga(); this.boca?.para(); this.vivo = false; const e = this.e, q = de?.e, dx = q ? e.x - q.x : 0, dz = q ? e.z - q.z : 0, l = Math.hypot(dx, dz) || 1; this.anim.desossa(e, alturaEm, { x: dx / l, z: dz / l, f: 1.3, lado }); this.causa = de ? 'luta' : 'fome'; this.eventos.derrota?.(de); }
   /** come uma porção: mata a fome, cura e dá pontos de crescimento */
   alimenta(p, massa = p.massa ?? p.m?.cfg.massa ?? 1) {
-    const v = this.v, g = saciedade(massa, this.comprimento), h = this.hp, f0 = this.fase; v.fome = Math.min(1, v.fome + g); this.hp = Math.min(this.hpMax, this.hp + this.hpMax * g * 0.45); const pt = 30 * g * (v.calor < 0.25 ? 0.6 : 1) * (this.est.cresce === 'comida' ? 1.35 : 1); if (!this.rp) v.pts += pt; this.alvo_ = { ...porteDe(this.m.cfg, v.pts, this.alfa) }; this.eventos.comeu?.(p, this.hp - h, pt); if (this.fase > f0) { this.salva(); this.eventos.cresceu?.(this.fase); }
+    const v = this.v, g = saciedade(massa * (this.m.cfg.goela ?? 1), this.comprimento), h = this.hp, f0 = this.fase; v.fome = Math.min(1, v.fome + g); this.hp = Math.min(this.hpMax, this.hp + this.hpMax * g * 0.45); const pt = 30 * g * (v.calor < 0.25 ? 0.6 : 1) * (this.est.cresce === 'comida' ? 1.35 : 1); if (!this.rp) v.pts += pt; this.alvo_ = { ...porteDe(this.m.cfg, v.pts, this.alfa) }; this.eventos.comeu?.(p, this.hp - h, pt); if (this.fase > f0) { this.salva(); this.eventos.cresceu?.(this.fase); }
   }
   vitima(b) { this.combate = 8; if (b.tipo === 'croc') this.ultimo = b; }
   ameacado() { this.combate = Math.max(this.combate, 4); }
@@ -50,7 +50,7 @@ export class Jogador {
   atualiza(dt, ctl, tempo, jogando) {
     this._dt = dt; this.tHit += dt; this.combate = Math.max(0, this.combate - dt); if (!this.vivo) return; if (this.imune) this.sangra = null; else if (this.sangra && !sangra(this, dt, this.j.fauna)) return; if (!this.vitrine) this.#porte(false); const v = this.v, e = this.e;
     if (jogando && !this.imune) {
-      const corre = Math.abs(e.vel) > this.anim.vCorre * 0.6; v.fome = Math.max(0, v.fome - dt / 560 * (corre ? 1.7 : 1) * (this.anim.deitar > 0.7 ? 0.7 : 1));
+      const corre = Math.abs(e.vel) > this.anim.vCorre * 0.6; v.fome = Math.max(0, v.fome - dt / (560 * (this.m.cfg.jejum ?? 1)) * (corre ? 1.7 : 1) * (this.anim.deitar > 0.7 ? 0.7 : 1));
       // calor do corpo: sol aquece em terra; água e noite esfriam
       const agua = e.nadar > 0.4, sol = tempo.calor, alvo = tempo.deDia ? (agua ? 0.46 + 0.20 * sol : 0.52 + 0.48 * sol * (this.anim.deitar > 0.5 ? 1 : 0.8)) : agua ? 0.36 : 0.17; v.calor = amortece(v.calor, alvo, alvo > v.calor ? (agua ? 0.010 : 0.026) : 0.0085, dt);
       ctl.fator = (0.74 + 0.26 * suave(0.10, 0.42, v.calor)) * (0.80 + 0.20 * suave(0.02, 0.16, v.fome)) * (this.j.pressao?.peso ?? 1);

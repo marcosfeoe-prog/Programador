@@ -4,12 +4,13 @@
 // cresce em seis fases, forma par, faz a própria toca e, como alfa, reúne um bando que obedece a ordens. No Roleplay ela entra já na fase
 // escolhida, não passa fome e não perde nada ao cair.
 import { clamp, lerp, amortece, anguloCurto } from '../nucleo/util.js';
-import { alturaEm, mataEm } from '../mundo/relevo.js';
+import { alturaEm, mataEm, biomaEm } from '../mundo/relevo.js';
 import { colide, troncoPerto } from '../mundo/colisao.js';
 import { FASES_ONCA, PTS_SEGUNDO, progresso, ptsDaFase } from './crescimento.js';
 import { Tocas } from '../fauna/toca.js';
 import { TERRITORIOS } from '../fauna/navegacao.js';
 import { FERAS } from '../config.js';
+import { ORIGEM, habitatDe } from '../mundo/habitats.js';
 
 const emp = { x: 0, z: 0 }, nova = () => ({ pts: 0, fome: 0.75, sede: 0.75, dias: 0, par: false, crias: [], toca: null, sexo: 'M' });
 export class VidaOnca {
@@ -25,8 +26,8 @@ export class VidaOnca {
   /** controlador de mentira, com o que a câmera e o painel precisam ler */
   #proxy() { const o = this.o, e = { x: 0, y: 0, z: 0, rumo: 0, vel: 0, vy: 0, submerso: 0, nadar: 0 }; return { e, a: o.anim, m: { cfg: { comprimento: 3.1 }, info: { dorso: 0.3 }, escala: o.S }, meio: 'terra', prof: 0, oxigenio: 1 }; }
 
-  comeca({ rp = null, skin = null, especie = rp?.animal ?? 'onca' } = {}) {
-    const j = this.j, f = j.fauna, r = f.r; this.esp = especie; this.rp = rp; const v = this.v, B = TERRITORIOS.find((t) => t.nome === (f.mundo.berco[especie] ?? this.cfg.berco)), sul = especie === 'onca' ? 18 + r() * 60 : (r() - 0.5) * 60; this.nomeBerco = B.nome; let lar = null; for (let k = 0; k < 6 && !lar; k++) { lar = f.tocas.lugar(B.x + (r() - 0.5) * 60, B.z + sul, 40 + 14 * k); if (lar && ((especie === 'leao' && !f.nav.naSavana(lar.x, lar.z)) || (especie === 'lobo' && !f.nav.naSerra(lar.x, lar.z)))) lar = null; } lar ??= f.casaDe(especie, { x: B.x, z: B.z, r: 70 }) ?? { x: -60, z: 40 };
+  comeca({ rp = null, skin = null, especie = rp?.animal ?? 'onca', onde = null } = {}) {
+    const j = this.j, f = j.fauna, r = f.r; this.esp = especie; this.rp = rp; const v = this.v, fora = onde !== null && habitatDe(onde).id !== ORIGEM[especie], B = onde !== null ? TERRITORIOS[onde] : TERRITORIOS.find((t) => t.nome === (f.mundo.berco[especie] ?? this.cfg.berco)), sul = especie === 'onca' ? 18 + r() * 60 : (r() - 0.5) * 60; this.nomeBerco = B.nome; const H = onde !== null ? habitatDe(onde).id : null; let lar = null; for (let k = 0; k < 14 && !lar; k++) { lar = f.tocas.lugar(B.x + (r() - 0.5) * 60, B.z + (H ? (r() - 0.5) * 70 : sul), 40 + 14 * Math.min(k, 5)); if (lar && H && k < 12 && biomaEm(lar.x, lar.z) !== H) lar = null; if (lar && !fora && ((especie === 'leao' && !f.nav.naSavana(lar.x, lar.z)) || (especie === 'lobo' && !f.nav.naSerra(lar.x, lar.z)))) lar = null; } lar ??= (fora ? this.j.partida(onde) ?? f.nav.chao(r, { x: B.x, z: B.z, r: 70 }) ?? f.nav.mato(r, { x: B.x, z: B.z, r: 70 }) : f.casaDe(especie, { x: B.x, z: B.z, r: 70 })) ?? { x: -60, z: 40 };
     if (v.toca) lar = { x: v.toca.x, z: v.toca.z }; const o = (this.o = this.#nova({ sexo: v.sexo ?? 'M', lar: { ...lar, r: 60 }, pts: v.pts, tam: (v.sexo === 'F' ? (especie === 'leao' ? 0.88 : 0.94) : 1.0) * (rp?.tam ?? 1), skin, def: { humano: true } })); o.humano = true; o.nome = 'Você'; o.fixa = !!rp; o.ritmo = rp ? 0.3 : 1.15; o.lar = { ...lar, r: 60 };
     this.lar = lar; this.pais = null; this.obra = null; this.folego = 1; this.exausta = false; this.cont = { presas: 0, entregas: 0 }; this.ctl = this.#proxy(); this.tS = 5; this.fase = o.fase;
     const q = this.#livre(lar, 2.6); o.nasce(q.x, q.z); o.estado = 'humano'; o.e.rumo = !rp && o.fase < 2 ? q.a + Math.PI : q.a; /* o filhote começa olhando para a toca e a mãe */ o.fome = 1 - v.fome; o.sede = 1 - v.sede; o.hp = o.hpMax; o.submisso = 12;

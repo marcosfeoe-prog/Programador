@@ -261,7 +261,7 @@ export class CrocIA {
   /** fora da tela a animação não corre, mas o rugido continua sendo ouvido e tendo efeito */
   ruge() { if (this.ctl.semAnimacao) { this.f.rugido(this); return true; } return this.ctl.rugir(); }
   /** come uma porção: mata a fome, cura e faz crescer */
-  nutre(massa) { const g = saciedade(massa, this.comprimento), a = this.fase; this.fome = Math.max(0, this.fome - g * 1.6); this.hp = Math.min(this.hpMax, this.hp + this.hpMax * g * 0.4); if (this.fase < 4 || (this.fase === 4 && !this.grupo)) this.pts += 30 * g * 0.6; if (porteDe(this.m.cfg, this.pts).fase > a) this.f.cresceu(this, a + 1); }
+  nutre(massa) { const g = saciedade(massa * (this.m.cfg.goela ?? 1), this.comprimento), a = this.fase; this.fome = Math.max(0, this.fome - g * 1.6); this.hp = Math.min(this.hpMax, this.hp + this.hpMax * g * 0.4); if (this.fase < 4 || (this.fase === 4 && !this.grupo)) this.pts += 30 * g * 0.6; if (porteDe(this.m.cfg, this.pts).fase > a) this.f.cresceu(this, a + 1); }
   #morde() { if (!this.ctl.morder(this.mira)) return; if (this.ctl.semAnimacao) this.f.morde(this); else this.f.som('prepara', this); }
   #sol(dt) {
     const p = this.praia, e = this.e, n = this.ent; if (!p) { this.muda('patrulha'); return; }

@@ -10,8 +10,8 @@ export const portePeixe = (i) => PORTE[i] ?? 1;
 export class VidaPeixe {
   constructor(jogo) { this.j = jogo; this.o = null; this.eventos = {}; }
   get ativo() { return !!this.o; } get tipo() { return 'peixe'; } get bando() { return []; } get podeMandar() { return false; }
-  comeca({ rp }) {
-    const j = this.j, f = j.fauna, r = f.r, T = TERRITORIOS.find((t) => t.nome === (rp.animal === 'tubarao' ? 'Fossa do Amarelo' : 'Recife dos Corais')), S = portePeixe(rp.fase); this.rp = rp; let p = null; for (let k = 0; k < 12 && !p; k++) p = f.nav.mar(r, { x: T.x, z: T.z, r: T.r * (0.5 + 0.1 * k), prof: 3 }); p ??= f.nav.mar(r, { prof: 3 }) ?? { x: T.x, z: T.z };
+  comeca({ rp, onde = null }) {
+    const j = this.j, f = j.fauna, r = f.r, T = TERRITORIOS[onde] ?? TERRITORIOS.find((t) => t.nome === (rp.animal === 'tubarao' ? 'Fossa do Amarelo' : 'Recife dos Corais')), S = portePeixe(rp.fase); this.rp = rp; let p = null; for (let k = 0; k < 12 && !p && !T.mar; k++) p = f.nav.fundo(r, { x: T.x, z: T.z, r: T.r + 4 * k }); for (let k = 0; k < 12 && !p; k++) p = f.nav.mar(r, { x: T.x, z: T.z, r: T.r * (0.5 + 0.1 * k), prof: 3 }); p ??= f.nav.mar(r, { prof: 3 }) ?? { x: T.x, z: T.z };
     const o = (this.o = f.criaGigante(rp.animal, S, p)); o.humano = true; o.nome = 'Você'; o.fome = 0.2; o.estado = 'humano'; const G = o.fere.bind(o), v0 = o.hpMax; o.hpMax = Math.max(60, Math.round(v0 * (rp.fase > 5 ? 1.2 : 1))); o.hp = o.hpMax; o.reage = () => {}; o.vive = (dt) => this.#nada(dt);
     o.fere = (d, de, l) => { if (!o.vivo) return; G(Math.min(d, o.hpMax * 0.4), de, l); if (o.vivo) this.eventos.ferido?.(d, de); else this.eventos.morreu?.(de); }; this.lar = p; this.yA = -2; this.folego = 1; this.pulo = null; this.E = { f: 0, rumo: o.e.rumo, corre: false }; this.ctl = { e: { ...o.e }, a: o.anim, m: { cfg: { comprimento: o.c.comprimento }, info: { dorso: 0.1 * o.c.comprimento * 0.5 }, escala: S }, meio: 'mergulho', prof: 0, oxigenio: 1 }; this.#junto(); return true;
   }
