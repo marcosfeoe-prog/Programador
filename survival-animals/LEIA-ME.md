@@ -58,7 +58,7 @@ Até quatro aparelhos, todos no **mesmo Wi-Fi** ou no ponto de acesso de um dos 
 2. No outro celular: **Jogar com amigos**, **Entrar com código**, **Ler QR code**. Aparece um segundo QR code, a resposta.
 3. O anfitrião toca em **Ler QR code** e lê a resposta. Pronto. Repita para cada amigo.
 
-Se a câmera não abrir, use **Copiar código**, envie o texto por mensagem e cole no outro aparelho.
+Se o botão **Ler QR code** não aparecer, leia o QR code com a câmera do próprio celular, copie o texto e cole no jogo. Também dá para usar **Copiar código** e enviar por mensagem.
 
 **Pelo computador (sem códigos)**: rode `node servidor.js` e abra o endereço mostrado em cada aparelho. A sala criada em um aparece sozinha nos outros.
 
