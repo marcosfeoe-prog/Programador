@@ -43,7 +43,7 @@ export class Familia {
   }
   #podeCortejar() { return this.f.epoca && this.jog.fase >= 4 && !this.par && !this.ninho && this.jog.combate <= 0; }
   /** fêmea adulta da mesma espécie que aceita formar par */
-  candidato(alc = 400) { let m = null; for (const c of this.f.npcs) { if (!c.vivo || c.especie !== this.jog.especie || c.fase !== 4 || c.sexo !== 'F' || c.alfa || c.jeito === 'territorial' || c.def.filho || ['luta', 'fuga', 'ameaca'].includes(c.estado) || c.boca.ocupada) continue; const d = c.distancia(this.jog); if (d < alc && (!m || d < m.d)) m = { c, d }; } return m?.c ?? null; }
+  candidato(alc = 400) { let m = null; for (const c of this.f.npcs) { if (!c.vivo || c.gnome || c.dePessoa || c.pessoa || c.especie !== this.jog.especie || c.fase !== 4 || c.sexo !== 'F' || c.alfa || c.jeito === 'territorial' || c.def.filho || ['luta', 'fuga', 'ameaca'].includes(c.estado) || c.boca.ocupada) continue; const d = c.distancia(this.jog); if (d < alc && (!m || d < m.d)) m = { c, d }; } return m?.c ?? null; }
   #lugar() { const J = this.jog, e = J.e; if (e.nadar > 0.2 || Math.abs(e.vel) > 0.6) return false; const p = this.#frente(); return Ninhos.serve(p.x, p.z, 0.62 + J.m.cfg.comprimento * 0.075); }
   #frente() { const e = this.jog.e, d = this.jog.anim.centro + this.jog.anim.compPescoco + this.jog.m.cfg.comprimento * 0.20 * this.jog.S + 0.8; return { x: e.x + Math.sin(e.rumo) * d, z: e.z + Math.cos(e.rumo) * d }; }
 
@@ -56,7 +56,7 @@ export class Familia {
   }
   #pegaOvo(n) { const J = this.jog, o = this.f.ninhos.tiraOvo(n, J); if (o && J.boca.pega(o)) { J.guarda = true; this.eventos.roubou?.(n); } }
   comecaCorte(p) {
-    const J = this.jog; if (this.corte || this.par || !J.vivo || p.corte) return; { const c = p; this.vem = null; this.corte = { c, p: 0, longe: 0, rug: 2 }; J.emCorte = true; c.corte = { par: J, prox: 1.6 }; c.muda('corte', J); this.j.ctl.rugir(); this.eventos.corte?.(c); }
+    const J = this.jog; if (this.corte || this.par || !J.vivo || p.corte) return; this.f.rede?.toma(p); { const c = p; this.vem = null; this.corte = { c, p: 0, longe: 0, rug: 2 }; J.emCorte = true; c.corte = { par: J, prox: 1.6 }; c.muda('corte', J); this.j.ctl.rugir(); this.eventos.corte?.(c); }
   }
 
   atualiza(dt) {

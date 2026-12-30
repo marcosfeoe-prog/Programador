@@ -16,7 +16,7 @@ export class Boca {
   liga() { this.d.anim.mesaEv = (n, r, l) => this.#ev(n, r, l); }
   get ocupada() { return !!(this.carga || this.prato); }
   /** pode ser levada na boca? */
-  leva(b) { return !!b && !b.jogador && b.tipo !== 'onca' && !b.vivo && !b.fora && !b.naBoca && (b.miudo || b.comprimento <= this.d.comprimento * 0.62); }
+  leva(b) { return !!b && !b.jogador && !b.fantoche && b.tipo !== 'onca' && !b.vivo && !b.fora && !b.naBoca && (b.miudo || b.comprimento <= this.d.comprimento * 0.62); }
   get #perto() { return this.f.volumeEm(this.d.e.x, this.d.e.z); }
 
   /** prende a presa entre os dentes */
