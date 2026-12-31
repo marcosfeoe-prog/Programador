@@ -154,3 +154,10 @@ Segundo jogo do repositório: exploração em primeira pessoa pelos **Níveis 0,
 noturna, câmera térmica…), qualidade gráfica **Baixa, Média, Alta e Ultra** e
 controles feitos para **celular**. Com o servidor rodando (`npm start`), abra
 `http://localhost:8080/liminar/`. Detalhes em [`liminar/README.md`](liminar/README.md).
+
+# TOON BLAST! — FPS cartoon 5 contra 5 (pasta `toonblast/`)
+
+Tiroteio de tinta em primeira pessoa numa cidade de desenho animado: cinco
+personagens, cinco armas, 25 skins, bots com três dificuldades, loja, carreira e
+gravação local. Roda no PC e no celular. Com o servidor ligado, abra
+`http://localhost:8080/toonblast/`. Detalhes em [`toonblast/README.md`](toonblast/README.md).
