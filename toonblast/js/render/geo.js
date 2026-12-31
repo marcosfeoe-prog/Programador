@@ -36,17 +36,17 @@ export function rbox(w, h, d, r = 0.05, seg = 1) {
 // Cilindro com borda chanfrada (rt topo, rb base), eixo Y, centrado.
 export function cyl(rt, rb, h, seg = 16, bev = 0.02) {
   return memo(`cy${rt},${rb},${h},${seg},${bev}`, () => {
+    if (bev <= 0) return lathe([[0, -h / 2], [rb, -h / 2], [rt, h / 2], [0, h / 2]].filter((q, i, A) => !i || q[0] !== A[i - 1][0] || q[1] !== A[i - 1][1]), seg);
     const b = Math.min(bev, h / 2.01, Math.max(rt, rb) * 0.9), bt = Math.min(b, rt), bb = Math.min(b, rb);
     const pts = [[0, -h / 2], [Math.max(0, rb - bb), -h / 2]];
-    if (b > 0) { pts.push([rb - bb * 0.3, -h / 2 + bb * 0.3]); }
     pts.push([rb, -h / 2 + bb], [rt, h / 2 - bt]);
-    if (b > 0) { pts.push([rt - bt * 0.3, h / 2 - bt * 0.3]); }
     pts.push([Math.max(0, rt - bt), h / 2], [0, h / 2]);
     return lathe(pts, seg);
   });
 }
 // Revolução com normais que respeitam quinas (ângulo > 40° vira aresta viva).
 export function lathe(pts, seg = 16, sharp = 0.76) {
+  let ar = 0; for (let i = 0; i < pts.length - 1; i++) ar += (pts[i][0] + pts[i + 1][0]) * (pts[i + 1][1] - pts[i][1]); if (ar < 0) pts = pts.slice().reverse(); // sempre com a face para fora
   const P = [], N = [], I = [];
   const segN = [];
   for (let i = 0; i < pts.length - 1; i++) { const dx = pts[i + 1][0] - pts[i][0], dy = pts[i + 1][1] - pts[i][1], l = Math.hypot(dx, dy) || 1; segN.push([dy / l, -dx / l]); }
@@ -131,9 +131,14 @@ export function crease(g, cos = 0.6) {
     for (const j of map.get(key(i))) if (F[j].dot(f) > cos) a.addScaledVector(F[j], F[j].ar);
     a.normalize(); N[i * 3] = a.x; N[i * 3 + 1] = a.y; N[i * 3 + 2] = a.z;
   }
-  g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
-  g.deleteAttribute('uv');
-  return g;
+  // solda vértices idênticos (posição + normal) para devolver uma malha indexada
+  const seen = new Map(), P = [], Q = [], I = [];
+  for (let i = 0; i < n; i++) {
+    const h = `${key(i)},${Math.round(N[i * 3] * 50)},${Math.round(N[i * 3 + 1] * 50)},${Math.round(N[i * 3 + 2] * 50)}`; let k = seen.get(h);
+    if (k === undefined) { k = P.length / 3; seen.set(h, k); P.push(p.getX(i), p.getY(i), p.getZ(i)); Q.push(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]); } I.push(k);
+  }
+  for (let i = I.length - 3; i >= 0; i -= 3) if (I[i] === I[i + 1] || I[i + 1] === I[i + 2] || I[i] === I[i + 2]) I.splice(i, 3);
+  return mk(P, Q, I);
 }
 // Tubo com raio variável ao longo de pontos.
 export function tube(points, rad, seg = 16, radial = 8, close = true) {
@@ -206,7 +211,7 @@ export function mat4(p = [0, 0, 0], r = 0, s = 1, out = new THREE.Matrix4()) {
 
 // Lote: acumula peças e gera uma única BufferGeometry.
 export class Batch {
-  constructor() { this.P = []; this.N = []; this.O = []; this.C = []; this.M = []; this.U = []; this.I = []; this.n = 0; }
+  constructor() { this.P = []; this.N = []; this.O = []; this.C = []; this.M = []; this.U = []; this.I = []; this.n = 0; this.pc = []; }
   // o: {p, r, s, m(Matrix4), pat, mat, uv (escala), shade:[base,topo], ao, uvFn}
   add(g, color, o = {}, world) {
     const p = g.attributes.position, n = g.attributes.normal, on = outlineNormals(g), cnt = p.count;
@@ -239,6 +244,7 @@ export class Batch {
       this.M.push(mt, pat);
     }
     const ix = g.index, b = this.n, m = ix ? ix.count : cnt;
+    if (this.lod) { if (!g.boundingBox) g.computeBoundingBox(); const q = g.boundingBox, e = local.elements, d = [(q.max.x - q.min.x) * Math.hypot(e[0], e[1], e[2]), (q.max.y - q.min.y) * Math.hypot(e[4], e[5], e[6]), (q.max.z - q.min.z) * Math.hypot(e[8], e[9], e[10])].sort((x, y) => y - x); this.pc.push([this.I.length, m, Math.sqrt(d[0] * d[1])]); }
     for (let i = 0; i < m; i += 3) {
       const a = ix ? ix.getX(i) : i, e = ix ? ix.getX(i + 1) : i + 1, f = ix ? ix.getX(i + 2) : i + 2;
       flip ? this.I.push(b + a, b + f, b + e) : this.I.push(b + a, b + e, b + f);
@@ -246,6 +252,11 @@ export class Batch {
     this.n += cnt; return this;
   }
   build() {
+    let cut = null;
+    if (this.lod) { // peças grandes primeiro: de longe basta desenhar o começo do índice
+      const I = [], big = this.pc.sort((a, b) => b[2] - a[2]); cut = [0, 0, 0];
+      for (const [s, n, r] of big) { for (let i = s; i < s + n; i++) I.push(this.I[i]); cut[0] = I.length; if (r > 0.42) cut[1] = I.length; if (r > 1.0) cut[2] = I.length; } this.I = I;
+    }
     const g = new THREE.BufferGeometry(), A = (a, T, s, nz) => new THREE.BufferAttribute(new T(a), s, nz);
     g.setAttribute('position', A(this.P, Float32Array, 3));
     const q = (a) => { const r = new Int8Array(a.length); for (let i = 0; i < r.length; i++) r[i] = Math.round(a[i] * 127); return new THREE.BufferAttribute(r, 3, true); };
@@ -255,7 +266,7 @@ export class Batch {
     g.setAttribute('aMP', A(this.M, Uint8Array, 2, false));
     g.setAttribute('uv', A(this.U, Float32Array, 2));
     g.setIndex(new THREE.BufferAttribute(this.n > 65535 ? new Uint32Array(this.I) : new Uint16Array(this.I), 1));
-    g.computeBoundingSphere(); g.computeBoundingBox();
+    g.computeBoundingSphere(); g.computeBoundingBox(); g.userData.cut = cut;
     return g;
   }
 }
