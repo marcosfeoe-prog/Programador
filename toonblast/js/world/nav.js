@@ -55,7 +55,7 @@ export class Nav {
     }
     // folga: células coladas em parede custam mais
     this.tight = new Uint8Array(n); for (let a = 0; a < n; a++) { let m = 0; for (let d = 0; d < 8; d++) { const b = link[a * 8 + d]; if (b < 0 || drop[a * 8 + d]) m++; } this.tight[a] = m; }
-    this.g = new Float32Array(n); this.f = new Float32Array(n); this.from = new Int32Array(n); this.st = new Int32Array(n); this.stamp = 0; this.ok = new Uint8Array(n); this.heap = new Int32Array(n * 4); this.lane = new Float32Array(64 * 64);
+    this.g = new Float32Array(n); this.f = new Float32Array(n); this.from = new Int32Array(n); this.st = new Int32Array(n); this.stamp = 0; this.ok = new Uint8Array(n); this.done = new Int32Array(n); this.heap = new Int32Array(n * 5); this.key = new Float32Array(n * 5); this.tc = new Uint8Array(n); for (let a = 0; a < n; a++) this.tc[a] = (((this.x[a] + 100) / 13) & 15) | ((((this.z[a] + 90) / 11) & 15) << 4); this.lane = new Float32Array(64 * 64);
   }
   near(i, j, y, tol) { if (i < 0 || j < 0 || i >= NX || j >= NZ) return -1; const k = j * NX + i; let b = -1, bd = tol; for (let q = 0; q < this.count[k]; q++) { const a = this.first[k] + q, d = Math.abs(this.y[a] - y); if (d < bd) { bd = d; b = a; } } return b; }
   // Marca o que é alcançável a partir dos pontos de renascimento (ida E volta).
@@ -73,26 +73,32 @@ export class Nav {
     return best;
   }
   // A* com "gosto" por faixas do mapa (seed) para variar o caminho. avoid: [{x,z,r,k}]
-  path(ax, ay, az, bx, by, bz, seed = 0, vary = 0.8, avoid = null) {
-    const s = this.node(ax, ay, az), e = this.node(bx, by, bz); if (s < 0 || e < 0) return null;
-    const { g, f, from, st, link, drop, x: X, y: Y, z: Z, tight, heap } = this, id = ++this.stamp; let hn = 0;
-    const push = (a) => { let i = hn++; while (i > 0) { const p = (i - 1) >> 1; if (f[heap[p]] <= f[a]) break; heap[i] = heap[p]; i = p; } heap[i] = a; };
-    const pop = () => { const r = heap[0], a = heap[--hn]; let i = 0; for (;;) { let c = i * 2 + 1; if (c >= hn) break; if (c + 1 < hn && f[heap[c + 1]] < f[heap[c]]) c++; if (f[heap[c]] >= f[a]) break; heap[i] = heap[c]; i = c; } heap[i] = a; return r; };
-    const h = (a) => { const dx = Math.abs(X[a] - X[e]), dz = Math.abs(Z[a] - Z[e]), dy = Math.abs(Y[a] - Y[e]); return Math.max(dx, dz) + 0.41 * Math.min(dx, dz) + dy * 0.6; };
-    const taste = (a) => { const i = ((X[a] + 100) / 13) | 0, j = ((Z[a] + 90) / 11) | 0; let q = Math.sin(i * 127.1 + j * 311.7 + seed * 74.7) * 43758.5; q -= Math.floor(q); return q; };
-    g[s] = 0; f[s] = h(s); from[s] = -1; st[s] = id; push(s); let it = 0, end = -1;
-    while (hn && it++ < 26000) {
-      const a = pop(); if (a === e) { end = a; break; } if (g[a] < 0) continue; const ga = g[a];
+  path(...a) { return this.begin(...a) ? this.run(1e9) : null; }
+  // Busca fatiada: `begin` prepara, `run(n)` avança n nós. Devolve undefined
+  // enquanto procura, null se não há rota, ou a lista de nós.
+  begin(ax, ay, az, bx, by, bz, seed = 0, vary = 0.8, avoid = null) {
+    const s = this.node(ax, ay, az), e = this.node(bx, by, bz); this.end = e; this.hn = 0; if (s < 0 || e < 0) return false;
+    // "gosto" por região: cada bot prefere caminhos diferentes
+    const T = (this.taste ||= new Float32Array(256)); for (let i = 0; i < 256; i++) { const q = Math.sin((i & 15) * 127.1 + (i >> 4) * 311.7 + seed * 74.7) * 43758.5; T[i] = 1 + vary * (q - Math.floor(q)); }
+    this.hk = 1 + vary * 0.42; this.avoid = avoid; this.it = 0; const id = ++this.stamp; this.g[s] = 0; this.f[s] = 0; this.from[s] = -1; this.st[s] = id; this._push(s, 0); return true;
+  }
+  _push(a, k) { const { heap, key } = this; let i = this.hn++; if (i >= heap.length) { this.hn--; return; } while (i > 0) { const p = (i - 1) >> 1; if (key[p] <= k) break; heap[i] = heap[p]; key[i] = key[p]; i = p; } heap[i] = a; key[i] = k; }
+  _pop() { const { heap, key } = this, r = heap[0], n = --this.hn, a = heap[n], k = key[n]; let i = 0; for (;;) { let c = i * 2 + 1; if (c >= n) break; if (c + 1 < n && key[c + 1] < key[c]) c++; if (key[c] >= k) break; heap[i] = heap[c]; key[i] = key[c]; i = c; } heap[i] = a; key[i] = k; return r; }
+  run(max) {
+    const { g, from, st, done, link, drop, x: X, y: Y, z: Z, tight, tc, taste, avoid, hk } = this, id = this.stamp, e = this.end, ex = X[e], ey = Y[e], ez = Z[e];
+    while (this.hn && max-- > 0) {
+      const a = this._pop(); if (done[a] === id) continue; done[a] = id;
+      if (a === e) { const P = []; for (let q = e; q >= 0; q = from[q]) P.push(q); return P.reverse(); }
+      if (++this.it > 24000) return null; const ga = g[a], o = a * 8;
       for (let d = 0; d < 8; d++) {
-        const b = link[a * 8 + d]; if (b < 0) continue;
-        let w = d & 1 ? 1.414 : 1; w *= 1 + tight[b] * 0.11 + vary * taste(b); if (drop[a * 8 + d]) w += 2.5;
+        const b = link[o + d]; if (b < 0 || done[b] === id) continue;
+        let w = (d & 1 ? 1.414 : 1) * (taste[tc[b]] + tight[b] * 0.11); if (drop[o + d]) w += 2.5;
         if (avoid) for (const v of avoid) { const q = Math.hypot(X[b] - v.x, Z[b] - v.z); if (q < v.r) w += v.k * (1 - q / v.r); }
-        const n = ga + w; if (st[b] === id && n >= Math.abs(g[b])) continue;
-        st[b] = id; g[b] = n; f[b] = n + h(b); from[b] = a; push(b);
+        const n = ga + w; if (st[b] === id && n >= g[b]) continue;
+        st[b] = id; g[b] = n; from[b] = a; const dx = Math.abs(X[b] - ex), dz = Math.abs(Z[b] - ez); this._push(b, n + ((dx > dz ? dx + 0.41 * dz : dz + 0.41 * dx) / CELL + Math.abs(Y[b] - ey) * 0.6) * hk);
       }
     }
-    if (end < 0) return null;
-    const P = []; for (let a = end; a >= 0; a = from[a]) P.push(a); P.reverse(); return P;
+    return this.hn ? undefined : null;
   }
   // Dá para ir em linha reta de um ponto a um nó (sem parede nem buraco)?
   straight(x, y, z, b) {
