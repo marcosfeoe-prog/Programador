@@ -4,7 +4,7 @@ const KEY = 'toonblast.v1';
 const touch = typeof navigator !== 'undefined' && (navigator.maxTouchPoints > 1 || 'ontouchstart' in window) && !matchMedia('(any-pointer: fine)').matches;
 const fresh = () => ({ v: 1, name: 'Jogador', coins: 1000, xp: 0, level: 1, char: 'max', weapon: 'pop', owned: [], equip: {}, fav: [], seen: [], diff: 'normal',
   stats: { games: 0, wins: 0, losses: 0, draws: 0, k: 0, d: 0, a: 0, head: 0, best: 0, mvp: 0, time: 0, dmg: 0, shots: 0, hits: 0, coins: 0, chars: {}, weapons: {} }, hist: [],
-  set: { quality: '', sens: 1, adsSens: 0.75, tsens: 1, invY: false, fov: 75, assist: touch ? 0.6 : 0, auto: false, fps: 0, dyn: true, shake: true, bob: true, showFps: false, dmgNum: true, master: 0.8, music: 0.55, sfx: 0.9, mute: false, cross: 0, btn: 1, left: false } });
+  set: { quality: '', sens: 1, adsSens: 0.75, tsens: 1, invY: false, fov: 90, assist: touch ? 0.6 : 0, auto: false, fps: 0, dyn: true, shake: true, bob: true, showFps: false, dmgNum: true, master: 0.8, music: 0.55, sfx: 0.9, mute: false, cross: 0, btn: 1, left: false } });
 const merge = (a, b) => { for (const k in a) if (b && b[k] !== undefined && b[k] !== null) { if (a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) { if (typeof b[k] === 'object') { const e = Object.keys(a[k]).length === 0; if (e) a[k] = { ...b[k] }; else merge(a[k], b[k]); } } else if (typeof a[k] === typeof b[k] && Array.isArray(a[k]) === Array.isArray(b[k])) a[k] = b[k]; } return a; };
 
 export class Save {

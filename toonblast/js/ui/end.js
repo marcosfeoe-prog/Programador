@@ -1,0 +1,19 @@
+// Fim de partida: faixa de vitória/derrota, melhor da partida, placar e recompensas.
+import { h, ic, pop, wait } from './dom.js';
+import { CHARS, TEAM, levelXp } from '../core/config.js';
+import { ease, fmtNum, fmtTime } from '../core/util.js';
+
+export class End {
+  constructor(root, app) { this.app = app; this.big = h('div.big', { hidden: true }); this.root = h('div.end', { hidden: true }); root.append(this.big, this.root); }
+  banner(r) { const w = r.draw ? 'd' : r.won ? 'w' : 'l'; this.big.className = 'big ' + w; this.big.replaceChildren(h('div.bb', {}, h('b', {}, r.draw ? 'EMPATE!' : r.won ? 'VITÓRIA!' : 'DERROTA!'), h('span', {}, `${r.score.blue} × ${r.score.red}`))); this.big.hidden = false; pop(this.big, 'go'); }
+  hide() { this.big.hidden = true; this.root.hidden = true; this.id = (this.id || 0) + 1; }
+  async show(r, sv, board) {
+    const A = this.app, id = (this.id = (this.id || 0) + 1), m = r.mvp, c = CHARS[m.char], d = A.save.d; this.big.hidden = true; const rows = r.coins.map(([t, n]) => h('li', { class: 'wait' }, h('span', {}, t), h('b', {}, ic('coin'), '+' + n))), tot = h('b', {}, '0'), xpb = h('i'), xpt = h('span', {}, ''), lv = h('b.lv', {}, String(sv.before.level)); xpb.style.width = (sv.before.xp / levelXp(sv.before.level)) * 100 + '%';
+    const view = h('div.stagearea'); this.root.className = 'end ' + (r.draw ? 'd' : r.won ? 'w' : 'l'); this.root.replaceChildren(h('header.eh', {}, h('h1', {}, r.draw ? 'EMPATE' : r.won ? 'VITÓRIA' : 'DERROTA'), h('div.es', {}, h('b.blue', {}, String(r.score.blue)), h('span', {}, fmtTime(r.time)), h('b.red', {}, String(r.score.red)))), h('div.em', {}, view, h('div.mvp', { style: { '--c': TEAM[m.team].col } }, h('small', {}, ic('medal'), 'MELHOR DA PARTIDA'), h('b', {}, m.name), h('span', {}, `${c.name} · ${m.stats.k} eliminações · ${m.stats.a} assistências`), h('q', {}, c.win))),
+      h('div.er', {}, h('div.rew', {}, h('h3', {}, 'Recompensas'), h('ul', {}, rows), h('div.tot', {}, h('span', {}, 'Total'), ic('coin'), tot), h('div.xpr', {}, lv, h('div', {}, h('div.xb', {}, xpb), xpt))), h('div.board.in', {}, board), h('div.ea', {}, h('button.btn.go', { onclick: () => A.play() }, 'JOGAR DE NOVO'), h('button.btn.alt', { onclick: () => A.toMenu('shop') }, 'IR À LOJA'), h('button.btn.alt', { onclick: () => A.toMenu('home') }, 'MENU')))); this.root.hidden = false; A.stage.clear(); A.stage.reset(); A.stage.hero(m.char, { weapon: m.wp[0], skin: m.skins[m.wp[0]], emote: 'win', tint: m.team }); this.view = view; this.layout(); A.audio.voice(m.char, 'win');
+    const live = () => this.id === id && !this.root.hidden; await wait(500); let sum = 0; for (let i = 0; i < rows.length; i++) { if (!live()) return; rows[i].className = 'in'; A.audio.ui('coin'); const a = sum, b = (sum += r.coins[i][1]); await this.tween(260, (k) => { tot.textContent = fmtNum(Math.round(a + (b - a) * k)); }); await wait(90); } if (!live()) return; pop(tot);
+    let L = sv.before.level, X = sv.before.xp, left = r.xp; xpt.textContent = `+${r.xp} XP`; while (left > 0 && live()) { const n = levelXp(L), g = Math.min(left, n - X), a = X; await this.tween(Math.min(900, 250 + g * 1.4), (k) => { xpb.style.width = ((a + g * k) / n) * 100 + '%'; }); left -= g; X += g; if (X >= n) { X = 0; L++; lv.textContent = L; pop(lv); A.audio.ui('level'); A.toast(`Subiu para o nível ${L}!`); xpb.style.width = '0%'; } } if (live()) xpt.textContent = `+${r.xp} XP · nível ${d.level}`;
+  }
+  tween(ms, f) { return new Promise((r) => { const t0 = performance.now(); const s = () => { const k = Math.min(1, (performance.now() - t0) / ms); f(ease.out(k)); k < 1 ? requestAnimationFrame(s) : r(); }; s(); }); }
+  layout() { if (this.root.hidden || !this.view) return; const r = this.view.getBoundingClientRect(); if (r.width > 10) this.app.stage.area(r.left, r.top, r.width, r.height * 0.96); }
+}
