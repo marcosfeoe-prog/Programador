@@ -3,11 +3,14 @@
 import * as THREE from 'three';
 
 const cache = new Map();
-const memo = (key, fn) => { let g = cache.get(key); if (!g) { g = fn(); cache.set(key, g); } return g; };
+// Detalhe do cenário: menos segmentos nas qualidades baixas (o contorno e as cores seguram o estilo).
+export const DET = { k: 1 };
+const S = (n, m = 6) => (DET.k < 1 ? Math.min(n, Math.max(m, Math.round(n * DET.k))) : n);
+const memo = (key, fn) => { if (DET.k < 1) key += '@' + DET.k; let g = cache.get(key); if (!g) { g = fn(); cache.set(key, g); } return g; };
 
 // Caixa com cantos arredondados.
 export function rbox(w, h, d, r = 0.05, seg = 1) {
-  r = Math.min(r, w / 2 - 1e-4, h / 2 - 1e-4, d / 2 - 1e-4);
+  r = Math.min(r, w / 2 - 1e-4, h / 2 - 1e-4, d / 2 - 1e-4); if (DET.k < 1 && r < (DET.k < 0.7 ? 0.075 : 0.032)) r = 0;
   return memo(`rb${w.toFixed(3)},${h.toFixed(3)},${d.toFixed(3)},${r.toFixed(3)},${seg}`, () => {
     if (r <= 0.0015) return new THREE.BoxGeometry(w, h, d);
     const n = seg * 2 + 1;
@@ -35,6 +38,7 @@ export function rbox(w, h, d, r = 0.05, seg = 1) {
 }
 // Cilindro com borda chanfrada (rt topo, rb base), eixo Y, centrado.
 export function cyl(rt, rb, h, seg = 16, bev = 0.02) {
+  if (DET.k < 1) { seg = S(seg); if (bev < 0.04) bev = 0; }
   return memo(`cy${rt},${rb},${h},${seg},${bev}`, () => {
     if (bev <= 0) return lathe([[0, -h / 2], [rb, -h / 2], [rt, h / 2], [0, h / 2]].filter((q, i, A) => !i || q[0] !== A[i - 1][0] || q[1] !== A[i - 1][1]), seg);
     const b = Math.min(bev, h / 2.01, Math.max(rt, rb) * 0.9), bt = Math.min(b, rt), bb = Math.min(b, rb);
@@ -46,6 +50,7 @@ export function cyl(rt, rb, h, seg = 16, bev = 0.02) {
 }
 // Revolução com normais que respeitam quinas (ângulo > 40° vira aresta viva).
 export function lathe(pts, seg = 16, sharp = 0.76) {
+  seg = S(seg, 8);
   let ar = 0; for (let i = 0; i < pts.length - 1; i++) ar += (pts[i][0] + pts[i + 1][0]) * (pts[i + 1][1] - pts[i][1]); if (ar < 0) pts = pts.slice().reverse(); // sempre com a face para fora
   const P = [], N = [], I = [];
   const segN = [];
@@ -72,15 +77,15 @@ export function mk(P, N, I, UV) {
   if (!N) g.computeVertexNormals();
   return g;
 }
-export const sph = (r, a = 14, b = 10) => memo(`sp${r},${a},${b}`, () => new THREE.SphereGeometry(r, a, b));
-export const torus = (R, r, a = 18, b = 8, arc = Math.PI * 2) => memo(`to${R},${r},${a},${b},${arc}`, () => new THREE.TorusGeometry(R, r, b, a, arc));
-export const caps = (r, l, a = 10, b = 5) => memo(`cp${r},${l},${a},${b}`, () => new THREE.CapsuleGeometry(r, l, b, a));
+export const sph = (r, a = 14, b = 10) => memo(`sp${r},${a},${b}`, () => new THREE.SphereGeometry(r, S(a, 7), S(b, 5)));
+export const torus = (R, r, a = 18, b = 8, arc = Math.PI * 2) => memo(`to${R},${r},${a},${b},${arc}`, () => new THREE.TorusGeometry(R, r, S(b, 4), S(a, 9), arc));
+export const caps = (r, l, a = 10, b = 5) => memo(`cp${r},${l},${a},${b}`, () => new THREE.CapsuleGeometry(r, l, S(b, 3), S(a, 6)));
 export const plane = (w, h, a = 1, b = 1) => memo(`pl${w},${h},${a},${b}`, () => new THREE.PlaneGeometry(w, h, a, b));
 
 // Extrusão com chanfro redondo de um contorno 2D, centrada em Z. O recuo do
 // chanfro colapsa arestas que inverteriam, então nunca abre buracos nas quinas.
 export function ext(pts, depth, bev = 0.02, bseg = 2, curve = 6) {
-  bev = Math.min(bev, depth / 2.02);
+  bev = Math.min(bev, depth / 2.02); if (DET.k < 1) { bseg = 1; curve = S(curve, 3); }
   const s = pts instanceof THREE.Shape ? pts : shape(pts.map((p) => [p[0], p[1], Math.max(p[2] || 0, bev * 0.7)]));
   let C = s.getPoints(curve).filter((p, i, A) => { const q = A[(i + A.length - 1) % A.length]; return Math.hypot(p.x - q.x, p.y - q.y) > 1e-5; });
   if (THREE.ShapeUtils.area(C) < 0) C = C.reverse();
@@ -142,7 +147,7 @@ export function crease(g, cos = 0.6) {
 }
 // Tubo com raio variável ao longo de pontos.
 export function tube(points, rad, seg = 16, radial = 8, close = true) {
-  const cv = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
+  seg = S(seg, 5); radial = S(radial, 5); const cv = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
   const fr = cv.computeFrenetFrames(seg, false), P = [], N = [], I = [], v = new THREE.Vector3();
   const R = typeof rad === 'function' ? rad : () => rad;
   for (let i = 0; i <= seg; i++) {

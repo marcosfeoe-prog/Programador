@@ -41,7 +41,7 @@ gl_FragColor=vec4(c,1.);
     const m2 = new THREE.Mesh(B.build(), toon({ pat: true })); g.add(m2);
   }
   clouds(g, q) {
-    const geo = new Batch().add(sph(1, 18, 12), '#ffffff', { shade: [0.0 + 0.86, 1.04] }).build(), r = rng(21), L = []; this.cl = [];
+    const geo = new Batch().add(sph(1, q.i > 1 ? 18 : 12, q.i > 1 ? 12 : 8), '#ffffff', { shade: [0.0 + 0.86, 1.04] }).build(), r = rng(21), L = []; this.cl = [];
     const n = q.i > 1 ? 15 : 11; for (let i = 0; i < n; i++) { const a = (i / n) * TAU + r.r(-0.12, 0.12), R = r.r(300, 470), k = r.r(16, 30), y = r.r(74, 150), c = { a, R, y, k, p: [] }; const m = 6 + r.i(0, 3); for (let j = 0; j < m; j++) { const u = (j / (m - 1)) * 2 - 1, s = k * (0.95 - 0.55 * Math.abs(u) ** 1.4) * r.r(0.8, 1.1); c.p.push([u * k * 2.1, s * 0.55 + r.r(0, k * 0.16), r.r(-0.4, 0.4) * k, s]); } for (let j = 0; j < 2; j++) c.p.push([r.r(-0.6, 0.6) * k, k * r.r(0.85, 1.1), r.r(-0.3, 0.3) * k, k * r.r(0.5, 0.7)]); this.cl.push(c); L.push(...c.p); }
     this.cm = new THREE.InstancedMesh(geo, (this.cmat = toon({ noFog: true, plight: false, rim: 0 })), L.length); this.cm.frustumCulled = false; this.cmat.uniforms.uTint.value.setRGB(1.05, 1.02, 1.02); g.add(this.cm); this.co = new THREE.InstancedMesh(geo, outline({ max: 2, w: 1.1 }), L.length); this.co.frustumCulled = false; this.co.material.uniforms.uFogR = { value: new THREE.Vector2(1e5, 2e5) }; this.co.material.uniforms.uOut.value.setRGB(0.62, 0.36, 0.52); this.co.material.uniforms.uOutA.value = 1; g.add(this.co); this.step(0);
   }

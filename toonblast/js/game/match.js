@@ -110,7 +110,7 @@ export class Match {
   }
   finish() {
     if (this.state !== 'play') return; this.state = 'over'; const s = this.score, win = s.blue === s.red ? null : s.blue > s.red ? 'blue' : 'red'; const rank = this.actors.slice().sort((a, b) => b.stats.score - a.stats.score || b.stats.k - a.stats.k || a.stats.d - b.stats.d); const top = rank[0], mvp = win ? rank.find((a) => a.team === win && a.stats.score >= top.stats.score * 0.999) || top : top;
-    const m = this.me, w = win === m.team, k = m.stats, isM = mvp === m, R = REWARD; const coins = [[w ? 'Vitória' : win ? 'Participação' : 'Empate', w ? R.win : win ? R.lose : R.draw], [`${k.k} eliminações`, k.k * R.kill], [`${k.a} assistências`, k.a * R.assist]]; if (isM) coins.push(['Melhor da partida', R.mvp]);
+    const m = this.me, w = win === m.team, k = m.stats, isM = mvp === m, R = REWARD; const coins = [[w ? 'Vitória' : win ? 'Participação' : 'Empate', w ? R.win : win ? R.lose : R.draw], [`${k.k} ${k.k === 1 ? 'eliminação' : 'eliminações'}`, k.k * R.kill], [`${k.a} ${k.a === 1 ? 'assistência' : 'assistências'}`, k.a * R.assist]]; if (isM) coins.push(['Melhor da partida', R.mvp]);
     const xp = (w ? R.xpWin : R.xpLose) + k.k * R.xpKill + k.a * R.xpAssist + k.head * R.xpHead; this.result = { win, won: w, draw: !win, mvp, rank, coins, total: coins.reduce((a, c) => a + c[1], 0), xp, score: { ...s }, stats: { ...k }, time: this.t }; this.overT = 0; this.ui.over(this.result);
   }
 

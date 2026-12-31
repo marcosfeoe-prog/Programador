@@ -5,7 +5,7 @@ import { Colliders } from './collision.js';
 import { Nav } from './nav.js';
 import { Builder, SignAtlas, CH, flipG, dbl } from './build.js';
 import { P } from './props.js';
-import { Batch, rbox, cyl, lathe, sph, torus, blob, surf, tube, plane, mk, ext } from '../render/geo.js';
+import { DET, Batch, rbox, cyl, lathe, sph, torus, blob, surf, tube, plane, mk, ext } from '../render/geo.js';
 import { toon, outline, MAT, U } from '../render/toon.js';
 import { PAT } from '../render/patterns.js';
 import { waterMat, jetMat, adMat, adAtlas } from './water.js';
@@ -27,7 +27,7 @@ export class World {
     };
   }
   *build() { // cada etapa devolve o texto da tela de carregamento
-    const B = (this.B = new Builder(this.col, this.atlas));
+    DET.k = [0.6, 0.8, 1, 1][this.q.i ?? 2]; const B = (this.B = new Builder(this.col, this.atlas));
     ground(B); yield ['Pavimentando ruas', 0.08];
     plaza(B, this); yield ['Ligando o chafariz', 0.14];
     market(B, this); yield ['Abastecendo o mercado', 0.24];
@@ -40,7 +40,7 @@ export class World {
     northRow(B, this); yield ['Regando as plantas', 0.78];
     beach(B, this); yield ['Penteando a areia', 0.84];
     streets(B, this); yield ['Estacionando os carros', 0.88];
-    this.bake(); yield ['Pendurando placas', 0.93];
+    this.bake(); DET.k = 1; yield ['Pendurando placas', 0.93];
     for (const v of this.nav.build((x, z) => x > BOUND.x0 && x < BOUND.x1 && z > BOUND.z0 && z < BOUND.z1)) yield ['Desenhando atalhos', 0.93 + v * 0.06];
     const s = [...this.spawns.blue, ...this.spawns.red].map((p) => [p[0], p[1], p[2]]); this.nav.flood(s);
     yield ['Tudo pronto', 1];
@@ -50,7 +50,7 @@ export class World {
     const tex = this.atlas.texture(); this.signMat = toon({ map: tex, masked: true });
     for (const [, b] of B.ch) {
       if (!b.n) continue; const geo = b.build(), m = new THREE.Mesh(geo, main); m.castShadow = b.L !== 'g'; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m);
-      let o = null; if (b.L !== 'g') { o = new THREE.Mesh(geo, line); o.matrixAutoUpdate = false; group.add(o); }
+      let o = null; if (b.L !== 'g') { const og = new THREE.BufferGeometry(); og.index = geo.index; og.attributes = geo.attributes; og.boundingSphere = geo.boundingSphere; og.boundingBox = geo.boundingBox; o = new THREE.Mesh(og, line); o.matrixAutoUpdate = false; group.add(o); }
       this.chunks.push({ m, o, L: b.L, box: geo.boundingBox, cut: geo.userData.cut });
     }
     const sg = new THREE.Mesh(B.sign.build(), this.signMat); sg.receiveShadow = true; group.add(sg);
@@ -59,35 +59,41 @@ export class World {
   // Objetos interativos: caixas, barris, placas que balançam, telões.
   dyn() {
     const { group } = this, mm = (geo, n, mat, sh = true) => { const m = new THREE.InstancedMesh(geo, mat, n); m.castShadow = sh; m.receiveShadow = true; m.frustumCulled = false; group.add(m); return m; };
-    let b = new Batch(); const T = PAT.PLANK;
-    b.add(rbox(0.98, 0.98, 0.98, 0.04), '#e0a35c', { pat: T, uv: 1.05 });
-    for (const s of [-1, 1]) { for (const u of [-1, 1]) { b.add(rbox(1.08, 0.16, 0.1, 0.02), '#b9733a', { p: [0, u * 0.46, s * 0.49], pat: T }); b.add(rbox(0.16, 1.08, 0.1, 0.02), '#b9733a', { p: [u * 0.46, 0, s * 0.49], pat: T }); b.add(rbox(0.1, 0.16, 1.08, 0.02), '#b9733a', { p: [s * 0.49, u * 0.46, 0], pat: T }); b.add(rbox(0.1, 1.08, 0.16, 0.02), '#b9733a', { p: [s * 0.49, 0, u * 0.46], pat: T }); } b.add(rbox(1.15, 0.15, 0.07, 0.02), '#c98548', { p: [0, 0, s * 0.49], r: [0, 0, 0.78], pat: T }); b.add(rbox(0.07, 0.15, 1.15, 0.02), '#c98548', { p: [s * 0.49, 0, 0], r: [0.78, 0, 0], pat: T }); }
-    const cg = b.build(), n = this.crates.length; this.crateM = mm(cg, n, this.mat); this.crateO = mm(cg, n, this.line, false);
-    b = new Batch(); b.add(lathe([[0, -0.52], [0.36, -0.52], [0.38, -0.46], [0.36, -0.4], [0.395, -0.16], [0.42, -0.13], [0.395, -0.1], [0.395, 0.1], [0.42, 0.13], [0.395, 0.16], [0.36, 0.4], [0.38, 0.46], [0.36, 0.52], [0.3, 0.52], [0.29, 0.47], [0, 0.47]], 18), '#ffffff', { mat: GL });
-    b.add(cyl(0.402, 0.402, 0.2, 18, 0.01), '#e9e9f4', { colorFn: () => '#dcdce8' }); for (let i = 0; i < 5; i++) { const a = i * 1.256; b.add(sph(0.09, 8, 6), '#ffffff', { p: [Math.cos(a) * 0.36, 0.28 - (i % 3) * 0.1, Math.sin(a) * 0.36], s: [1, 1.7, 1], mat: GL }); } b.add(cyl(0.07, 0.07, 0.06, 8), '#5a4a78', { p: [0.16, 0.5, 0] });
-    const bg = b.build(), k = this.barrels.length; this.barM = mm(bg, k, this.mat); this.barO = mm(bg, k, this.line, false);
-    const C = new THREE.Color(); this.barrels.forEach((o, i) => this.barM.setColorAt(i, C.set(o.color).convertLinearToSRGB()));
-    this.crates.forEach((o, i) => this.place(this.crateM, this.crateO, i, o, 0.55)); this.barrels.forEach((o, i) => this.place(this.barM, this.barO, i, o, 0.52));
+    const T = PAT.PLANK, G = GL, C = new THREE.Color();
+    // cada tipo tem um modelo de perto e outro simples, para longe
+    const crate = (hi) => { const b = new Batch(), bx = hi ? rbox : (w, h, d) => new THREE.BoxGeometry(w, h, d); b.add(bx(0.98, 0.98, 0.98, 0.04), '#e0a35c', { pat: T, uv: 1.05 });
+      for (const s of [-1, 1]) { for (const u of [-1, 1]) { b.add(bx(1.08, 0.16, 0.1, 0.02), '#b9733a', { p: [0, u * 0.46, s * 0.49], pat: T }); b.add(bx(0.16, 1.08, 0.1, 0.02), '#b9733a', { p: [u * 0.46, 0, s * 0.49], pat: T }); b.add(bx(0.1, 0.16, 1.08, 0.02), '#b9733a', { p: [s * 0.49, u * 0.46, 0], pat: T }); b.add(bx(0.1, 1.08, 0.16, 0.02), '#b9733a', { p: [s * 0.49, 0, u * 0.46], pat: T }); } b.add(bx(1.15, 0.15, 0.07, 0.02), '#c98548', { p: [0, 0, s * 0.49], r: [0, 0, 0.78], pat: T }); b.add(bx(0.07, 0.15, 1.15, 0.02), '#c98548', { p: [s * 0.49, 0, 0], r: [0.78, 0, 0], pat: T }); } return b.build(); };
+    const barrel = (hi) => { const b = new Batch(), n = hi ? 18 : 9; b.add(lathe(hi ? [[0, -0.52], [0.36, -0.52], [0.38, -0.46], [0.36, -0.4], [0.395, -0.16], [0.42, -0.13], [0.395, -0.1], [0.395, 0.1], [0.42, 0.13], [0.395, 0.16], [0.36, 0.4], [0.38, 0.46], [0.36, 0.52], [0.3, 0.52], [0.29, 0.47], [0, 0.47]] : [[0, -0.52], [0.37, -0.52], [0.4, -0.13], [0.4, 0.13], [0.37, 0.52], [0.29, 0.48], [0, 0.47]], n), '#ffffff', { mat: G }); b.add(cyl(0.402, 0.402, 0.2, n, hi ? 0.01 : 0), '#e9e9f4', { colorFn: () => '#dcdce8' }); if (hi) { for (let i = 0; i < 5; i++) { const a = i * 1.256; b.add(sph(0.09, 8, 6), '#ffffff', { p: [Math.cos(a) * 0.36, 0.28 - (i % 3) * 0.1, Math.sin(a) * 0.36], s: [1, 1.7, 1], mat: G }); } b.add(cyl(0.07, 0.07, 0.06, 8), '#5a4a78', { p: [0.16, 0.5, 0] }); } return b.build(); };
+    this.kits = [[crate, this.crates, 0.55], [barrel, this.barrels, 0.52]].map(([f, items, h]) => ({ items, h, lod: [true, false].map((hi) => { const g = f(hi), m = mm(g, items.length, this.mat), o = mm(g, items.length, this.line, false); o.instanceMatrix = m.instanceMatrix; return { m, o, n: 0 }; }) }));
+    for (const o of this.barrels) { C.set(o.color).convertLinearToSRGB(); o.rgb = [C.r, C.g, C.b]; } for (const k of this.kits) for (const o of k.items) this.place(o);
+    for (const { m } of this.kits[1].lod) m.setColorAt(0, C);
     for (const s of this.signs) { const geo = s.b.build(), g = new THREE.Group(); g.position.set(s.x, s.y, s.z); g.rotation.y = s.yaw; const i = new THREE.Group(); g.add(i); const m = new THREE.Mesh(geo, this.signMat), o = new THREE.Mesh(geo, this.line); m.castShadow = true; i.add(m, o); group.add(g); s.g = i; s.b = null; s.sp = new Spring(26, 1.6); s.sq = new Spring(260, 9); }
     const ads = adAtlas(this.q.btex); for (const s of this.boards) { const m = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), adMat(ads, s.i)); m.position.set(s.x, s.y, s.z); m.rotation.y = s.yaw; group.add(m); s.m = m; }
     for (const w of this.waters || []) group.add(w);
   }
-  place(m, o, i, it, h, s = 1) { const M = (this._m ||= new THREE.Matrix4()), Q = (this._q ||= new THREE.Quaternion()), V = (this._v ||= new THREE.Vector3()), K = (this._k ||= new THREE.Vector3()), E = (this._e ||= new THREE.Euler()); const w = it.wob || 0; Q.setFromEuler(E.set(w * 0.12 * Math.sin(this.t * 40), it.yaw, w * 0.12 * Math.cos(this.t * 47))); M.compose(V.set(it.x, it.y + h * s, it.z), Q, K.set(s * (1 + w * 0.12), s * (1 - w * 0.1), s * (1 + w * 0.12))); m.setMatrixAt(i, M); o.setMatrixAt(i, M); m.instanceMatrix.needsUpdate = o.instanceMatrix.needsUpdate = true; }
+  place(it, s = 1) { const Q = (this._q ||= new THREE.Quaternion()), V = (this._v ||= new THREE.Vector3()), K = (this._k ||= new THREE.Vector3()), E = (this._e ||= new THREE.Euler()), w = it.wob || 0, h = it.t === 'crate' ? 0.55 : 0.52; Q.setFromEuler(E.set(w * 0.12 * Math.sin(this.t * 40), it.yaw, w * 0.12 * Math.cos(this.t * 47))); (it.M ||= new THREE.Matrix4()).compose(V.set(it.x, it.y + h * s, it.z), Q, K.set(s * (1 + w * 0.12), s * (1 - w * 0.1), s * (1 + w * 0.12))); it.s = s; }
+  // só o que aparece na tela vai para a placa de vídeo
+  fill(cam, c) {
+    const F = (this._f ||= new THREE.Frustum()), P = (this._p ||= new THREE.Matrix4()), S = (this._s ||= new THREE.Sphere(new THREE.Vector3(), 3)), near = [9, 16, 28, 45][this.q.i ?? 2] * (this.zoom || 1); if (c) F.setFromProjectionMatrix(P.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
+    for (const k of this.kits) { for (const l of k.lod) l.n = 0; for (const o of k.items) { if (o.s < 0.005) continue; if (c && !F.intersectsSphere((S.center.set(o.x, o.y + 0.5, o.z), S))) continue; const l = k.lod[Math.hypot(o.x - cam.x, o.z - cam.z) < near ? 0 : 1]; o.M.toArray(l.m.instanceMatrix.array, l.n * 16); if (o.rgb) l.m.instanceColor.array.set(o.rgb, l.n * 3); l.n++; }
+      for (const l of k.lod) { l.m.count = l.o.count = l.n; l.m.visible = l.o.visible = l.n > 0; if (l.n) { l.m.instanceMatrix.needsUpdate = true; if (l.m.instanceColor) l.m.instanceColor.needsUpdate = true; } } }
+  }
   addCrate(x, y, z, yaw = 0) { const o = { t: 'crate', x, y, z, yaw, hp: 60, on: true, i: this.crates.length, back: 0, wob: 0 }; o.col = this.col.box(x, y + 0.55, z, 1.08, 1.1, 1.08, yaw, { crate: o, cl: '#d99b57' }); this.crates.push(o); return o; }
   addBarrel(x, y, z, color) { const o = { t: 'barrel', x, y, z, yaw: x * 3, hp: 34, on: true, i: this.barrels.length, back: 0, wob: 0, color }; o.col = this.col.cyl(x, y, z, 0.42, 1.04, { barrel: o, cl: color }); this.barrels.push(o); return o; }
-  setItem(o, on) { o.on = on; o.col.on = on; const c = o.t === 'crate'; this.place(c ? this.crateM : this.barM, c ? this.crateO : this.barO, o.i, o, c ? 0.55 : 0.52, on ? 1 : 0); if (on) { o.hp = c ? 60 : 34; o.grow = 0.0001; } }
+  setItem(o, on) { o.on = on; o.col.on = on; const c = o.t === 'crate'; this.place(o, on ? 1 : 0); if (on) { o.hp = c ? 60 : 34; o.grow = 0.0001; } }
   addSign(x, y, z, yaw, w, h, uv, frame) { const b = new Batch(); b.add(rbox(w + 0.18, h + 0.18, 0.1, 0.05), frame, { p: [0, -h / 2 - 0.35, 0], mat: GL }); b.add(plane(w, h), '#fff', { p: [0, -h / 2 - 0.35, 0.056], uvRect: uv, mat: 0 }); b.add(plane(w, h), '#fff', { p: [0, -h / 2 - 0.35, -0.056], r: Math.PI, uvRect: uv, mat: 0 }); for (const s of [-1, 1]) b.add(cyl(0.02, 0.02, 0.36, 6), '#4a3478', { p: [s * w * 0.36, -0.13, 0], mat: GL }); const o = { x, y, z, yaw, b, w, h }; o.col = this.col.box(x, y - h / 2 - 0.35, z, w, h, 0.14, yaw, { sign: o, pass: true, see: true, cl: frame }); this.signs.push(o); return o; }
   hitSign(s, dirx, dirz, k) { const f = dirx * Math.sin(s.yaw) + dirz * Math.cos(s.yaw); s.sp.kick(-Math.sign(f || 1) * k); s.sq.kick(k * 0.6); }
-  update(dt, cam, near) {
-    this.t += dt; const qi = this.q.i ?? 2, dD = [50, 80, 120, 175][qi], dL = [70, 110, 220, 600][qi], d1 = [16, 28, 46, 80][qi], d2 = [42, 68, 105, 190][qi];
-    for (const c of this.chunks) { const b = c.box, dx = Math.max(b.min.x - cam.x, 0, cam.x - b.max.x), dz = Math.max(b.min.z - cam.z, 0, cam.z - b.max.z), d = Math.hypot(dx, dz) / (this.zoom || 1); if (c.cut) { const k = c.cut[d < d1 ? 0 : d < d2 ? 1 : 2], g = c.m.geometry; if (g.drawRange.count !== k) g.setDrawRange(0, k); }
+  update(dt, cam, near, view) {
+    this.t += dt; const qi = this.q.i ?? 2, dD = [50, 80, 120, 175][qi], dL = [55, 95, 200, 600][qi], d1 = [12, 26, 46, 80][qi], d2 = [34, 64, 105, 190][qi], oz = [0.55, 0.75, 1, 1][qi];
+    for (const c of this.chunks) { const b = c.box, dx = Math.max(b.min.x - cam.x, 0, cam.x - b.max.x), dz = Math.max(b.min.z - cam.z, 0, cam.z - b.max.z), d = Math.hypot(dx, dz) / (this.zoom || 1); if (c.cut) { const k = c.cut[d < d1 ? 0 : d < d2 ? 1 : 2], g = c.m.geometry; if (g.drawRange.count !== k) g.setDrawRange(0, k); if (c.o) { const u = c.cut[d < d1 * oz ? 0 : d < d2 * oz ? 1 : 2]; if (c.o.geometry.drawRange.count !== u) c.o.geometry.setDrawRange(0, u); } }
       if (c.L === 'd') { c.m.visible = d < dD; c.m.castShadow = d < 30; if (c.o) c.o.visible = d < dD * 0.6; } else if (c.o) c.o.visible = d < dL; }
     for (const s of this.signs) { if (Math.abs(s.sp.v) + Math.abs(s.sp.x) + Math.abs(s.sq.x) > 0.002) { s.sp.step(dt); s.sq.step(dt); } s.g.rotation.x = s.sp.x + Math.sin(this.t * 1.3 + s.x) * 0.03; const k = 1 + s.sq.x * 0.05; s.g.scale.set(k, 1 / Math.max(0.5, k), 1); }
     for (const a of [this.crates, this.barrels]) for (const o of a) {
       if (!o.on) { if ((o.back -= dt) <= 0 && !(near && near(o))) this.setItem(o, true); continue; }
-      const c = a === this.crates; if (o.grow) { o.grow += dt * 2.6; const k = Math.min(1, o.grow), e = 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2; this.place(c ? this.crateM : this.barM, c ? this.crateO : this.barO, o.i, o, c ? 0.55 : 0.52, Math.max(0.01, e)); if (k >= 1) o.grow = 0; }
-      else if (o.wob > 0) { o.wob = Math.max(0, o.wob - dt * 4); this.place(c ? this.crateM : this.barM, c ? this.crateO : this.barO, o.i, o, c ? 0.55 : 0.52); }
+      if (o.grow) { o.grow += dt * 2.6; const k = Math.min(1, o.grow), e = 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2; this.place(o, Math.max(0.01, e)); if (k >= 1) o.grow = 0; }
+      else if (o.wob > 0) { o.wob = Math.max(0, o.wob - dt * 4); this.place(o); }
     }
+    this.fill(cam, view);
   }
   dispose() { this.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
 }

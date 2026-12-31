@@ -29,7 +29,7 @@ export class Bot {
     const W = a.w, am = a.ammo[a.cur];
     // decisões: fugir, cobrir, trocar de arma, recarregar
     if (a.hp < 34 && this.mode !== 'flee' && this.see && Math.random() < D.cover * 0.5) this.toCover(G, 1.4, 'flee'); else if (this.mode === 'fight' && a.rl >= 0 && !this.path && Math.random() < D.cover * 0.4) this.toCover(G, 0.3, 'cover'); else if (this.mode === 'flee' && (a.hp > 70 || (!this.path && G.t - a.lastHurt > 3.5 && a.hp > 45))) { this.mode = 'roam'; }
-    if (a.rl < 0 && a.sw < 0) { if (am === 0 && this.see && a.cur === 0 && a.ammo[1] > 0 && hyp(this.tg.x - a.x, this.tg.z - a.z) < 16) a.in.sw = 1; else if (!this.see && G.t - this.seen > 1.2) { if (am < W.mag * 0.65) a.in.reload = true; else if (a.cur === 1) a.in.sw = 0; } else if (a.cur === 1 && am === 0) a.in.sw = 0; }
+    if (a.rl < 0 && a.sw < 0) { const bd = a.wp[0] === 'boom' && this.see && this.tg ? hyp(this.tg.x - a.x, this.tg.z - a.z) : 0; if (bd > 15 && a.cur === 0 && a.ammo[1] > 0) a.in.sw = 1; else if (bd && bd < 10 && a.cur === 1 && a.ammo[0] > 0) a.in.sw = 0; else if (am === 0 && this.see && a.cur === 0 && a.ammo[1] > 0 && hyp(this.tg.x - a.x, this.tg.z - a.z) < 16) a.in.sw = 1; else if (!this.see && G.t - this.seen > 1.2) { if (am < W.mag * 0.65) a.in.reload = true; else if (a.cur === 1) a.in.sw = 0; } else if (a.cur === 1 && am === 0) a.in.sw = 0; }
     // barril explosivo perto do inimigo é convite
     this.barrel = null; if (this.see && Math.random() < (this.dk === 'hard' ? 0.2 : this.dk === 'normal' ? 0.08 : 0.02)) for (const b of G.world.barrels) if (b.on && hyp(b.x - this.tg.x, b.z - this.tg.z) < 3.4 && hyp(b.x - a.x, b.z - a.z) > 6.5 && G.world.col.ray(a.x, a.eye, a.z, ...norm(b.x - a.x, b.y + 0.5 - a.eye, b.z - a.z), 60).c?.barrel === b) { this.barrel = b; this.barT = 1.1; break; }
     if (this.mem) { this.mem.t -= dt; if (this.mem.t < 0) this.mem = null; }
@@ -62,7 +62,7 @@ export class Bot {
     }
     // ── combate: distância ideal e passos laterais ──
     if (this.mode === 'fight' && fight && !this.path) {
-      const dx = tg.x - a.x, dz = tg.z - a.z, d = hyp(dx, dz) || 1, id = IDEAL[a.w.id], nx = dx / d, nz = dz / d; let f = d > id * 1.35 ? 0.9 : d < id * 0.55 ? -0.75 : 0; if (a.w.id === 'zoom' && d > 14) f = Math.min(f, 0); if ((this.stT -= dt) <= 0) { this.strafe = Math.random() < 0.75 ? -this.strafe : 0; this.stT = rand(0.35, 1.25) / (0.6 + D.strafe); if (Math.random() > D.strafe) this.strafe = 0; }
+      const dx = tg.x - a.x, dz = tg.z - a.z, d = hyp(dx, dz) || 1, id = IDEAL[a.wp[0] === 'boom' ? 'boom' : a.w.id], nx = dx / d, nz = dz / d; let f = d > id * 1.35 ? 0.9 : d < id * 0.55 ? -0.75 : 0; if (a.w.id === 'zoom' && d > 14) f = Math.min(f, 0); if ((this.stT -= dt) <= 0) { this.strafe = Math.random() < 0.75 ? -this.strafe : 0; this.stT = rand(0.35, 1.25) / (0.6 + D.strafe); if (Math.random() > D.strafe) this.strafe = 0; }
       let sx = -nz * this.strafe * D.strafe + nx * f, sz = nx * this.strafe * D.strafe + nz * f; const l = hyp(sx, sz); if (l > 0.05) { sx /= l; sz /= l; const px = a.x + sx * 1.1, pz = a.z + sz * 1.1, g = G.world.col.ground(px, pz, a.y + 0.46, 0.15); if (a.y - g > 0.9 || G.world.col.overlap(px, pz, 0.38, a.y + 0.46, a.y + 1.6)) { this.strafe = -this.strafe || 1; this.stT = rand(0.3, 0.7); if (d > id * 1.4 && !this.wait) this.go(G, N.node(tg.x, tg.y, tg.z), 0.4); } else { wx = sx; wz = sz; want = true; } }
       if (d > id * 1.9 && !this.wait && Math.random() < dt * 0.8) this.go(G, N.node(tg.x + rand(-6, 6), tg.y, tg.z + rand(-6, 6)), 1);
       I.crouch = d > 15 && this.strafe === 0 && a.w.id !== 'boom' && D.strafe > 0.5; if ((this.jumpT -= dt) < 0) { this.jumpT = rand(2, 7); if (d < 14 && Math.random() < D.strafe * 0.5) I.jump = true; }
@@ -87,7 +87,7 @@ export class Bot {
     }
     const dy = angDiff(a.yaw, ty), mr = (fight ? 7.5 : 5.5) * (0.6 + D.track * 0.08); a.yaw += clamp(dy * Math.min(1, rate * dt), -mr * dt, mr * dt); a.pitch += clamp((tp - a.pitch) * Math.min(1, rate * dt), -4 * dt, 4 * dt); a.yaw = ((a.yaw % TAU) + TAU) % TAU;
     // ── movimento no referencial do corpo ──
-    if (want || wx || wz) { const c = Math.cos(a.yaw), s = Math.sin(a.yaw); I.mx = clamp(-wx * c + wz * s, -1, 1); I.mz = clamp(wx * s + wz * c, -1, 1); I.sprint = !fight && this.mode !== 'cover' && I.mz > 0.7 && !this.look; }
+    if (want || wx || wz) { const c = Math.cos(a.yaw), s = Math.sin(a.yaw); I.mx = clamp(-wx * c + wz * s, -1, 1); I.mz = clamp(wx * s + wz * c, -1, 1); I.sprint = (!fight || (a.w.id === 'boom' && hyp(tg.x - a.x, tg.z - a.z) > 12)) && this.mode !== 'cover' && I.mz > 0.7 && !this.look; }
     // ── travou? pula, depois refaz a rota evitando o ponto ──
     if (want) { this.stuck += dt; if (!this.ref) this.ref = [a.x, a.z]; if (this.stuck > 0.75) { const m = hyp(a.x - this.ref[0], a.z - this.ref[1]); this.ref = [a.x, a.z]; this.stuck = 0; if (m < 0.45) { this.sc = (this.sc || 0) + 1; G.stuckN = (G.stuckN || 0) + 1; if (this.sc === 1) I.jump = true; else { this.avoid = [{ x: a.x + wx * 0.8, z: a.z + wz * 0.8, r: 1.8, k: 14 }]; this.path = null; this.wait = false; if (this.sc > 3) { this.mode = 'roam'; this.mem = null; this.sc = 0; } } } else { this.sc = 0; if (this.avoid && Math.random() < 0.2) this.avoid = null; } } } else { this.stuck = 0; this.ref = null; }
   }

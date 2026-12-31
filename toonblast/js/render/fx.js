@@ -42,7 +42,7 @@ export function fxAtlas() {
 }
 export const cellUV = (i) => (i >= 100 ? [((i - 100) % 4) / 4, 1 - (4 + Math.floor((i - 100) / 4) + 1) / 8, 0.25, 0.125] : [(i % 8) / 8, 1 - (Math.floor(i / 8) + 1) / 8, 0.125, 0.125]);
 
-const PV = `attribute vec4 iP;attribute vec4 iC;attribute vec4 iU;attribute vec4 iR;varying vec2 vT;varying vec4 vC;varying float vD;void main(){vT=iU.xy+uv*iU.zw;vC=iC;float c=cos(iR.x),s=sin(iR.x);vec2 q=position.xy*vec2(iR.y,iR.z);q=vec2(q.x*c-q.y*s,q.x*s+q.y*c)*iP.w;vec4 m=viewMatrix*vec4(iP.xyz,1.);m.xy+=q;m.z+=iR.w;vD=-m.z;gl_Position=projectionMatrix*m;}`;
+const PV = `attribute vec4 iP;attribute vec4 iC;attribute vec4 iU;attribute vec4 iR;varying vec2 vT;varying vec4 vC;varying float vD;void main(){vT=iU.xy+uv*iU.zw;vC=iC;float c=cos(iR.x),s=sin(iR.x);vec2 q=position.xy*vec2(iR.y,iR.z);q=vec2(q.x*c-q.y*s,q.x*s+q.y*c)*iP.w;vec4 m=viewMatrix*vec4(iP.xyz,1.);if(iU.z>.2)q*=clamp(-m.z*.2,.12,1.);m.xy+=q;m.z+=iR.w;vD=-m.z;gl_Position=projectionMatrix*m;}`;
 const PF = `varying vec2 vT;varying vec4 vC;varying float vD;uniform sampler2D uMap;uniform vec3 uFogC;uniform vec2 uFogR;vec3 s2l(vec3 c){return c*(c*(c*.305306011+.682171111)+.012522878);}void main(){vec4 t=texture2D(uMap,vT);if(t.a<.45||t.a*vC.a<.02)discard;if(vC.a<.99){float d=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5);if(d>vC.a)discard;}vec3 c=s2l(t.rgb)*vC.rgb;c=mix(c,uFogC,smoothstep(uFogR.x,uFogR.y,vD)*.7);gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 }`;
