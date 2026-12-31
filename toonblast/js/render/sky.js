@@ -21,7 +21,7 @@ void main(){vec3 d=normalize(vD);float y=d.y;float s=max(0.,dot(d,uD));vec3 top=
 y+=(n(vec2(atan(d.z,d.x)*6.,y*9.))-.5)*.05;vec3 c=mix(low,pink,smoothstep(.0,.12,y));c=mix(c,vec3(.98,.76,.66),smoothstep(.09,.2,y));c=mix(c,mid,smoothstep(.15,.42,y));c=mix(c,top,smoothstep(.4,.95,y));
 c+=vec3(1.,.55,.2)*pow(s,6.)*.34;vec3 r=normalize(cross(uD,vec3(0,1,0))),u=cross(r,uD);float a=atan(dot(d,u),dot(d,r));float ry=smoothstep(.35,.42,fract(a/6.2831*18.+uTime*.012))*smoothstep(1.,.93,fract(a/6.2831*18.+uTime*.012));c+=vec3(1.,.72,.35)*ry*pow(s,10.)*.20;
 float ds=acos(clamp(s,0.,1.));c=mix(c,vec3(1.,.84,.45),smoothstep(.135,.128,ds)*.55);c=mix(c,vec3(1.,.93,.62),smoothstep(.098,.092,ds));c=mix(c,vec3(1.,.99,.86),smoothstep(.078,.07,ds));
-vec2 q=vec2(atan(d.z,d.x)*3.,d.y*11.);float st=n(q*vec2(1.6,1.)+uTime*.006)*.6+n(q*vec2(4.,1.7))*.4;st=smoothstep(.60,.66,st)*smoothstep(.06,.16,d.y)*smoothstep(.62,.3,d.y);c=mix(c,mix(vec3(1.,.93,.88),vec3(1.,.80,.74),smoothstep(.3,.1,d.y)),st*.55);
+float az=atan(d.z,d.x);vec2 q=vec2(az*2.4+d.y*3.,d.y*20.);q.y+=(n(vec2(az*3.,2.))-.5)*3.;float st=n(q+vec2(uTime*.006,0.))*.62+n(q*vec2(3.1,1.9)+9.)*.38;st*=.55+.6*n(vec2(az*1.7,d.y*4.)+3.);st=smoothstep(.50,.60,st)*smoothstep(.07,.17,d.y)*smoothstep(.66,.34,d.y);c=mix(c,mix(vec3(1.,.95,.90),vec3(1.,.80,.74),smoothstep(.3,.1,d.y)),st*.42);
 gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 }` })); dome.frustumCulled = false; dome.renderOrder = -10; g.add(dome);

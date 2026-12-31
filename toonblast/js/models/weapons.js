@@ -191,7 +191,7 @@ export function trimTextures(max = 14) { const L = [...texC.values()].filter((t)
 // Cria uma arma pronta. o: {q: detalhe, size: resolução da pintura, line, noFog}
 export function makeWeapon(id, skin, o = {}) {
   const D = DEF[id], sk = skin ? SKIN[skin] : null, extra = sk && EXTRA[skin] ? skin : '', geos = buildGeo(id, extra, o.q ?? 1), tx = texture(id, skin || '', o.size || 512); tx.refs++;
-  const mat = toon({ map: tx.map, masked: true, fx: sk?.fx, fxMap: tx.fx, noFog: o.noFog, noWind: true }), mo = o.noLine ? null : outline({ w: o.line ?? 0.9, max: o.lineMax ?? 0.012 });
+  const mat = toon({ map: tx.map, masked: true, fx: sk?.fx, fxMap: tx.fx, noFog: o.noFog, noWind: true, plight: o.noFog ? false : undefined }), mo = o.noLine ? null : outline({ w: o.line ?? 0.9, max: o.lineMax ?? 0.012 });
   const group = new THREE.Group(), parts = {};
   for (const [n, g] of Object.entries(geos)) { const h = new THREE.Group(), m = new THREE.Mesh(g, mat); m.castShadow = !!o.shadow; m.receiveShadow = !o.noFog; h.add(m); if (mo) h.add(new THREE.Mesh(g, mo)); group.add(h); parts[n] = h; }
   return { id, skin, sk, group, parts, mag: parts.mag, mat, mo, def: D, gr: D.gr, gl: D.gl, gm: D.gm, gb: D.gb, muzzle: new THREE.Vector3(0, D.my, -D.muzzle), eject: new THREE.Vector3(...D.eject), dispose() { group.removeFromParent(); mat.dispose(); mo?.dispose(); tx.refs--; } };

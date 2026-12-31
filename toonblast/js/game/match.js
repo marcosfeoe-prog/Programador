@@ -9,7 +9,7 @@ import { makeWeapon } from '../models/weapons.js';
 import { BOT_NAMES, CHAR_IDS, DIFF, HEADSHOT, MATCH, PRIMARY, REWARD, SKIN, SKINS, TEAM, WEAPONS } from '../core/config.js';
 import { angDiff, clamp, damp, hyp, irand, lerp, pick, rand, sat, shuffle, TAU } from '../core/util.js';
 import { BOUND } from '../world/map.js';
-import { U } from '../render/toon.js';
+import { flashLight } from '../render/toon.js';
 
 const NOP = () => {}, V = new THREE.Vector3(), D3 = { x: 0, y: 0, z: 0 };
 const UI = ['feed', 'hit', 'hurt', 'score', 'respawn', 'died', 'streak', 'over', 'weapon', 'assist', 'warn'];
@@ -48,7 +48,7 @@ export class Match {
   onLand(a, v) { if (this.headless) return; if (v > 3) { this.fx.dust(a.x, a.y, a.z, v > 7 ? 6 : 3, v > 7 ? 0.5 : 0.35); this.au.at('land', a, sat(v / 11)); } if (a === this.me) this.view?.land(v); }
   onStep(a, v) { if (!this.headless) { this.au.at(a.water ? 'splash' : 'step', a, sat(v / 7), a.gc?.cl); if (a.water) this.fx.splash(a.x, this.waterAt(a.x, a.z), a.z); else if (a.sprint) this.fx.dust(a.x, a.y, a.z, 1, 0.28); } if (a.sprint) this.noise(a, 0.42); }
   onSwitch(a) { if (!this.headless) this.au.at('switch', a, 0.6); }
-  onWeapon(a) { if (!this.headless) this.arm(a); if (a === this.me) this.ui.weapon(a); }
+  onWeapon(a) { if (!this.headless) this.arm(a); if (a === this.me) { this.view?.equip(); this.ui.weapon(a); } }
   onReload(a) { if (!this.headless && !a.w.perShell) this.au.at('rl_out', a, 0.7); }
   onReloadTick(a, o, n) { if (this.headless) return; const W = a.w; if (W.perShell) { if (o < 0.55 && n >= 0.55) this.au.at('shell', a, 0.8); return; } if (o < 0.68 && n >= 0.68) this.au.at('rl_in', a, 0.8); if (o < 0.9 && n >= 0.9) this.au.at('rl_bolt', a, 0.8); }
   onReloadEnd(a) { if (!this.headless && a.w.perShell) this.au.at('pump', a, 0.9); }
@@ -79,7 +79,7 @@ export class Match {
       if (H && (this.near(X, Z) < 70)) { const wt = this.waterAt(X, Z); if (gnd && wt > Y + 0.05) this.fx.splash(X, wt, Z); else this.fx.impact(X, Y, Z, nx, ny, nz, c?.cl || (gnd ? (Z > 57 ? '#ffdf9c' : '#b7aede') : '#fff1df'), W.id); if (i < 2) this.au.pos('hit_' + (c?.barrel ? 'metal' : 'wall'), X, Y, Z, 0.5); }
     }
     for (const [b, e] of acc) this.damage(b, e.d, a, { head: e.h > 0 && e.h >= e.n / 2, X: e.X, Y: e.Y, Z: e.Z, dx: e.dx, dy: e.dy, dz: e.dz, w: W.id }); if (any) a.stats.hits++;
-    if (H) { this.au.shot(W.id, a, a === this.me); this.shellFx(a, W, mz); if (a === this.me) this.view?.fire(W); else if (this.near(a.x, a.z) < 60) { this.fx.p({ x: mz.x, y: mz.y, z: mz.z, t: 0.06, s0: 0.5 * Math.min(1.6, 0.7 + W.kick * 0.3), s1: 0.6, c: 28 + ((Math.random() * 3) | 0), col: W.id === 'bubble' ? '#ffb0ec' : '#ffe27a', zo: 0.1 }); this.fx.p({ x: mz.x, y: mz.y, z: mz.z, vy: 0.7, t: 0.35, s0: 0.14, s1: 0.05, ho: 0.4, c: 1, col: '#ffffff' }); } }
+    if (H) { this.au.shot(W.id, a, a === this.me); this.shellFx(a, W, mz); if (this.near(a.x, a.z) < 34) flashLight(mz.x, mz.y, mz.z, W.id === 'boom' ? 6 : 4, W.id === 'bubble' ? '#ff9ae6' : '#ffc86a', 0.07, 0.55); if (a === this.me) this.view?.fire(W); else if (this.near(a.x, a.z) < 60) { this.fx.p({ x: mz.x, y: mz.y, z: mz.z, t: 0.06, s0: 0.5 * Math.min(1.6, 0.7 + W.kick * 0.3), s1: 0.6, c: 28 + ((Math.random() * 3) | 0), col: W.id === 'bubble' ? '#ffb0ec' : '#ffe27a', zo: 0.1 }); this.fx.p({ x: mz.x, y: mz.y, z: mz.z, vy: 0.7, t: 0.35, s0: 0.14, s1: 0.05, ho: 0.4, c: 1, col: '#ffffff' }); } }
     this.noise(a, W.id === 'zoom' || W.id === 'boom' ? 1.25 : 1);
   }
   near(x, z) { const c = this.cam; return c ? hyp(c.x - x, c.z - z) : hyp(this.me.x - x, this.me.z - z); }
@@ -97,7 +97,7 @@ export class Match {
   damage(b, d, by, h) {
     if (!b.alive || this.state !== 'play') return; const H = !this.headless; if (b.shield > 0 || this.t - (b.spawnT || 0) < 0.05) { if (H) { this.fx.p({ x: h.X, y: h.Y, z: h.Z, t: 0.25, s0: 0.3, s1: 0.9, c: 4, col: TEAM[b.team].col, al: 1 }); if (by === this.me) this.au.ui('shield'); } return; }
     if (b.human && by !== b && !this.auto2) d *= DIFF[this.diff].dmg; d = Math.max(1, Math.round(d)); const kill = b.hp - d <= 0; if (kill) d = b.hp; b.hp -= d; b.lastHurt = this.t; b.hitA = Math.min(1, 0.45 + d / 60); if (by && by !== b) { by.stats.dmg += d; const e = b.dmgBy.get(by) || { d: 0, t: 0 }; e.d += d; e.t = this.t; b.dmgBy.set(by, e); b.bot?.hurt(by, h.dx, h.dz); }
-    if (H) { const c = pick(['#ff5a9d', '#ffd23f', '#3fd0c0', '#b06bff', '#ff7a2e']); if (b !== this.me || this.tp) this.fx.hurt(h.X, h.Y, h.Z, h.dx, h.dy, h.dz, c, h.head); if (by === this.me && b !== by) { this.ui.hit(b, d, h.head, kill, h); this.au.ui(kill ? 'kill' : h.head ? 'headshot' : 'hitmark'); if (h.head) this.fx.word('NA CABEÇA!', h.X, h.Y + 0.6, h.Z, 1.15); else if (Math.random() < (d > 40 ? 1 : 0.16)) this.fx.word(pick(['POW!', 'BAM!', 'TOIN!', 'ZAP!']), h.X, h.Y + 0.45, h.Z, 0.95); } if (b === this.me) { this.ui.hurt(by, d, h); this.view?.hurt(h.dx, h.dz, d); this.au.ui('ouch'); } if (kill) this.say(b, 'die'); else if (Math.random() < 0.35) this.say(b, 'hurt'); }
+    if (H) { const c = pick(['#ff5a9d', '#ffd23f', '#3fd0c0', '#b06bff', '#ff7a2e']); if (b !== this.me || this.tp) this.fx.hurt(h.X, h.Y, h.Z, h.dx, h.dy, h.dz, c, h.head); if (by === this.me && b !== by) { this.ui.hit(b, d, h.head, kill, h); this.au.ui(kill ? 'kill' : h.head ? 'headshot' : 'hitmark'); if (kill) { /* a palavra da eliminação já aparece */ } else if (h.head) this.fx.word('NA CABEÇA!', h.X, h.Y + 0.6, h.Z, 1.15); else if (Math.random() < (d > 40 ? 1 : 0.16)) this.fx.word(pick(['POW!', 'BAM!', 'TOIN!', 'ZAP!']), h.X, h.Y + 0.45, h.Z, 0.95); } if (b === this.me) { this.ui.hurt(by, d, h); this.view?.hurt(h.dx, h.dz, d); this.au.ui('ouch'); } if (kill) this.say(b, 'die'); else if (Math.random() < 0.35) this.say(b, 'hurt'); }
     if (kill) this.kill(b, by, h);
   }
   kill(b, by, h) {
@@ -148,4 +148,4 @@ export class Match {
     } this.rg.instanceMatrix.needsUpdate = true;
   }
 }
-void angDiff; void clamp; void damp; void HGT; void WEAPONS; void U;
+void angDiff; void clamp; void damp; void HGT; void WEAPONS;
