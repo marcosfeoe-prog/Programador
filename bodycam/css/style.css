@@ -69,7 +69,10 @@ li small { display: block; color: var(--marca); font-size: .9em; }
 .vida.alerta span:first-child b { color: var(--mal); }
 .ponto { left: -2px; top: -2px; width: 4px; height: 4px; border-radius: 50%; background: #fff; box-shadow: 0 0 2px #000; opacity: 0; transition: none !important; }
 .ponto.vis { opacity: .85; }
-.toqueon .pront kbd { display: none; }
+.toqueon .pront kbd, .toqueon .equipe kbd { display: none; }
+.toqueon .hud .arma { right: calc(var(--sr) + 50vmin); }
+.toqueon .prova { right: calc(var(--sr) + 30vmin); top: 20%; }
+.toqueon .leg { bottom: 15%; }
 /* ---------- toque */
 .toque { position: absolute; inset: 0; pointer-events: none; display: none; --op: .5; z-index: 4; }
 .toque.vis { display: block; }
