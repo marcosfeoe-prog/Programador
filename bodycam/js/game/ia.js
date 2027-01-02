@@ -38,7 +38,7 @@ export class Npc {
 }
 // ======================================================================= suspeitos
 export class Suspeito extends Npc {
-  constructor(j, modelo, voz, p, yaw, o) { super(j, 'suspeito', modelo, voz, p, yaw, { vida: 90, agress: .5, medo: .4, ...o }); this.ponto0 = { ...p }; this.visto = 0; this.ult = null; this.press = 0; this.espera = rr(2, 7); this.armado0 = !!o.arma; this.corpo.expr.raiva = this.agress * .5; }
+  constructor(j, modelo, voz, p, yaw, o) { super(j, 'suspeito', modelo, voz, p, yaw, { vida: 90, agress: .5, medo: .4, ...o }); if (this.agress > 0) this.agress = clamp(this.agress + (j.dif.agr || 0), .03, .98); this.ponto0 = { ...p }; this.visto = 0; this.ult = null; this.press = 0; this.espera = rr(2, 7); this.armado0 = !!o.arma; this.corpo.expr.raiva = this.agress * .5; }
   get perigo() { return !!this.arma && ['combate', 'contato', 'alerta', 'investiga', 'foge', 'ocioso'].includes(this.est); }
   get hostil() { return this.est === 'combate' && !!this.arma; }
   get ativo() { return !['algemado', 'morto', 'ferido'].includes(this.est); }

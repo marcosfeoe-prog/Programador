@@ -7,7 +7,7 @@ import { Tiro } from './tiro.js';
 import { Missao } from './missao.js';
 import { poe } from '../actors/armas.js';
 const R = Math.random, rr = (a, b) => a + (b - a) * R(), um = L => L[(R() * L.length) | 0], sorte = p => R() < p;
-export const DIF = { recruta: { nome: 'Recruta', danoRec: .55, reacao: .7, prec: .7, rende: 1.3, danoAli: .5, resg: 2 }, oficial: { nome: 'Oficial', danoRec: .9, reacao: 1, prec: 1, rende: 1, danoAli: .7, resg: 1 }, veterano: { nome: 'Veterano', danoRec: 1.25, reacao: 1.35, prec: 1.35, rende: .78, danoAli: 1, resg: 0 } };
+export const DIF = { recruta: { nome: 'Recruta', danoRec: .55, reacao: .7, prec: .7, rende: 1.3, agr: -.08, danoAli: .5, resg: 2 }, oficial: { nome: 'Oficial', danoRec: .9, reacao: 1, prec: 1, rende: .9, agr: .14, danoAli: .7, resg: 1 }, veterano: { nome: 'Veterano', danoRec: 1.25, reacao: 1.35, prec: 1.35, rende: .66, agr: .30, danoAli: 1, resg: 0 } };
 const PISO = { concreto: 'concreto', madeira: 'madeira', macio: 'macio', grama: 'grama', brita: 'brita', metal: 'metal' };
 export class Jogo {
   constructor(app) {
