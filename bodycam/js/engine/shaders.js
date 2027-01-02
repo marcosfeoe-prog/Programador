@@ -9,7 +9,7 @@ vec3 dec(vec3 v){return (exp2(v*11.6443)-1.)*.0025;} // log2(1+8*400)=11.6443
 `;
 // ---------- luz compartilhada
 const LUZ = /* glsl */`
-uniform vec4 uLp[NL]; uniform vec4 uLc[NL]; uniform vec4 uLd[NL]; uniform vec4 uOc[NO]; uniform samplerCube uEnv; uniform float uEnvE, uEsc, uTempo, uMolhado, uLodMax; uniform vec3 uNev; uniform float uNevD; uniform vec3 uTinta; uniform vec3 uCam; uniform sampler2D tRui;
+uniform vec4 uLp[NL]; uniform vec4 uLc[NL]; uniform vec4 uLd[NL]; uniform vec4 uOc[NO]; uniform samplerCube uEnv; uniform float uEnvE, uEsc, uTempo, uMolhado, uLodMax, uChuva; uniform vec3 uNev; uniform float uNevD; uniform vec3 uTinta; uniform vec3 uCam; uniform sampler2D tRui;
 #ifdef SOMBRA
 uniform sampler2DShadow tSom; uniform mat4 uSomM; uniform float uSomL;
 float sombra(vec3 p,vec3 n){vec4 q=uSomM*vec4(p+n*.02,1.);if(q.w<=0.)return 1.;vec3 c=q.xyz/q.w*.5+.5;if(c.z>1.)return 1.;c.z-=.0006;float s=0.;float r=1.5/uSomL;s+=texture(tSom,c+vec3(-r,-r*.4,0.));s+=texture(tSom,c+vec3(r*.4,-r,0.));s+=texture(tSom,c+vec3(r,r*.4,0.));s+=texture(tSom,c+vec3(-r*.4,r,0.));return s*.25;}
@@ -21,7 +21,7 @@ vec3 ilumina(vec3 p,vec3 N,vec3 n,vec3 alb,float rug,float met,vec3 E,vec3 D,flo
  vec3 V=normalize(uCam-p);float nv=max(dot(n,V),.02);vec3 F0=mix(vec3(.04),alb,met),dif=alb*(1.-met)/PI;float a=max(rug*rug,.002);float oc=ocl(p,N);ao*=oc;
  vec3 o=dif*E*ao;
  // especular indireto: cubo do ambiente modulado pela luz assada
- vec3 R=reflect(-V,n);vec3 F=F0+(max(vec3(1.-rug),F0)-F0)*pow(sat(1.-nv),5.);vec3 env=textureLod(uEnv,R,rug*uLodMax).rgb;float oe=min(1.6,lum(E)*ao/uEnvE);env*=mix(oe,1.,.06);env=mix(env,refl,refK);o+=env*F*mix(1.,ao,.6)*espK;
+ vec3 R=reflect(-V,n);vec3 F=F0+(max(vec3(1.-rug),F0)-F0)*pow(sat(1.-nv),5.);vec3 env=textureLod(uEnv,R,rug*uLodMax).rgb;float oe=min(1.6,lum(E)*ao/uEnvE);env*=mix(oe,1.,.06);env=mix(env,refl*.62,refK);o+=env*F*mix(1.,ao,.6)*espK;
  // brilho da direção dominante assada (janelas, céu)
  float dl=length(D);if(dl>.12){vec3 L=D/dl,H=normalize(L+V);float nl=max(dot(n,L),0.);o+=E*dl*dl*ao*nl*min(3.,ggx(max(dot(n,H),0.),max(a,.14))*vis(nv,nl,max(a,.14)))*F0*.7*(1.-refK);}
  for(int i=0;i<NL;i++){vec4 c=uLc[i];if(c.w<=0.)continue;vec3 d=uLp[i].xyz-p;float l2=dot(d,d),r=uLp[i].w;if(l2>r*r)continue;float l=sqrt(l2);vec3 L=d/l;float nl=dot(n,L);float at=1./(l2+.06);float w=1.-l2/(r*r);at*=w*w;vec4 sp=uLd[i];
@@ -122,20 +122,17 @@ void main(){
  // chuva recente: superfícies molhadas e poças
  float up=sat((N.y-.75)*5.);float w=uExt*uMolhado;if(uExt>.5){float par=sat(1.-abs(N.y)*2.)*.35;alb*=1.-.38*w*max(up,par);rug=mix(rug,rug*.52+.04,w*max(up,par));}
  float cov=max(uExt*.47,uPoca*.45);if(cov>0.&&up>.9&&vP.y<(uExt>.5?.05:20.)){float h=pocaM(vP.xz),T=.735-cov*.34;float e=smoothstep(T,T+.045,h);float borda=smoothstep(T-.12,T,h);alb*=1.-.45*borda;rug=mix(rug,min(rug,.38),borda);if(e>.01){vec2 r=vec2(0.);
-  #ifdef CHUVA
-  for(int i=0;i<2;i++){vec2 g=vP.xz*(3.+float(i)*1.7)+float(i)*7.3;vec2 id=floor(g),f=fract(g)-.5;float t0=fract(uTempo*1.3+h12(id));vec2 o=(vec2(h12(id+3.1),h12(id+7.7))-.5)*.5;vec2 d=f-o;float l=length(d);float k=sin((l-t0*.5)*60.)*smoothstep(.08,.0,abs(l-t0*.5))*(1.-t0);r+=d/max(l,.01)*k*.35;}
-  #else
-  r=(texture(tRui,vP.xz*.6+uTempo*.012).rg-.5)*.035;
-  #endif
+  if(uChuva>0.){for(int i=0;i<2;i++){vec2 g=vP.xz*(3.+float(i)*1.7)+float(i)*7.3;vec2 id=floor(g),f=fract(g)-.5;float t0=fract(uTempo*1.3+h12(id));vec2 o=(vec2(h12(id+3.1),h12(id+7.7))-.5)*.5;vec2 d=f-o;float l=length(d);float k=sin((l-t0*.5)*60.)*smoothstep(.08,.0,abs(l-t0*.5))*(1.-t0);r+=d/max(l,.01)*k*.35;}}else r=(texture(tRui,vP.xz*.6+uTempo*.012).rg-.5)*.035;
   n=normalize(mix(n,vec3(r.x,1.,r.y),e));rug=mix(rug,.035,e);alb*=1.-.62*e;met*=1.-e;
+  refl=textureLod(uEnv,reflect(normalize(vP-uCam),n),.4).rgb*min(1.,lum(E)/uEnvE);rk=e;
   #ifdef REFLEXO
-  if(vP.y<.05&&vP.y>-.2){vec2 s=gl_FragCoord.xy/uTela;s.y=1.-s.y;vec4 q=texture(tRef,s+r*vec2(.9,1.4));refl=q.rgb;rk=e*q.a;}
+  if(vP.y<.05&&vP.y>-.2){vec2 s=gl_FragCoord.xy/uTela;s.y=1.-s.y;vec4 q=texture(tRef,s+r*vec2(.9,1.4));refl=mix(refl,q.rgb,q.a);}
   #endif
   }}
  #endif
  #ifdef REFLEXO
  #if !defined(SONDA) && !defined(PORTA)
- if(rk<.01&&uExt*uMolhado>.5&&up>.9&&vP.y<.2&&vP.y>-.2){vec2 s=gl_FragCoord.xy/uTela;s.y=1.-s.y;vec4 q=textureLod(tRef,s+n.xz*.10,3.);refl=q.rgb;rk=q.a*.24*sat(1.-rug*1.5);}
+ if(rk<.01&&uExt*uMolhado>.5&&up>.9&&vP.y<.2&&vP.y>-.2){vec2 s=gl_FragCoord.xy/uTela;s.y=1.-s.y;vec4 q=textureLod(tRef,s+n.xz*.10,3.);refl=q.rgb;rk=q.a*.40*sat(1.-rug*1.4);}
  #endif
  #endif
  vec3 o=ilumina(vP,N,n,alb,sat(rug),met,E,D,ao,esp,refl,rk);if(!(o.x>=0.&&o.y>=0.&&o.z>=0.))o=vec3(0.);o=min(o,vec3(9.))+emi;
