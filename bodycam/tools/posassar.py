@@ -4,7 +4,7 @@ AQ = os.path.dirname(os.path.abspath(__file__)); K, EM = 400., 8.; EN = lambda e
 f = open(sys.argv[1], 'rb'); W, H, nV, nP, nC, nS = np.fromfile(f, np.int32, 6); rd = lambda n, c, t=np.float32: np.fromfile(f, t, n * c).reshape(n, c) if c > 1 else np.fromfile(f, t, n)
 E = rd(W * H, 3).reshape(H, W, 3); D = rd(W * H, 3).reshape(H, W, 3); Ev = rd(nV, 3); Mv = rd(nV, 1, np.uint8); P = rd(nP, 7); X = rd(nC * nS, 1, np.uint8).reshape(nC, nS); J = json.load(open(sys.argv[2]))
 def comprime(e):  # aproxima interior e exterior (como um HDR local): a câmera não precisa de ganho absurdo dentro da fábrica
-    l = e @ np.float32([.2126, .7152, .0722]); return e * np.minimum(1, ((l + .0012) / 1.4)**-.30)[..., None].astype(np.float32)
+    l = e @ np.float32([.2126, .7152, .0722]); return e * np.minimum(1, ((l + .0012) / 1.4)**-.37)[..., None].astype(np.float32)
 def suaviza(a, d, it=2):  # bilateral por carta no domínio log
     L = np.log2(1 + a * K); h, w = L.shape[:2]
     for s in range(it):

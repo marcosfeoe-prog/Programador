@@ -154,3 +154,12 @@ Segundo jogo do repositório: exploração em primeira pessoa pelos **Níveis 0,
 noturna, câmera térmica…), qualidade gráfica **Baixa, Média, Alta e Ultra** e
 controles feitos para **celular**. Com o servidor rodando (`npm start`), abra
 `http://localhost:8080/liminar/`. Detalhes em [`liminar/README.md`](liminar/README.md).
+
+# BODYCAM — FRONTLINE (pasta `bodycam/`)
+
+Jogo tático policial em primeira pessoa com imagem de câmera corporal, em português do Brasil: três operações no
+Distrito 07, treinamento, equipe aliada, reféns, suspeitos que se rendem ou reagem e relatório final. Funciona em PC e
+Android.
+
+Com `npm start`, abra `http://localhost:8080/bodycam/`. Detalhes, controles, créditos e licenças em
+[`bodycam/README.md`](bodycam/README.md).

@@ -135,10 +135,10 @@ void main(){
  #endif
  #ifdef REFLEXO
  #if !defined(SONDA) && !defined(PORTA)
- if(rk<.01&&uExt*uMolhado>.5&&up>.9&&vP.y<.2&&vP.y>-.2){vec2 s=gl_FragCoord.xy/uTela;s.y=1.-s.y;vec4 q=textureLod(tRef,s+n.xz*.10,3.);refl=q.rgb;rk=q.a*.55*sat(1.-rug*1.3);}
+ if(rk<.01&&uExt*uMolhado>.5&&up>.9&&vP.y<.2&&vP.y>-.2){vec2 s=gl_FragCoord.xy/uTela;s.y=1.-s.y;vec4 q=textureLod(tRef,s+n.xz*.10,3.);refl=q.rgb;rk=q.a*.20*sat(1.-rug*1.3);}
  #endif
  #endif
- {vec3 a=dFdx(n),b=dFdy(n);rug=sqrt(sqrt(min(1.,rug*rug*rug*rug+min(.35,.7*(dot(a,a)+dot(b,b))))));if(uExt<.5){gTeto=rk<.01?.8:1.1;if(rk<.01)rug=max(rug,met>.5?.26:.36);}}
+ {vec3 a=dFdx(n),b=dFdy(n);rug=sqrt(sqrt(min(1.,rug*rug*rug*rug+min(.35,.7*(dot(a,a)+dot(b,b))))));if(uExt<.5){gTeto=rk<.01?.8:1.1;if(rk<.01)rug=max(rug,met>.5?.26:.36);}else if(rk<.6&&N.y>.9){gTeto=mix(.16,1.2,rk/.6);if(vP.y<.4)alb*=.62;esp*=.45;}}
  vec3 o=ilumina(vP,N,n,alb,sat(rug),met,E,D,ao,esp,refl,rk);if(!(o.x>=0.&&o.y>=0.&&o.z>=0.))o=vec3(0.);o=min(o,vec3(9.))+emi;
  #if defined(SONDA) || defined(PORTA)
  o=neblina(o,vP,sat(lum(E)*.8));
@@ -245,7 +245,7 @@ vec3 cena(vec2 u){vec3 c=texture(tCena,u).rgb;
  vec4 w=texture(tVolu,u);c=c*w.a+w.rgb;
  #endif
  return c;}
-vec3 tom(vec3 x){x=x*uExp*uWB;x=max(x-.0004,0.);float l=lum(x)+1e-5;const float W=5.5;float r=l*(1.+l/(W*W))/(1.+l);vec3 a=x*(r/l);vec3 b=x*(1.+x/(W*W))/(1.+x);x=mix(a,b,.6);x=pow(x,vec3(1.10));return sat3(x*1.13);}
+vec3 tom(vec3 x){x=x*uExp*uWB;x=max(x-.0002,0.);float gI=smoothstep(.05,.22,uGanho);x*=1.+1.7*gI*exp(-lum(x)*11.);float l=lum(x)+1e-5;const float W=5.5;float r=l*(1.+l/(W*W))/(1.+l);vec3 a=x*(r/l);vec3 b=x*(1.+x/(W*W))/(1.+x);x=mix(a,b,.6);x=pow(x,vec3(mix(1.24,1.04,gI)));return sat3(x*mix(1.16,1.10,gI));}
 void main(){vec2 u=v;float q=floor(uTempo*24.);
  // tremor de quadro/erro de compressão
  vec2 bl=floor(v*uRes/8.);float er=step(.9985-uComp*.0008-uDano*.02,h12(vec2(bl.y*.71+floor(bl.x/9.),q)));u.x+=er*(h12(vec2(bl.y,q+3.))-.5)*.008*uComp;
@@ -266,4 +266,4 @@ void main(){vec2 u=v;float q=floor(uTempo*24.);
  float gz=uGrao*(.030+uGanho*.075)*(1.15-Y*.8)*mix(.22,1.,smoothstep(0.,.20,Y));vec2 gp=floor(gl_FragCoord.xy*uK);vec3 gr=vec3(h12(gp+q*17.1),h12(gp+q*17.1+41.3),h12(gp+q*17.1+97.7))-.5;o+=(gr.g+.45*(gr-gr.g))*gz;o+=(h12(vec2(gp.y,q))-.5)*.012*uGanho*uGrao;
  float vg=1.-uVin*.62*smoothstep(.16,1.1,r2);o*=vg;float borda=smoothstep(.92,1.10,length(c*vec2(uP.x/uP.y,1.))/length(vec2(uP.x/uP.y,1.)*.5));o*=1.-borda*.85*uVin;
  if(uDano>0.){float k=smoothstep(.05,.55,r2)*uDano;o=mix(o,o*vec3(.75,.30,.27),k);}if(uVerm>0.)o=mix(o,vec3(lum(o))*vec3(.9,.82,.8),uVerm);if(uCego>0.){float n=texture(tRui,v*1.3+uTempo*.02).r;o=mix(o,vec3(.62,.38,.16)*(.35+n*.5),sat(uCego*(1.1-n*.5)));}
- o*=1.-uPim;vec3 gm=pow(sat3(o),vec3(1./2.2));gm=mix(gm,gm*gm*(3.-2.*gm),.34);s=vec4(gm,1.);if(uLimp>.5)s.rgb=s.rgb;}`;
+ o*=1.-uPim;vec3 gm=pow(sat3(o),vec3(1./2.2));gm=mix(gm,gm*gm*(3.-2.*gm),mix(.55,.30*smoothstep(.04,.42,lum(gm)),smoothstep(.05,.22,uGanho)));s=vec4(gm,1.);if(uLimp>.5)s.rgb=s.rgb;}`;
