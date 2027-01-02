@@ -24,7 +24,7 @@ export const MISSOES = {
   tr: { id: 'tr', num: 'T', nome: 'Treinamento', treino: true, hora: [9, 5, 0], temp: '18 °C', tempo: 'Ambiente interno', local: 'Galpão B — Academia', dur: '4 min', texto: 'Movimentação, lanterna, tiro, recarga, ordens verbais, algemas e dispositivo elétrico com um instrutor no rádio.', ini: [52, -17, -2.4], ali: [], carro: null, saida: [47, -16], salas: [36], obj: [], txt: {} },
 };
 const ANDAR = y => y < -1 ? 'no porão' : y < 3 ? 'no térreo' : y < 7 ? 'no 2º piso' : y < 12 ? 'no 3º piso' : 'na cobertura';
-const NOMES = ['Renato Brasco', 'Ivo Salles', 'Caio Mendonça', 'Davi Kurtz', 'Elias Prado', 'Nilo Ferraz'], CIV = [['c1', 'c0', 'Marcos Teles'], ['c2', 'c1', 'Lúcia Amaral'], ['c3', 'c2', 'Seu Anselmo'], ['c2', 'c1', 'Joana Ribas', [.62, .80, 1.25]]];
+const NOMES = ['Renato Brasco', 'Ivo Salles', 'Caio Mendonça', 'Davi Kurtz', 'Elias Prado', 'Nilo Ferraz'], CIV = [['c1', 'c0', 'Mauro Teles'], ['c2', 'c1', 'Lúcia Amaral'], ['c3', 'c2', 'Seu Anselmo'], ['c2', 'c1', 'Joana Ribas', [.62, .80, 1.25]]];
 export const NOTA = p => p >= 97 ? 'S+' : p >= 90 ? 'S' : p >= 80 ? 'A' : p >= 68 ? 'B' : p >= 55 ? 'C' : p >= 40 ? 'D' : 'F';
 export class Missao {
   constructor(j, d) { this.j = j; this.d = d; this.reab = 0; this.iniciada = false; this.feitos = {}; this.t = 0; this.saida = { x: d.saida[0], y: 0, z: d.saida[1] }; this.carro = d.carro ? { x: d.carro[0], z: d.carro[1] } : null; this.extras = []; this.achados = 0; this.pegas = 0; this.controlados = 0; this.armas = 0; }
